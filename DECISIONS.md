@@ -58,3 +58,16 @@ Log of product and technical decisions. Newest at the bottom of each section.
 ## Design
 
 - See `docs/DESIGN.md`.
+
+## Data sources (checked 2026-12-12)
+
+- IOC World Bird List ended at v15.2 (April 2026). Backbone is **AviList v2026** (20 Oct 2026, CC BY 4.0). French names come from the IOC 15.2 multilingual file (CC BY 3.0), matched by scientific name.
+- Both sites block scripted downloads, so their files are saved by hand into `data-pipeline/manual/`.
+- IUCN Red List terms forbid redistribution. IUCN status comes from Wikidata P141 (CC0) instead; no IUCN key needed.
+- eBird data is non-commercial with no redistribution. Country species lists and occurrence status are derived from GBIF occurrence facets (open, no key) instead; eBird is optional for cross-checks.
+- Wikimedia asks apps not to hotlink at scale. The pipeline downloads standard-width thumbnails (330 px list, 1280 px hero) and hosts them with the data packs; author and license stored per image.
+- xeno-canto API v3 needs a key that must not ship in the app. The pipeline fetches recording metadata; audio hosting is decided at the voice stage. This is the only key needed now.
+- Image generation: Gemini free tier has no image models; Cloudflare Workers AI free tier is the €0 option, deferred to the world milestone.
+- Marine Regions EEZ (CC BY 4.0) asks not to re-host files; the app bundles derived simplified shapes only. Decided at milestone 2.
+- Regions: Natural Earth v5 (public domain). Where every unit of a country names its region (FR, ES, IT), regions are admin-1 and départements/provinces admin-2; elsewhere Natural Earth admin-1 units are admin-1. Ceuta and Melilla share one region code in Natural Earth (known quirk).
+- Western Palearctic is approximated by whole countries (list in `data-pipeline/src/stages/regions.ts`).
