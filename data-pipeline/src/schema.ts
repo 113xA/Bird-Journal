@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS search_term (
 );
 CREATE INDEX IF NOT EXISTS search_term_norm ON search_term (term_norm);
 CREATE TABLE IF NOT EXISTS trait (
-  taxon_id TEXT NOT NULL, key TEXT NOT NULL, min REAL, max REAL, unit TEXT,
+  taxon_id TEXT NOT NULL, key TEXT NOT NULL, min REAL, max REAL, unit TEXT, value_text TEXT,
   source_id TEXT NOT NULL, PRIMARY KEY (taxon_id, key)
 );
 CREATE TABLE IF NOT EXISTS profile_section (
