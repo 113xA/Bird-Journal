@@ -1,0 +1,57 @@
+// reference.db schema. Documented in docs/ARCHITECTURE.md.
+export const REFERENCE_SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS source (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
+  license TEXT NOT NULL, attribution TEXT NOT NULL, retrieved_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS taxon (
+  id TEXT PRIMARY KEY, rank TEXT NOT NULL, parent_id TEXT,
+  sci TEXT NOT NULL, name_fr TEXT, name_en TEXT,
+  order_sci TEXT, family_sci TEXT, family_fr TEXT, family_en TEXT,
+  sort_order INTEGER NOT NULL, iucn TEXT, wp_status TEXT, profile_level TEXT
+);
+CREATE INDEX IF NOT EXISTS taxon_sci ON taxon (sci);
+CREATE TABLE IF NOT EXISTS taxon_alias (
+  taxon_id TEXT NOT NULL, scheme TEXT NOT NULL, value TEXT NOT NULL,
+  PRIMARY KEY (scheme, value, taxon_id)
+);
+CREATE TABLE IF NOT EXISTS search_term (
+  taxon_id TEXT NOT NULL, lang TEXT NOT NULL, term_norm TEXT NOT NULL, weight REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS search_term_norm ON search_term (term_norm);
+CREATE TABLE IF NOT EXISTS trait (
+  taxon_id TEXT NOT NULL, key TEXT NOT NULL, min REAL, max REAL, unit TEXT,
+  source_id TEXT NOT NULL, PRIMARY KEY (taxon_id, key)
+);
+CREATE TABLE IF NOT EXISTS profile_section (
+  taxon_id TEXT NOT NULL, section TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL,
+  source_id TEXT NOT NULL, source_url TEXT, PRIMARY KEY (taxon_id, section, lang)
+);
+CREATE TABLE IF NOT EXISTS media (
+  id TEXT PRIMARY KEY, taxon_id TEXT NOT NULL, kind TEXT NOT NULL, role TEXT NOT NULL,
+  url TEXT NOT NULL, thumb_asset TEXT, author TEXT, license TEXT NOT NULL, license_url TEXT,
+  source_url TEXT NOT NULL, is_ai INTEGER NOT NULL DEFAULT 0, is_nc INTEGER NOT NULL DEFAULT 0,
+  extra TEXT
+);
+CREATE INDEX IF NOT EXISTS media_taxon ON media (taxon_id, kind, role);
+CREATE TABLE IF NOT EXISTS region (
+  id TEXT PRIMARY KEY, level TEXT NOT NULL, parent_id TEXT,
+  name_fr TEXT NOT NULL, name_en TEXT NOT NULL, bbox TEXT
+);
+CREATE TABLE IF NOT EXISTS region_geom (region_id TEXT PRIMARY KEY, geojson TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS region_species (
+  region_id TEXT NOT NULL, taxon_id TEXT NOT NULL, status TEXT, scarcity REAL,
+  source_id TEXT NOT NULL, PRIMARY KEY (region_id, taxon_id)
+);
+CREATE TABLE IF NOT EXISTS presence_month (
+  taxon_id TEXT NOT NULL, region_id TEXT NOT NULL,
+  m01 REAL, m02 REAL, m03 REAL, m04 REAL, m05 REAL, m06 REAL,
+  m07 REAL, m08 REAL, m09 REAL, m10 REAL, m11 REAL, m12 REAL,
+  PRIMARY KEY (taxon_id, region_id)
+);
+CREATE TABLE IF NOT EXISTS range_cell (
+  taxon_id TEXT NOT NULL, cell TEXT NOT NULL, weight REAL NOT NULL,
+  PRIMARY KEY (taxon_id, cell)
+);
+`;
