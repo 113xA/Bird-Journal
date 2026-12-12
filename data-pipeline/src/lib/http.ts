@@ -15,6 +15,8 @@ export interface FetchOptions {
   /** Minimum delay before a network request, to respect rate limits. */
   delayMs?: number;
   retries?: number;
+  /** Throws if the body is unusable (e.g. truncated); the response is then retried, not cached. */
+  validate?: (body: Buffer) => void;
 }
 
 /** GET with an on-disk cache keyed by URL. Cached responses are reused forever. */
@@ -27,19 +29,25 @@ export async function cachedFetch(url: string, opts: FetchOptions = {}): Promise
   for (let attempt = 0; ; attempt++) {
     if (opts.delayMs) await sleep(opts.delayMs);
     const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, ...opts.headers } });
+    let problem = `${res.status} ${res.statusText}`;
     if (res.ok) {
       const body = Buffer.from(await res.arrayBuffer());
-      writeFileSync(file, body);
-      return body;
+      try {
+        opts.validate?.(body);
+        writeFileSync(file, body);
+        return body;
+      } catch (error) {
+        problem = `invalid body: ${error instanceof Error ? error.message : String(error)}`;
+      }
     }
-    const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt >= retries) {
-      throw new Error(`GET ${url} failed: ${res.status} ${res.statusText}`);
-    }
+    const retryable = !res.ok ? res.status === 429 || res.status >= 500 : true;
+    if (!retryable || attempt >= retries)
+      throw new Error(`GET ${url.slice(0, 200)} failed: ${problem}`);
     await sleep(1000 * 2 ** attempt);
   }
 }
 
 export async function cachedJson<T>(url: string, opts?: FetchOptions): Promise<T> {
-  return JSON.parse((await cachedFetch(url, opts)).toString('utf8')) as T;
+  const body = await cachedFetch(url, { ...opts, validate: (b) => JSON.parse(b.toString('utf8')) });
+  return JSON.parse(body.toString('utf8')) as T;
 }
