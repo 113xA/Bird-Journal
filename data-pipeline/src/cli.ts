@@ -1,6 +1,7 @@
 import { openReferenceDb, setMeta } from './lib/db.ts';
 import { runRegions } from './stages/regions.ts';
 import { runTaxonomy } from './stages/taxonomy.ts';
+import { runTraits } from './stages/traits.ts';
 import { runGbif } from './stages/gbif.ts';
 import { runWikidata } from './stages/wikidata.ts';
 
@@ -11,6 +12,7 @@ const STAGES: Record<string, Stage> = {
   regions: runRegions,
   wikidata: runWikidata,
   gbif: runGbif,
+  traits: runTraits,
 };
 
 async function main(): Promise<void> {
