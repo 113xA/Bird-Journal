@@ -20,7 +20,7 @@ const SOURCE_ID = 'natural-earth';
 /** Classic Western Palearctic (BWP) approximated by whole countries. See DECISIONS.md. */
 export const WP_COUNTRIES = new Set(
   (
-    'AL AD AT BY BE BA BG HR CY CZ DK EE FO FI FR DE GI GR GL HU IS IE IT XK LV LI LT LU MT MD MC ' +
+    'AL AD AT BY BE BA BG HR CY CZ DK EE FO FI FR DE GI GR HU IS IE IT XK LV LI LT LU MT MD MC ' +
     'ME NL MK NO PL PT RO RU SM RS SK SI ES SJ SE CH UA GB VA ' +
     'MA EH DZ TN LY EG MR CV ' +
     'TR SY LB IL PS JO IQ KW SA GE AM AZ KZ'

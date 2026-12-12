@@ -71,3 +71,7 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Marine Regions EEZ (CC BY 4.0) asks not to re-host files; the app bundles derived simplified shapes only. Decided at milestone 2.
 - Regions: Natural Earth v5 (public domain). Where every unit of a country names its region (FR, ES, IT), regions are admin-1 and départements/provinces admin-2; elsewhere Natural Earth admin-1 units are admin-1. Ceuta and Melilla share one region code in Natural Earth (known quirk).
 - Western Palearctic is approximated by whole countries (list in `data-pipeline/src/stages/regions.ts`).
+- GBIF stage (records since 2000): species lists, rank-based scarcity (0 = most recorded, 1 = least), monthly presence corrected for monthly effort, and a derived status per region. Vagrant = fewer than max(25, 2 per million bird records); otherwise winter (Dec–Jan) and June presence ≥ 0.25 decide resident / breeder / winterer / migrant. Shown in the app as "derived from GBIF records".
+- WP aggregate uses a GBIF polygon (`WP_POLYGON` in `data-pipeline/src/stages/gbif.ts`), not a sum of countries, so Siberian and Central Asian species are not counted as WP. Europe uses GBIF `continent=EUROPE`. Greenland is not WP.
+- Range maps: GBIF density map tiles online, cached on view; no precomputed range cells for now.
+- Region (admin-1/admin-2) catalogs show species counts without a checklist denominator for now; denominators exist for countries, Europe and WP.
