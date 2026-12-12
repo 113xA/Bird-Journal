@@ -1,9 +1,11 @@
 import { openReferenceDb, setMeta } from './lib/db.ts';
 import { runRegions } from './stages/regions.ts';
+import { runTaxonomy } from './stages/taxonomy.ts';
 
 type Stage = (db: ReturnType<typeof openReferenceDb>) => Promise<void>;
 
 const STAGES: Record<string, Stage> = {
+  taxonomy: runTaxonomy,
   regions: runRegions,
 };
 
