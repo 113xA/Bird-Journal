@@ -7,9 +7,9 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"],
+    "types": ["node", "jest"],
     "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.ts", "../src/domain/**/*.ts"],
-  "exclude": ["../src/domain/**/*.test.ts"]
+  "exclude": []
 }
