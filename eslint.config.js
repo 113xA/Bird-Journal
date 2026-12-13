@@ -7,11 +7,18 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
+    files: ['**/*.ts', '**/*.tsx'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
   {
-    ignores: ['dist/*', 'data-pipeline/cache/*', 'data-pipeline/out/*', 'drizzle/*'],
+    ignores: [
+      'dist/*',
+      'data-pipeline/cache/*',
+      'data-pipeline/out/*',
+      'public/data/*',
+      'src/db/journal/migrations/*',
+    ],
   },
 ]);

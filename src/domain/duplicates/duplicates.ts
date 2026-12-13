@@ -1,4 +1,4 @@
-import { distanceM } from '@/domain/geo/geo';
+import { distanceM } from '../geo/geo';
 
 export interface DuplicateCandidate {
   speciesId: string | null;
