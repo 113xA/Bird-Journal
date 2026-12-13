@@ -46,6 +46,7 @@ export default function TabsLayout() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('tabs.add')}
+                testID="add-button"
                 onPress={() => router.push('/add')}
                 style={[styles.add, { backgroundColor: theme.action }]}
               >
