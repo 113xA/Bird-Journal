@@ -53,16 +53,17 @@ npm run pipeline              # all stages, in order
 npm run pipeline -- gbif wiki # selected stages
 ```
 
-| Stage      | Source                                                            | Output                                                       |
-| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| `taxonomy` | AviList v2026 (CC BY 4.0); French names from IOC 15.2 (CC BY 3.0) | Species, subspecies, search terms, IUCN category, range text |
-| `regions`  | Natural Earth (public domain)                                     | Continents, countries, admin regions and their shapes        |
-| `wikidata` | Wikidata (CC0)                                                    | Commons image, eBird/GBIF/xeno-canto ids, Wikipedia titles   |
-| `gbif`     | GBIF occurrence counts since 2000                                 | Species per region, scarcity, monthly presence, WP status    |
-| `traits`   | AVONET (CC BY 4.0), Amniote life-history database (CC0)           | Mass, habitat, diet, clutch size, incubation, longevity      |
-| `wiki`     | French and English Wikipedia (CC BY-SA 4.0)                       | Profile sections, each linked to the article version used    |
-| `media`    | Wikimedia Commons (free license per file)                         | Hero image with author and license; WP thumbnails            |
-| `build`    | All of the above                                                  | `assets/data/reference.db` (gitignored)                      |
+| Stage      | Source                                                            | Output                                                             |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `taxonomy` | AviList v2026 (CC BY 4.0); French names from IOC 15.2 (CC BY 3.0) | Species, subspecies, search terms, IUCN category, range text       |
+| `regions`  | Natural Earth (public domain)                                     | Continents, countries, admin regions and their shapes              |
+| `wikidata` | Wikidata (CC0)                                                    | Commons image, eBird/GBIF/xeno-canto ids, Wikipedia titles         |
+| `gbif`     | GBIF occurrence counts since 2000                                 | Species per region, scarcity, monthly presence, WP status          |
+| `traits`   | AVONET (CC BY 4.0), Amniote life-history database (CC0)           | Mass, habitat, diet, clutch size, incubation, longevity            |
+| `wiki`     | French and English Wikipedia (CC BY-SA 4.0)                       | Profile sections, each linked to the article version used          |
+| `media`    | Wikimedia Commons (free license per file)                         | Hero image with author and license; WP thumbnails                  |
+| `voice`    | xeno-canto (license per recording, mostly CC BY-NC-SA)            | Best song and call per WP species, streamed, recordist and license |
+| `build`    | All of the above                                                  | `assets/data/reference.db` (gitignored)                            |
 
 Two source files cannot be downloaded by script. Save them by hand in `data-pipeline/manual/`:
 

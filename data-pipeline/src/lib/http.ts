@@ -26,7 +26,9 @@ export interface FetchOptions {
 /** GET with an on-disk cache keyed by URL. Cached responses are reused forever. */
 export async function cachedFetch(url: string, opts: FetchOptions = {}): Promise<Buffer> {
   mkdirSync(CACHE_DIR, { recursive: true });
-  const file = join(CACHE_DIR, createHash('sha256').update(url).digest('hex'));
+  // API keys never reach cache file names or error messages.
+  const safeUrl = url.replace(/([?&]key=)[^&]+/, '$1***');
+  const file = join(CACHE_DIR, createHash('sha256').update(safeUrl).digest('hex'));
   if (existsSync(file)) return readFileSync(file);
 
   const retries = opts.retries ?? 4;
@@ -50,7 +52,7 @@ export async function cachedFetch(url: string, opts: FetchOptions = {}): Promise
     }
     const retryable = res && !res.ok ? res.status === 429 || res.status >= 500 : true;
     if (!retryable || attempt >= retries)
-      throw new Error(`GET ${url.slice(0, 200)} failed: ${problem}`);
+      throw new Error(`GET ${safeUrl.slice(0, 200)} failed: ${problem}`);
     const retryAfter = Number(res?.headers.get('retry-after'));
     await sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
   }
