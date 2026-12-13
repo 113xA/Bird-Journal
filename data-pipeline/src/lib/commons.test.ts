@@ -70,3 +70,9 @@ describe('parseCommonsPage', () => {
     expect(parseCommonsPage(nc)).toBeNull();
   });
 });
+
+describe('decodeEntities', () => {
+  it('decodes numeric and named entities', () => {
+    expect(stripHtml('<a>Andr&#233; K&ouml;nig &#x263A;</a>')).toBe('André König ☺');
+  });
+});

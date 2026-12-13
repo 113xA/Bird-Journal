@@ -43,6 +43,10 @@ export async function runWikidata(db: DatabaseSync): Promise<void> {
   const alias = db.prepare(
     'INSERT OR REPLACE INTO taxon_alias (taxon_id, scheme, value) VALUES (?, ?, ?)',
   );
+  const ebirdGap = db.prepare(
+    `INSERT INTO taxon_alias (taxon_id, scheme, value) SELECT ?1, 'ebird_code', ?2
+     WHERE NOT EXISTS (SELECT 1 FROM taxon_alias WHERE taxon_id = ?1 AND scheme = 'ebird_code')`,
+  );
   inTransaction(db, () => {
     upsertSource(db, {
       id: 'wikidata',
@@ -52,14 +56,14 @@ export async function runWikidata(db: DatabaseSync): Promise<void> {
       attribution: 'Data from Wikidata (CC0).',
     });
     db.exec(
-      `DELETE FROM taxon_alias WHERE scheme IN ('wikidata','ebird_code','xeno_canto','frwiki','enwiki','commons_p18','gbif')`,
+      `DELETE FROM taxon_alias WHERE scheme IN ('wikidata','xeno_canto','frwiki','enwiki','commons_p18','gbif')`,
     );
     for (const { id, sci } of taxa) {
       const t = found.get(sci);
       if (!t) continue;
       setIucn.run(t.iucn, id);
       alias.run(id, 'wikidata', t.qid);
-      if (t.ebird) alias.run(id, 'ebird_code', t.ebird);
+      if (t.ebird) ebirdGap.run(id, t.ebird); // AviList codes win
       if (t.xenoCanto) alias.run(id, 'xeno_canto', t.xenoCanto);
       if (t.frwiki) alias.run(id, 'frwiki', t.frwiki);
       if (t.enwiki) alias.run(id, 'enwiki', t.enwiki);

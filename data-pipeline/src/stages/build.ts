@@ -1,6 +1,6 @@
-import { mkdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 
 import { PIPELINE_ROOT, setMeta } from '../lib/db.ts';
 
@@ -13,8 +13,14 @@ export async function runBuild(db: DatabaseSync): Promise<void> {
   setMeta(db, 'built_at', new Date().toISOString());
   db.exec('ANALYZE');
   mkdirSync(join(APP_DB, '..'), { recursive: true });
-  rmSync(APP_DB, { force: true });
-  db.prepare('VACUUM INTO ?').run(APP_DB);
+  // Build next to the asset and swap it in, so a failed build keeps the previous copy.
+  const tmp = `${APP_DB}.tmp`;
+  rmSync(tmp, { force: true });
+  db.prepare('VACUUM INTO ?').run(tmp);
+  const out = new DatabaseSync(tmp);
+  out.exec('PRAGMA journal_mode = DELETE'); // the source DB is WAL; the asset must not be
+  out.close();
+  renameSync(tmp, APP_DB);
 
   const tables = db
     .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
