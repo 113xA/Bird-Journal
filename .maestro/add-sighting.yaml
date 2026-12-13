@@ -1,0 +1,14 @@
+# Adds a first sighting in three taps and checks it lands in the life list.
+# Run on an Android dev build: maestro test .maestro/add-sighting.yaml
+appId: com.birdjournal.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'add-button'
+- inputText: 'rougegorge'
+- tapOn: 'Rougegorge familier'
+- tapOn: 'Enregistrer l’observation'
+- assertVisible: '.*Nouvelle espèce.*'
+- assertVisible: 'Rougegorge familier'
+- assertVisible: 'n° 1'
