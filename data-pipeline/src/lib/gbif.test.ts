@@ -1,4 +1,11 @@
-import { deriveStatus, relativePresence, scarcityByRank } from './gbif.ts';
+import {
+  buildNameIndex,
+  matchGbifName,
+  sumByTaxon,
+  deriveStatus,
+  relativePresence,
+  scarcityByRank,
+} from './gbif.ts';
 
 describe('scarcityByRank', () => {
   it('maps the most recorded species to 0 and the least to 1, ties share a rank', () => {
@@ -44,5 +51,61 @@ describe('deriveStatus', () => {
     expect(deriveStatus(24, 1_000, flat)).toBe('vagrant');
     expect(deriveStatus(100, 54_000_000, flat)).toBe('vagrant');
     expect(deriveStatus(200, 54_000_000, flat)).toBe('resident');
+  });
+});
+
+describe('matchGbifName', () => {
+  const idx = buildNameIndex([
+    {
+      id: 'curruca_communis',
+      sci: 'Curruca communis',
+      rank: 'species',
+      parentId: null,
+      familySci: 'Sylviidae',
+    },
+    {
+      id: 'corvus_corone',
+      sci: 'Corvus corone',
+      rank: 'species',
+      parentId: null,
+      familySci: 'Corvidae',
+    },
+    {
+      id: 'corvus_corone_cornix',
+      sci: 'Corvus corone cornix',
+      rank: 'subspecies',
+      parentId: 'corvus_corone',
+      familySci: 'Corvidae',
+    },
+    { id: 'a_minor', sci: 'A minor', rank: 'species', parentId: null, familySci: 'Picidae' },
+    { id: 'b_minor', sci: 'B minor', rank: 'species', parentId: null, familySci: 'Picidae' },
+  ]);
+  it('matches exact names, lumps and genus moves', () => {
+    expect(matchGbifName('Corvus corone', 'Corvidae', idx)).toBe('corvus_corone');
+    expect(matchGbifName('Corvus cornix', 'Corvidae', idx)).toBe('corvus_corone');
+    expect(matchGbifName('Sylvia communis', 'Sylviidae', idx)).toBe('curruca_communis');
+  });
+  it('returns null when ambiguous or unknown', () => {
+    expect(matchGbifName('Dendrocopos minor', 'Picidae', idx)).toBeNull();
+    expect(matchGbifName('Sylvia communis', null, idx)).toBeNull();
+  });
+});
+
+describe('sumByTaxon', () => {
+  it('merges keys that map to one taxon and drops unmapped ones', () => {
+    const keys = new Map([
+      ['1', 'x'],
+      ['2', 'x'],
+    ]);
+    const out = sumByTaxon(
+      new Map([
+        ['1', 3],
+        ['2', 4],
+        ['9', 1],
+      ]),
+      keys,
+      (a, b) => a + b,
+    );
+    expect([...out]).toEqual([['x', 7]]);
   });
 });
