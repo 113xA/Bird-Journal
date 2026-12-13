@@ -1,16 +1,46 @@
-import { Stack } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import '@/i18n';
 
-import { themes } from '@/ui/tokens';
+import {
+  AtkinsonHyperlegibleNext_400Regular,
+  AtkinsonHyperlegibleNext_500Medium,
+  AtkinsonHyperlegibleNext_700Bold,
+} from '@expo-google-fonts/atkinson-hyperlegible-next';
+import { Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { DataProvider } from '@/db/DataProvider';
+import { useTheme } from '@/ui/theme';
 
 export default function RootLayout() {
-  const theme = themes[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const [fontsLoaded] = useFonts({
+    AtkinsonHyperlegibleNext_400Regular,
+    AtkinsonHyperlegibleNext_500Medium,
+    AtkinsonHyperlegibleNext_700Bold,
+    Newsreader_400Regular_Italic,
+  });
+  if (!fontsLoaded) return null;
+
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: theme.surface },
-      }}
-    />
+    <DataProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.surface },
+          headerStyle: { backgroundColor: theme.surface },
+          headerTintColor: theme.action,
+          headerShadowVisible: false,
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="add" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="species/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="region/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="sources" options={{ headerShown: true, title: t('common.sources') }} />
+      </Stack>
+    </DataProvider>
   );
 }

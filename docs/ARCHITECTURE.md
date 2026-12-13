@@ -7,7 +7,7 @@ Local-first Expo app (SDK 58, Expo Router, TypeScript strict). Two SQLite databa
 - `reference.db`: read-only, built by `data-pipeline/`, shipped as an asset and replaced on app update. Taxonomy, names, profiles, traits, media metadata, regions, checklists, geometry.
 - `journal.db`: the user's data, managed by Drizzle with migrations. Observations, sites, photos, imports, badges, settings.
 
-`journal.db` attaches `reference.db` (`ATTACH DATABASE`) so queries can join both. User data never lives in `reference.db`, so a data update never touches sightings.
+The app opens `journal.db` (Drizzle) and the reference DB separately and joins in JS: observations hold taxon and region ids, and the screens look up the few taxa they show. No `ATTACH`, so the web build (core DB deserialized in memory, journal in OPFS) works the same way. User data never lives in the reference DB, so a data update never touches sightings.
 
 ## Repository layout
 

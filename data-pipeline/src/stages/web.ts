@@ -15,15 +15,7 @@ export const CORE_DB = join(ROOT, 'assets', 'data', 'reference-core.db');
 const CORE_ALIASES = "('ebird_code', 'ioc')";
 
 /** Heavy tables the web core DB leaves out; they are served as JSON on demand. */
-const CORE_DROP = [
-  'profile_section',
-  'trait',
-  'media',
-  'thumb',
-  'region_geom',
-  'presence_month',
-  'range_cell',
-];
+const CORE_DROP = ['profile_section', 'trait', 'media', 'thumb', 'region_geom', 'range_cell'];
 
 type Row = Record<string, unknown>;
 
@@ -98,22 +90,31 @@ export function buildWeb(db: DatabaseSync, version: string): void {
     bytes += writeFile(join(WEB_DATA, 'taxa', `${s}.json`), JSON.stringify(data));
   }
 
-  const geoms = groupBy(all('SELECT region_id id, geojson FROM region_geom'), (r) =>
-    shardOf(String(r.id)),
+  // One file per country (the country and all its admin units): a location lookup reads one file.
+  const parent = new Map(
+    all('SELECT id, level, parent_id FROM region').map((r) => [String(r.id), r]),
   );
-  for (const [s, rows] of geoms) {
+  const countryOf = (id: string): string => {
+    let r = parent.get(id);
+    while (r && r.level !== 'country' && r.parent_id) r = parent.get(String(r.parent_id));
+    return r?.level === 'country' ? String(r.id) : id;
+  };
+  const geoms = groupBy(all('SELECT region_id id, geojson FROM region_geom'), (r) =>
+    countryOf(String(r.id)),
+  );
+  for (const [country, rows] of geoms) {
     const data = Object.fromEntries(rows.map((r) => [r.id, JSON.parse(String(r.geojson))]));
-    bytes += writeFile(join(WEB_DATA, 'regions', `${s}.json`), JSON.stringify(data));
+    bytes += writeFile(join(WEB_DATA, 'regions', `${country}.json`), JSON.stringify(data));
   }
 
-  for (const t of all('SELECT taxon_id, mime, bytes FROM thumb')) {
-    const ext = t.mime === 'image/png' ? 'png' : 'jpg';
-    const path = join(WEB_DATA, 'thumbs', `${String(t.taxon_id)}.${ext}`);
+  // Always .jpg: browsers sniff the few PNG thumbnails correctly.
+  for (const t of all('SELECT taxon_id, bytes FROM thumb')) {
+    const path = join(WEB_DATA, 'thumbs', `${String(t.taxon_id)}.jpg`);
     bytes += writeFile(path, t.bytes as Uint8Array);
   }
   writeFile(join(WEB_DATA, 'version.json'), JSON.stringify({ version }));
   console.log(
-    `  web: ${shards.size} taxon shards, ${geoms.size} region shards, ` +
+    `  web: ${shards.size} taxon shards, ${geoms.size} country shape files, ` +
       `${(bytes / 1048576).toFixed(1)} MB on demand`,
   );
 }

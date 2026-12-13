@@ -1,0 +1,148 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useJournal, useReference } from '@/db/DataProvider';
+import { locate } from '@/db/reference/locate';
+import { getRegion, subspeciesOf } from '@/db/reference/queries';
+import type { TaxonSummary } from '@/db/reference/types';
+import type { RegionLevels } from '@/domain/geo/levels';
+import { isLifer } from '@/domain/lifelist/lifelist';
+import type { Lang } from '@/i18n';
+import { addObservation, localIso, observationsOf } from '@/features/journal/repo';
+import { toSighting, useLifeList } from '@/features/journal/useLifeList';
+import { displayNames } from '@/features/species/names';
+import { Ring } from '@/ui/Ring';
+import { Text } from '@/ui/Text';
+import { space } from '@/ui/tokens';
+import { useAsync } from '@/ui/useAsync';
+
+import { ConfirmSighting, type SightingDraft } from './ConfirmSighting';
+import { SpeciesPicker } from './SpeciesPicker';
+import { fixOf, useCurrentLocation } from './useLocation';
+
+const NO_REGIONS: RegionLevels = {
+  continentId: null,
+  countryId: null,
+  admin1Id: null,
+  admin2Id: null,
+};
+
+export function AddScreen() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Lang;
+  const ref = useReference();
+  const journal = useJournal();
+  const location = useCurrentLocation();
+  const fix = fixOf(location);
+  const [taxon, setTaxon] = useState<TaxonSummary | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState<{ name: string; lifer: boolean; speciesId: string } | null>(
+    null,
+  );
+  const { list } = useLifeList();
+  const ring = done ? list.find((e) => e.speciesId === done.speciesId)?.ring : undefined;
+
+  // Rounded so small GPS jitter does not re-run the lookup.
+  const key = fix ? `${fix.lat.toFixed(3)},${fix.lon.toFixed(3)}` : null;
+  const regions = useAsync(
+    async () => (fix ? locate(ref, fix.lat, fix.lon) : NO_REGIONS),
+    [ref, key],
+  );
+  const levels = regions.status === 'ready' ? regions.value : NO_REGIONS;
+  const placeId = levels.admin2Id ?? levels.admin1Id ?? levels.countryId;
+  const place = useAsync(async () => (placeId ? getRegion(ref, placeId) : null), [ref, placeId]);
+  const placeName =
+    place.status === 'ready' && place.value
+      ? lang === 'fr'
+        ? place.value.nameFr
+        : place.value.nameEn
+      : null;
+
+  useEffect(() => {
+    if (!done) return;
+    const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+    const id = setTimeout(close, done.lifer ? 1800 : 900);
+    return () => clearTimeout(id);
+  }, [done]);
+
+  const save = async (d: SightingDraft) => {
+    if (!taxon) return;
+    setSaving(true);
+    try {
+      const speciesId = taxon.rank === 'subspecies' && taxon.parentId ? taxon.parentId : taxon.id;
+      const related = [speciesId, ...(await subspeciesOf(ref, speciesId)).map((s) => s.id)];
+      const previous = (await observationsOf(journal, related)).map(toSighting);
+      const observedAt = localIso(d.observedAt);
+      const id = await addObservation(journal, {
+        taxonId: taxon.id,
+        observedAt,
+        lat: fix?.lat ?? null,
+        lon: fix?.lon ?? null,
+        accuracyM: fix?.accuracyM ?? null,
+        ...levels,
+        count: d.count,
+        certainty: d.certainty,
+        heardOnly: d.heardOnly,
+        isEscape: d.isEscape,
+        notes: d.notes.trim() || null,
+      });
+      const lookup = (tid: string) =>
+        tid === taxon.id
+          ? taxon
+          : tid === speciesId
+            ? { rank: 'species', parentId: null }
+            : undefined;
+      const sighting = {
+        id,
+        taxonId: taxon.id,
+        observedAt,
+        certainty: d.certainty,
+        isEscape: d.isEscape,
+        deletedAt: null,
+      };
+      setDone({
+        name: displayNames(taxon, lang).primary,
+        lifer: isLifer(sighting, previous, lookup),
+        speciesId,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <SafeAreaView style={styles.done} accessibilityLiveRegion="polite">
+        {done.lifer && ring != null && <Ring label={t('journal.ring', { n: ring })} isNew />}
+        <Text variant="title">
+          {t(done.lifer ? 'add.savedLifer' : 'add.saved', { name: done.name })}
+        </Text>
+      </SafeAreaView>
+    );
+  }
+  return (
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      {taxon ? (
+        <ConfirmSighting
+          taxon={taxon}
+          location={location}
+          placeName={placeName}
+          saving={saving}
+          onSave={save}
+        />
+      ) : (
+        <View style={styles.root}>
+          <SpeciesPicker regionId={levels.countryId} onPick={setTaxon} />
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  done: { flex: 1, padding: space.l, gap: space.m, justifyContent: 'center' },
+});

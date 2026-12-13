@@ -14,6 +14,7 @@ module.exports = defineConfig([
   },
   {
     ignores: [
+      'public/sw.js',
       'dist/*',
       'data-pipeline/cache/*',
       'data-pipeline/out/*',
