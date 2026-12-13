@@ -52,7 +52,7 @@ export async function runWiki(db: DatabaseSync): Promise<void> {
         attribution: `Excerpts from ${lang}.wikipedia.org articles, CC BY-SA 4.0; may be shortened. Each section links to the article version used.`,
       });
     }
-    db.exec('DELETE FROM profile_section');
+    db.exec("DELETE FROM profile_section WHERE source_id LIKE 'wikipedia-%'");
     for (const s of sections) insert.run(...s);
   });
   const bySection = db

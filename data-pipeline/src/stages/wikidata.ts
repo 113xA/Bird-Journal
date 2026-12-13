@@ -9,7 +9,10 @@ const BATCH = 200;
 
 /** IUCN status (P141), Commons image (P18), eBird and xeno-canto ids, Wikipedia titles. */
 export async function runWikidata(db: DatabaseSync): Promise<void> {
-  const taxa = db.prepare('SELECT id, sci FROM taxon').all() as { id: string; sci: string }[];
+  const taxa = db.prepare("SELECT id, sci FROM taxon WHERE rank = 'species'").all() as {
+    id: string;
+    sci: string;
+  }[];
   const found = new Map<string, WikidataTaxon>();
   const query = async (names: string[]): Promise<void> => {
     const url = ENDPOINT + encodeURIComponent(buildTaxaQuery(names));
@@ -36,7 +39,7 @@ export async function runWikidata(db: DatabaseSync): Promise<void> {
   }
   process.stdout.write('\n');
 
-  const setIucn = db.prepare('UPDATE taxon SET iucn = ? WHERE id = ?');
+  const setIucn = db.prepare('UPDATE taxon SET iucn = COALESCE(iucn, ?) WHERE id = ?');
   const alias = db.prepare(
     'INSERT OR REPLACE INTO taxon_alias (taxon_id, scheme, value) VALUES (?, ?, ?)',
   );

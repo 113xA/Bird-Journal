@@ -25,7 +25,10 @@ export async function runTraits(db: DatabaseSync): Promise<void> {
   const sheet = (re: RegExp) => parseAvonet(sheets.find((s) => re.test(s.sheet))?.data ?? []);
   const avonetSheets = [sheet(/BirdLife/i), sheet(/eBird/i)];
 
-  const taxa = db.prepare('SELECT id, sci FROM taxon').all() as { id: string; sci: string }[];
+  const taxa = db.prepare("SELECT id, sci FROM taxon WHERE rank = 'species'").all() as {
+    id: string;
+    sci: string;
+  }[];
   const insert = db.prepare(
     `INSERT OR REPLACE INTO trait (taxon_id, key, min, max, unit, value_text, source_id)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
