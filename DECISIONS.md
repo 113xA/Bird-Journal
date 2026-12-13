@@ -62,6 +62,8 @@ Log of product and technical decisions. Newest at the bottom of each section.
 ## Data sources (checked 2026-12-12)
 
 - IOC World Bird List ended at v15.2 (April 2026). Backbone is **AviList v2026** (20 Oct 2026, CC BY 4.0). French names come from the IOC 15.2 multilingual file (CC BY 3.0), matched by scientific name.
+- Taxonomy built from AviList v2026 (2026-12-13): species and subspecies; species declared "Extinct" are left out (possibly extinct ones stay). French names: exact scientific-name match with IOC 15.2, else a genus move (same epithet, same family, one unclaimed IOC entry). Splits and lumps get no French name rather than a borrowed one.
+- IUCN category comes from AviList (BirdLife Oct 2025 codes); Wikidata P141 only fills gaps. AviList range text (English only) becomes the profile "range" section. Clements and BirdLife English names are extra search terms for imports.
 - Both sites block scripted downloads, so their files are saved by hand into `data-pipeline/manual/`.
 - IUCN Red List terms forbid redistribution. IUCN status comes from Wikidata P141 (CC0) instead; no IUCN key needed.
 - eBird data is non-commercial with no redistribution. Country species lists and occurrence status are derived from GBIF occurrence facets (open, no key) instead; eBird is optional for cross-checks.
@@ -75,3 +77,10 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - WP aggregate uses a GBIF polygon (`WP_POLYGON` in `data-pipeline/src/stages/gbif.ts`), not a sum of countries, so Siberian and Central Asian species are not counted as WP. Europe uses GBIF `continent=EUROPE`. Greenland is not WP.
 - Range maps: GBIF density map tiles online, cached on view; no precomputed range cells for now.
 - Region (admin-1/admin-2) catalogs show species counts without a checklist denominator for now; denominators exist for countries, Europe and WP.
+
+## Pipeline, 2026-12-13
+
+- GBIF keys not linked by Wikidata are matched by name: exact, then lump (GBIF species = one of our subspecies, same genus, rolls up to the parent), then genus move (same epithet and family, unique). Counts are summed per taxon. Unmatched WP records: 0.05%.
+- Commons images: only CC0, public domain, CC BY and CC BY-SA (no NC/ND), JPEG or PNG. Hero image loads online at 1280 px through Special:FilePath. WP species get a 120 px thumbnail stored as a BLOB in the `thumb` table, not as separate asset files.
+- App database: `assets/data/reference.db`, built by the `build` stage (VACUUM INTO, about 50 MB; range text 12 MB, region shapes 7 MB, thumbnails 6 MB). It is gitignored. How EAS cloud builds get it is decided at milestone 2's first dev build.
+- Monthly presence is stored as integer percent of the peak month (0–100).
