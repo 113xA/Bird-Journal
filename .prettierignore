@@ -5,3 +5,5 @@ drizzle
 data-pipeline/cache
 data-pipeline/out
 package-lock.json
+public/data
+src/db/journal/migrations

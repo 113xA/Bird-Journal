@@ -49,3 +49,6 @@ data-pipeline/out/
 
 # Built reference DB (about 50 MB): rebuilt by npm run pipeline, never committed
 assets/data/*.db
+# Web on-demand data, built by npm run pipeline
+public/data/
+assets/data/reference-version.json
