@@ -3,6 +3,7 @@ import { runRegions } from './stages/regions.ts';
 import { runTaxonomy } from './stages/taxonomy.ts';
 import { runTraits } from './stages/traits.ts';
 import { runGbif } from './stages/gbif.ts';
+import { runWiki } from './stages/wiki.ts';
 import { runWikidata } from './stages/wikidata.ts';
 
 type Stage = (db: ReturnType<typeof openReferenceDb>) => Promise<void>;
@@ -13,6 +14,7 @@ const STAGES: Record<string, Stage> = {
   wikidata: runWikidata,
   gbif: runGbif,
   traits: runTraits,
+  wiki: runWiki,
 };
 
 async function main(): Promise<void> {
