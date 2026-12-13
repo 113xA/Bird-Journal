@@ -46,3 +46,6 @@ example
 data-pipeline/cache/
 data-pipeline/out/
 .env
+
+# Built reference DB (about 50 MB): rebuilt by npm run pipeline, never committed
+assets/data/*.db
