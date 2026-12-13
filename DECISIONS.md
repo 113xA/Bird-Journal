@@ -85,3 +85,10 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - App database: `assets/data/reference.db`, built by the `build` stage (VACUUM INTO, about 50 MB; range text 12 MB, region shapes 7 MB, thumbnails 6 MB). It is gitignored. How EAS cloud builds get it is decided at milestone 2's first dev build.
 - Monthly presence is stored as integer percent of the peak month (0–100).
 - Voice: xeno-canto API v3, best song and best call (quality A, else B) per WP species, streamed on demand, never bundled. 98% are CC BY-NC-SA, flagged `is_nc = 1`: fine for personal use; a store release must hide them or get recordists' permission. The API key is redacted from cache file names and error messages.
+
+## Distribution, 2026-12-13
+
+- No paid Apple developer account. Android: APK built with EAS, shared by link. iPhone: the same Expo codebase as a web app (PWA) on Vercel, added to the home screen. TestFlight stays possible later without a rewrite.
+- Web data loads on demand. A small core DB (taxonomy, search, region list) loads first. Profiles, region shapes, thumbnails and traits are static per-species and per-region JSON files from the pipeline, fetched when opened. A service worker caches them, versioned by build hash, so only changed files download after an update. Local journal on web: expo-sqlite (wasm, OPFS) with COOP/COEP headers on Vercel.
+- Offline maps on web and Android: MapLibre with OpenStreetMap vector tiles as PMTiles (Protomaps basemap, ODbL). A low-zoom world map is bundled. Detailed area packs (about 100 MB max) are downloaded on request and stored on device: OPFS on web, the file system on Android. Packs are hosted on GitHub Pages in a separate public repo (free, range requests, CORS). Replaces the earlier OpenFreeMap choice.
+- Cloud backup: Google Drive appDataFolder (each user's own Drive, private app folder, no server), on web and Android, automatic and manual. Needs a free Google Cloud OAuth client that the owner creates once. Export to a ZIP file stays available. iOS web storage can be evicted, so the app reminds users to back up.
