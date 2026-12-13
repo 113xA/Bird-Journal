@@ -92,3 +92,13 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Web data loads on demand. A small core DB (taxonomy, search, region list) loads first. Profiles, region shapes, thumbnails and traits are static per-species and per-region JSON files from the pipeline, fetched when opened. A service worker caches them, versioned by build hash, so only changed files download after an update. Local journal on web: expo-sqlite (wasm, OPFS) with COOP/COEP headers on Vercel.
 - Offline maps on web and Android: MapLibre with OpenStreetMap vector tiles as PMTiles (Protomaps basemap, ODbL). A low-zoom world map is bundled. Detailed area packs (about 100 MB max) are downloaded on request and stored on device: OPFS on web, the file system on Android. Packs are hosted on GitHub Pages in the separate public repo https://github.com/113xA/Bird-Journal-Maps (free, range requests, CORS); the app repo stays private. Replaces the earlier OpenFreeMap choice.
 - Cloud backup: Google Drive appDataFolder (each user's own Drive, private app folder, no server), on web and Android, automatic and manual. Needs a free Google Cloud OAuth client that the owner creates once. Export to a ZIP file stays available. iOS web storage can be evicted, so the app reminds users to back up.
+
+## App, 2026-12-13
+
+- Both databases open asynchronously in `DataProvider` (the web SQLite worker is not ready at module load); screens get them through `useReference()` and `useJournal()`.
+- Web cross-origin isolation: `public/sw.js` adds COOP/COEP to same-origin responses, because the Expo dev server does not send them for the HTML page. The page reloads once under the worker if needed. Vercel also sends the headers (`vercel.json`). The same worker caches versioned `/data/` files forever and keeps an offline copy of the app shell.
+- Web deploys are built locally (`npx expo export -p web`, then deploy `dist`), because `public/data/` comes from the pipeline and is not in git.
+- Search: exact name first, then any word that starts with the query; ties go to Western Palearctic species, then the commonest (WP scarcity). Spaces and hyphens are ignored, so "rouge-gorge" finds IOC's "Rougegorge".
+- Add flow: tap +, tap a species (likely-here list for the current country and month, or search), tap Save. Position, time and count 1 are filled in; details are optional. A new species shows its life-list ring in Loriot yellow.
+- Catalog progress counts regular species only by default (vagrants toggle). Sub-regions without a checklist show a plain species count.
+- AVONET categorical traits are translated in the app (`species.values`), with the raw value as fallback.

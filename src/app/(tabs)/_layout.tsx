@@ -1,0 +1,73 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { router, Tabs } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { type ColorValue, Pressable, StyleSheet, View } from 'react-native';
+
+import { fonts, useTheme } from '@/ui/theme';
+
+type IconName = keyof typeof MaterialIcons.glyphMap;
+function TabIcon({ name, color, size }: { name: IconName; color: ColorValue; size: number }) {
+  return (
+    <MaterialIcons name={name} color={typeof color === 'string' ? color : undefined} size={size} />
+  );
+}
+
+export default function TabsLayout() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.action,
+        tabBarInactiveTintColor: theme.secondary,
+        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
+        sceneStyle: { backgroundColor: theme.surface },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: t('tabs.journal'),
+          tabBarIcon: (p) => <TabIcon name="menu-book" {...p} />,
+        }}
+      />
+      <Tabs.Screen
+        name="places"
+        options={{ title: t('tabs.places'), tabBarIcon: (p) => <TabIcon name="place" {...p} /> }}
+      />
+      <Tabs.Screen
+        name="add-placeholder"
+        options={{
+          title: t('tabs.add'),
+          tabBarButton: () => (
+            <View style={styles.addWrap}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('tabs.add')}
+                onPress={() => router.push('/add')}
+                style={[styles.add, { backgroundColor: theme.action }]}
+              >
+                <MaterialIcons name="add" size={30} color={theme.onAction} />
+              </Pressable>
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="map"
+        options={{ title: t('tabs.map'), tabBarIcon: (p) => <TabIcon name="map" {...p} /> }}
+      />
+      <Tabs.Screen
+        name="stats"
+        options={{ title: t('tabs.stats'), tabBarIcon: (p) => <TabIcon name="insights" {...p} /> }}
+      />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  addWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  add: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+});

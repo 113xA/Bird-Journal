@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+
+import type { TaxonSummary } from '@/db/reference/types';
+import type { Certainty } from '@/domain/lifelist/lifelist';
+import type { Lang } from '@/i18n';
+import { displayNames } from '@/features/species/names';
+import { Hairline } from '@/ui/Hairline';
+import { Text } from '@/ui/Text';
+import { fonts, useTheme } from '@/ui/theme';
+import { minTouchTarget, space, typeScale } from '@/ui/tokens';
+
+import { dateField, parseLocal, timeField } from './time';
+import { fixOf, type LocationState } from './useLocation';
+
+export interface SightingDraft {
+  observedAt: Date;
+  count: number;
+  certainty: Certainty;
+  heardOnly: boolean;
+  isEscape: boolean;
+  notes: string;
+}
+
+interface Props {
+  taxon: TaxonSummary;
+  location: LocationState;
+  placeName: string | null;
+  saving: boolean;
+  onSave: (d: SightingDraft) => void;
+}
+
+/** Step 2: where and when are filled in; Save is the third tap. Details are optional. */
+export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: Props) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Lang;
+  const theme = useTheme();
+  const names = displayNames(taxon, lang);
+  const [now] = useState(() => new Date());
+  const [date, setDate] = useState(dateField(now));
+  const [time, setTime] = useState(timeField(now));
+  const [count, setCount] = useState(1);
+  const [certainty, setCertainty] = useState<Certainty>('certain');
+  const [heardOnly, setHeardOnly] = useState(false);
+  const [isEscape, setIsEscape] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [details, setDetails] = useState(false);
+  const when = parseLocal(date, time);
+  const fix = fixOf(location);
+
+  const locationLine =
+    location.status === 'denied'
+      ? t('add.locationDenied')
+      : location.status === 'unavailable'
+        ? t('add.noLocation')
+        : !fix
+          ? t('add.locating')
+          : [
+              placeName,
+              fix.accuracyM != null ? t('add.accuracy', { m: Math.round(fix.accuracyM) }) : null,
+            ]
+              .filter(Boolean)
+              .join('  ');
+  const input = [
+    styles.input,
+    {
+      color: theme.ink,
+      borderColor: theme.hairline,
+      fontFamily: fonts.regular,
+      outlineColor: theme.action,
+    },
+  ];
+
+  return (
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View>
+          <Text variant="title">{names.primary}</Text>
+          <Text variant="latin" tone="secondary">
+            {names.latin}
+          </Text>
+        </View>
+        <Text variant="secondary">{locationLine}</Text>
+        <Text variant="secondary">
+          {date === dateField(now) && time === timeField(now) ? t('add.now') : `${date} ${time}`}
+        </Text>
+
+        <View style={styles.stepper}>
+          <Text>{t('add.count')}</Text>
+          <View style={styles.stepperControls}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="−"
+              onPress={() => setCount((c) => Math.max(1, c - 1))}
+              style={styles.stepBtn}
+            >
+              <Text variant="title" tone="action">
+                −
+              </Text>
+            </Pressable>
+            <Text variant="title" style={styles.countText}>
+              {count}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="+"
+              onPress={() => setCount((c) => c + 1)}
+              style={styles.stepBtn}
+            >
+              <Text variant="title" tone="action">
+                +
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        <Hairline />
+
+        <Pressable
+          onPress={() => setDetails((d) => !d)}
+          accessibilityRole="button"
+          style={styles.detailsBtn}
+        >
+          <Text tone="action">
+            {t('add.moreDetails')} {details ? '▾' : '▸'}
+          </Text>
+        </Pressable>
+        {details && (
+          <View style={styles.details}>
+            <View style={styles.row}>
+              <TextInput
+                value={date}
+                onChangeText={setDate}
+                style={[input, styles.grow]}
+                inputMode="numeric"
+              />
+              <TextInput
+                value={time}
+                onChangeText={setTime}
+                style={[input, styles.time]}
+                inputMode="numeric"
+              />
+            </View>
+            <Text variant="secondary">{t('add.certainty')}</Text>
+            <View style={styles.row}>
+              {(['certain', 'probable', 'possible'] as const).map((c) => (
+                <Pressable
+                  key={c}
+                  onPress={() => setCertainty(c)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: certainty === c }}
+                  style={[
+                    styles.chip,
+                    { borderColor: certainty === c ? theme.action : theme.hairline },
+                    certainty === c && { backgroundColor: theme.action },
+                  ]}
+                >
+                  <Text tone={certainty === c ? 'onAction' : 'ink'}>{t(`add.${c}`)}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.toggle}>
+              <Text>{t('add.heardOnly')}</Text>
+              <Switch
+                value={heardOnly}
+                onValueChange={setHeardOnly}
+                trackColor={{ true: theme.action }}
+              />
+            </View>
+            <View style={styles.toggle}>
+              <Text>{t('add.escape')}</Text>
+              <Switch
+                value={isEscape}
+                onValueChange={setIsEscape}
+                trackColor={{ true: theme.action }}
+              />
+            </View>
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder={t('add.notes')}
+              placeholderTextColor={theme.secondary}
+              multiline
+              style={[input, styles.notes]}
+            />
+          </View>
+        )}
+      </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        disabled={!when || saving}
+        onPress={() =>
+          when && onSave({ observedAt: when, count, certainty, heardOnly, isEscape, notes })
+        }
+        style={[styles.save, { backgroundColor: theme.action, opacity: !when || saving ? 0.5 : 1 }]}
+      >
+        <Text tone="onAction" weight="bold">
+          {t('add.saveSighting')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { padding: space.m, gap: space.m },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stepperControls: { flexDirection: 'row', alignItems: 'center' },
+  stepBtn: {
+    minWidth: minTouchTarget,
+    minHeight: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countText: { minWidth: 40, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  detailsBtn: { minHeight: minTouchTarget, justifyContent: 'center' },
+  details: { gap: space.m },
+  row: { flexDirection: 'row', gap: space.s, flexWrap: 'wrap' },
+  grow: { flex: 1 },
+  time: { width: 90 },
+  input: {
+    minHeight: minTouchTarget,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: space.m,
+    fontSize: typeScale.body,
+  },
+  notes: { minHeight: 96, paddingTop: space.s, textAlignVertical: 'top' },
+  chip: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 22,
+    paddingHorizontal: space.m,
+    justifyContent: 'center',
+  },
+  toggle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: minTouchTarget,
+  },
+  save: {
+    margin: space.m,
+    minHeight: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
