@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { PIPELINE_ROOT } from './db.ts';
@@ -32,22 +32,26 @@ export async function cachedFetch(url: string, opts: FetchOptions = {}): Promise
   const retries = opts.retries ?? 4;
   for (let attempt = 0; ; attempt++) {
     if (opts.delayMs) await sleep(opts.delayMs);
-    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, ...opts.headers } });
-    let problem = `${res.status} ${res.statusText}`;
-    if (res.ok) {
-      const body = Buffer.from(await res.arrayBuffer());
-      try {
+    let res: Response | undefined;
+    let problem: string;
+    try {
+      res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, ...opts.headers } });
+      problem = `${res.status} ${res.statusText}`;
+      if (res.ok) {
+        const body = Buffer.from(await res.arrayBuffer());
         opts.validate?.(body);
-        writeFileSync(file, body);
+        // Write then rename, so an interrupted run never leaves a truncated cache entry.
+        writeFileSync(`${file}.tmp`, body);
+        renameSync(`${file}.tmp`, file);
         return body;
-      } catch (error) {
-        problem = `invalid body: ${error instanceof Error ? error.message : String(error)}`;
       }
+    } catch (error) {
+      problem = `${res?.ok ? 'invalid body' : 'network error'}: ${error instanceof Error ? error.message : String(error)}`;
     }
-    const retryable = !res.ok ? res.status === 429 || res.status >= 500 : true;
+    const retryable = res && !res.ok ? res.status === 429 || res.status >= 500 : true;
     if (!retryable || attempt >= retries)
       throw new Error(`GET ${url.slice(0, 200)} failed: ${problem}`);
-    const retryAfter = Number(res.headers.get('retry-after'));
+    const retryAfter = Number(res?.headers.get('retry-after'));
     await sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
   }
 }

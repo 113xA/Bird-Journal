@@ -22,7 +22,7 @@ const AVES = 212;
  */
 export const WP_POLYGON = 'POLYGON((-35 15,20 15,35 22,48 28,48 42,60 48,60 82,-35 82,-35 15))';
 const BASE =
-  'https://api.gbif.org/v1/occurrence/search?occurrenceStatus=PRESENT&year=2000,2026' +
+  `https://api.gbif.org/v1/occurrence/search?occurrenceStatus=PRESENT&year=2000,${new Date().getFullYear()}` +
   `&taxonKey=${AVES}&facet=speciesKey&facetLimit=5000&limit=0`;
 
 interface RegionCounts {
@@ -90,7 +90,7 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
       name: 'GBIF occurrence counts (records since 2000)',
       url: 'https://www.gbif.org/',
       license: 'Aggregated counts of CC0, CC BY and CC BY-NC records',
-      attribution: 'GBIF.org (2026), GBIF Occurrence Search API, accessed 2026-12-12.',
+      attribution: `GBIF.org (${new Date().getFullYear()}), GBIF Occurrence Search API, accessed ${new Date().toISOString().slice(0, 10)}.`,
     });
     db.exec(`DELETE FROM region_species WHERE source_id = 'gbif'; DELETE FROM presence_month;`);
     for (const [regionId, rc] of regions) {

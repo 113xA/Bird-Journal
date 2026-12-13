@@ -67,7 +67,9 @@ export async function runTraits(db: DatabaseSync): Promise<void> {
           source,
         );
       };
-      const avonet = avonetSheets.map((s) => s.get(sci)).find(Boolean);
+      const avonet = avonetSheets
+        .map((s) => s.get(sci))
+        .find((t) => t !== undefined && t.length > 0);
       avonet?.forEach((t) => put(t, 'avonet'));
       amniote.get(sci)?.forEach((t) => put(t, 'amniote'));
       if (seen.size > 0) withAny++;

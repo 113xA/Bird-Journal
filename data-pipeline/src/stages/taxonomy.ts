@@ -55,8 +55,11 @@ export async function runTaxonomy(db: DatabaseSync): Promise<void> {
       license: 'CC BY 3.0',
       attribution: `Gill F, D Donsker & P Rasmussen (Eds). IOC World Bird List (v${ioc.version}).`,
     });
-    // The taxon list is rebuilt from scratch: every later stage depends on it.
-    db.exec(`DELETE FROM taxon; DELETE FROM search_term; DELETE FROM profile_section WHERE section = 'range';
+    // The taxon list is rebuilt from scratch, with every row that depends on it: run the later
+    // stages after this one.
+    db.exec(`DELETE FROM taxon; DELETE FROM taxon_alias; DELETE FROM trait; DELETE FROM media;
+             DELETE FROM thumb; DELETE FROM profile_section; DELETE FROM region_species;
+             DELETE FROM presence_month; DELETE FROM range_cell; DELETE FROM search_term;
              DELETE FROM taxon_alias WHERE scheme IN ('ioc', 'avilist', 'avibase');`);
     for (const t of taxa) {
       const nameFr = fr.get(t.id)?.nameFr ?? null;

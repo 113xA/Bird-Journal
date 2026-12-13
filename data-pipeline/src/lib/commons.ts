@@ -44,15 +44,43 @@ export function acceptedLicense(short: string | null | undefined): string | null
 /** Plain text from the HTML Commons puts in Artist ("<a …>Name</a>" -> "Name"). */
 export function stripHtml(html: string | undefined): string | null {
   if (!html) return null;
-  const s = html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
+  const s = decodeEntities(html.replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
-  return s === '' ? null : s.slice(0, 200);
+  return s === '' ? null : s;
+}
+
+const NAMED: Record<string, string> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+  auml: 'ä',
+  ouml: 'ö',
+  uuml: 'ü',
+  Auml: 'Ä',
+  Ouml: 'Ö',
+  Uuml: 'Ü',
+  szlig: 'ß',
+  eacute: 'é',
+  egrave: 'è',
+  ecirc: 'ê',
+  agrave: 'à',
+  ccedil: 'ç',
+  oslash: 'ø',
+  aring: 'å',
+};
+
+export function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === '#') {
+      const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+    }
+    return NAMED[e] ?? m;
+  });
 }
 
 const dropQuery = (u: string) => u.split('?')[0]!;
@@ -64,13 +92,16 @@ export function parseCommonsPage(page: CommonsPage): CommonsImage | null {
   const meta = info.extmetadata ?? {};
   const license = acceptedLicense(meta.LicenseShortName?.value);
   if (!license) return null;
+  const author = stripHtml(meta.Artist?.value) ?? stripHtml(meta.Credit?.value);
+  // Attribution licenses need an author; public domain and CC0 do not.
+  if (!author && !/^(CC0|Public domain)$/.test(license)) return null;
   const file = page.title.replace(/^File:/, '');
   return {
     file,
     heroUrl: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1280`,
     thumbUrl: info.thumburl ? dropQuery(info.thumburl) : null,
     sourceUrl: info.descriptionurl,
-    author: stripHtml(meta.Artist?.value) ?? stripHtml(meta.Credit?.value),
+    author,
     license,
     licenseUrl: meta.LicenseUrl?.value ?? null,
     featured: (page.categories ?? []).some((c) => QUALITY_CATEGORIES.includes(c.title)),
