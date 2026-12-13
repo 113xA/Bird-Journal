@@ -1,0 +1,24 @@
+import { distanceM } from '@/domain/geo/geo';
+
+export interface DuplicateCandidate {
+  speciesId: string | null;
+  observedAt: string; // ISO 8601; the local date is its first 10 characters
+  lat: number | null;
+  lon: number | null;
+  origin: string;
+  externalId: string | null;
+}
+
+const NEAR_M = 1000;
+
+/**
+ * Same origin and external id, or same species on the same day within 1 km.
+ * Without coordinates on either side, same species and day is enough.
+ */
+export function isDuplicate(a: DuplicateCandidate, b: DuplicateCandidate): boolean {
+  if (a.externalId && a.origin === b.origin && a.externalId === b.externalId) return true;
+  if (!a.speciesId || a.speciesId !== b.speciesId) return false;
+  if (a.observedAt.slice(0, 10) !== b.observedAt.slice(0, 10)) return false;
+  if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) return true;
+  return distanceM({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }) <= NEAR_M;
+}
