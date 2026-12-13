@@ -84,3 +84,4 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Commons images: only CC0, public domain, CC BY and CC BY-SA (no NC/ND), JPEG or PNG. Hero image loads online at 1280 px through Special:FilePath. WP species get a 120 px thumbnail stored as a BLOB in the `thumb` table, not as separate asset files.
 - App database: `assets/data/reference.db`, built by the `build` stage (VACUUM INTO, about 50 MB; range text 12 MB, region shapes 7 MB, thumbnails 6 MB). It is gitignored. How EAS cloud builds get it is decided at milestone 2's first dev build.
 - Monthly presence is stored as integer percent of the peak month (0–100).
+- Voice: xeno-canto API v3, best song and best call (quality A, else B) per WP species, streamed on demand, never bundled. 98% are CC BY-NC-SA, flagged `is_nc = 1`: fine for personal use; a store release must hide them or get recordists' permission. The API key is redacted from cache file names and error messages.

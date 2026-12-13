@@ -5,6 +5,7 @@ import { runTaxonomy } from './stages/taxonomy.ts';
 import { runTraits } from './stages/traits.ts';
 import { runBuild } from './stages/build.ts';
 import { runGbif } from './stages/gbif.ts';
+import { runVoice } from './stages/voice.ts';
 import { runWiki } from './stages/wiki.ts';
 import { runWikidata } from './stages/wikidata.ts';
 
@@ -18,6 +19,7 @@ const STAGES: Record<string, Stage> = {
   traits: runTraits,
   wiki: runWiki,
   media: runMedia,
+  voice: runVoice,
   build: runBuild,
 };
 
