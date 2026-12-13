@@ -5,8 +5,12 @@ import { join } from 'node:path';
 import { PIPELINE_ROOT } from './db.ts';
 
 const CACHE_DIR = join(PIPELINE_ROOT, 'cache', 'http');
-// Wikimedia and others require a descriptive User-Agent. No personal data.
-const USER_AGENT = 'BirdJournalDataPipeline/0.1 (personal bird life-list app; offline build)';
+const ENV_FILE = join(PIPELINE_ROOT, '.env');
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+// Wikimedia requires contact info in the User-Agent (else 10 req/min). Set CONTACT_EMAIL in
+// data-pipeline/.env (gitignored); it is sent only as this header.
+const CONTACT = process.env.CONTACT_EMAIL ? `; ${process.env.CONTACT_EMAIL}` : '';
+const USER_AGENT = `BirdJournalDataPipeline/0.1 (personal non-commercial bird life-list app${CONTACT})`;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -43,7 +47,8 @@ export async function cachedFetch(url: string, opts: FetchOptions = {}): Promise
     const retryable = !res.ok ? res.status === 429 || res.status >= 500 : true;
     if (!retryable || attempt >= retries)
       throw new Error(`GET ${url.slice(0, 200)} failed: ${problem}`);
-    await sleep(1000 * 2 ** attempt);
+    const retryAfter = Number(res.headers.get('retry-after'));
+    await sleep(retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt);
   }
 }
 
