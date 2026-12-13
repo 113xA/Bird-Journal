@@ -2,12 +2,15 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import { inTransaction, upsertSource } from '../lib/db.ts';
 import {
+  buildNameIndex,
   deriveStatus,
   type FacetResponse,
   facetCounts,
+  matchGbifName,
   type Monthly,
   relativePresence,
   scarcityByRank,
+  sumByTaxon,
 } from '../lib/gbif.ts';
 import { cachedJson } from '../lib/http.ts';
 import { WP_COUNTRIES } from './regions.ts';
@@ -70,6 +73,8 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
     process.stdout.write(`\r  ${i + 1} / ${countries.length} countries`);
   }
   process.stdout.write('\n');
+  const resolved = await resolveByName(db, regions, keyToTaxon);
+  console.log(`  ${resolved} GBIF species matched by name`);
 
   const insertSpecies = db.prepare(
     `INSERT OR REPLACE INTO region_species (region_id, taxon_id, status, scarcity, source_id)
@@ -89,20 +94,20 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
     });
     db.exec(`DELETE FROM region_species WHERE source_id = 'gbif'; DELETE FROM presence_month;`);
     for (const [regionId, rc] of regions) {
-      const scarcity = scarcityByRank(rc.total);
-      for (const [key, total] of rc.total) {
-        const taxonId = keyToTaxon.get(key);
-        if (!taxonId) {
-          if (regionId === 'WP') unmatchedRecords += total;
-          continue;
-        }
+      if (regionId === 'WP') {
+        for (const [key, n] of rc.total) if (!keyToTaxon.has(key)) unmatchedRecords += n;
+      }
+      const totals = sumByTaxon(rc.total, keyToTaxon, (a, b) => a + b);
+      const monthly = sumByTaxon(rc.monthly, keyToTaxon, (a, b) => a.map((v, i) => v + b[i]!));
+      const scarcity = scarcityByRank(totals);
+      for (const [taxonId, total] of totals) {
         const presence = relativePresence(
-          rc.monthly.get(key) ?? Array<number>(12).fill(0),
+          monthly.get(taxonId) ?? Array<number>(12).fill(0),
           rc.allMonthly,
         );
         const status = deriveStatus(total, rc.allTotal, presence);
-        insertSpecies.run(regionId, taxonId, status, scarcity.get(key) ?? 1);
-        insertPresence.run(taxonId, regionId, ...presence);
+        insertSpecies.run(regionId, taxonId, status, scarcity.get(taxonId) ?? 1);
+        insertPresence.run(taxonId, regionId, ...presence.map((v) => Math.round(v * 100)));
       }
     }
     db.exec(`
@@ -124,4 +129,41 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
       100
     ).toFixed(2)}%`,
   );
+}
+
+interface GbifSpecies {
+  canonicalName?: string;
+  family?: string;
+}
+
+/** Adds name-based matches to keyToTaxon for GBIF keys Wikidata did not link. */
+async function resolveByName(
+  db: DatabaseSync,
+  regions: Map<string, RegionCounts>,
+  keyToTaxon: Map<string, string>,
+): Promise<number> {
+  const idx = buildNameIndex(
+    db
+      .prepare(`SELECT id, sci, rank, parent_id parentId, family_sci familySci FROM taxon`)
+      .all() as {
+      id: string;
+      sci: string;
+      rank: string;
+      parentId: string | null;
+      familySci: string;
+    }[],
+  );
+  const missing = new Set<string>();
+  for (const rc of regions.values())
+    for (const key of rc.total.keys()) if (!keyToTaxon.has(key)) missing.add(key);
+  let n = 0;
+  for (const key of missing) {
+    const sp = await cachedJson<GbifSpecies>(`https://api.gbif.org/v1/species/${key}`);
+    const id = sp.canonicalName ? matchGbifName(sp.canonicalName, sp.family ?? null, idx) : null;
+    if (id) {
+      keyToTaxon.set(key, id);
+      n++;
+    }
+  }
+  return n;
 }

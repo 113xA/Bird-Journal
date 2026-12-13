@@ -56,3 +56,61 @@ export interface FacetResponse {
 export function facetCounts(res: FacetResponse): Map<string, number> {
   return new Map(res.facets[0]?.counts.map((c) => [c.name, c.count]) ?? []);
 }
+
+export interface NameIndex {
+  species: Map<string, string>;
+  byEpithetFamily: Map<string, string[]>;
+  /** "Corvus cornix" -> "corvus_corone" when cornix is a subspecies of Corvus corone. */
+  subspecies: Map<string, string[]>;
+}
+
+const parts = (sci: string) => sci.split(' ');
+
+export function buildNameIndex(
+  taxa: { id: string; sci: string; rank: string; parentId: string | null; familySci: string }[],
+): NameIndex {
+  const idx: NameIndex = { species: new Map(), byEpithetFamily: new Map(), subspecies: new Map() };
+  const push = (m: Map<string, string[]>, k: string, v: string) =>
+    m.set(k, [...(m.get(k) ?? []), v]);
+  for (const t of taxa) {
+    const [genus, sp, ssp] = parts(t.sci);
+    if (t.rank === 'species') {
+      idx.species.set(t.sci, t.id);
+      push(idx.byEpithetFamily, `${sp} ${t.familySci}`, t.id);
+    } else if (t.parentId && ssp) {
+      push(idx.subspecies, `${genus} ${ssp}`, t.parentId);
+    }
+  }
+  return idx;
+}
+
+/**
+ * Maps a GBIF species name to a taxon when Wikidata gave no GBIF key: exact name, then a lump
+ * (GBIF species = one of our subspecies, same genus), then a genus move (same epithet and family).
+ * Ambiguous matches return null.
+ */
+export function matchGbifName(name: string, family: string | null, idx: NameIndex): string | null {
+  const exact = idx.species.get(name);
+  if (exact) return exact;
+  const lump = [...new Set(idx.subspecies.get(name) ?? [])];
+  if (lump.length === 1) return lump[0]!;
+  const [, sp] = parts(name);
+  const moved = family ? idx.byEpithetFamily.get(`${sp} ${family}`) : undefined;
+  return moved?.length === 1 ? moved[0]! : null;
+}
+
+/** Sums per-key counts into per-taxon counts (lumps and duplicate GBIF keys). */
+export function sumByTaxon<T extends number | Monthly>(
+  byKey: Map<string, T>,
+  keyToTaxon: Map<string, string>,
+  add: (a: T, b: T) => T,
+): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const [key, v] of byKey) {
+    const id = keyToTaxon.get(key);
+    if (!id) continue;
+    const prev = out.get(id);
+    out.set(id, prev === undefined ? v : add(prev, v));
+  }
+  return out;
+}
