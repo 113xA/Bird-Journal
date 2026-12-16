@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useJournal, useReference } from '@/db/DataProvider';
 import { badgeAward } from '@/db/journal/schema';
 import { checklist, getTaxa } from '@/db/reference/queries';
-import { type BadgeSighting, evaluateBadges } from '@/domain/badges/badges';
+import { type BadgeSighting, type BadgeStatus, evaluateBadges } from '@/domain/badges/badges';
 import { countableSpecies } from '@/domain/lifelist/lifelist';
 import { useRarity } from '@/features/rarity/useRarity';
 import { latestValue, useAsync } from '@/ui/useAsync';
@@ -13,8 +13,8 @@ const EUROPE = 'C-EU';
 const NONE: ReadonlySet<string> = new Set();
 
 /**
- * Badge progress from the journal. Badges earned since the last visit are marked new, then
- * stored in badge_award so they are new only once.
+ * Badge progress from the journal. `fresh`: earned badges not yet in badge_award (not seen yet).
+ * Reading this marks nothing as seen: the Badges view does that with useMarkBadgesSeen.
  */
 export function useBadges() {
   const db = useReference();
@@ -75,7 +75,12 @@ export function useBadges() {
     return new Set(badges.filter((b) => b.earned && !stored.has(b.id)).map((b) => b.id));
   }, [loaded, awards, badges]);
 
-  // Store new awards when the screen closes, so they stay marked new while it is open.
+  return { badges, fresh, sightings, lookup, bySighting };
+}
+
+/** Stores the fresh badges in badge_award when the calling screen closes: they are new once. */
+export function useMarkBadgesSeen(badges: BadgeStatus[], fresh: ReadonlySet<string>) {
+  const journal = useJournal();
   const pending = useRef<(typeof badgeAward.$inferInsert)[]>([]);
   useEffect(() => {
     pending.current = badges.flatMap((b) =>
@@ -91,6 +96,4 @@ export function useBadges() {
     },
     [journal],
   );
-
-  return { badges, fresh, sightings, lookup };
 }

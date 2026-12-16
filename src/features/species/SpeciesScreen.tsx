@@ -139,13 +139,16 @@ export function SpeciesScreen() {
             onPress={() => router.push({ pathname: '/stats', params: { view: 'rarities' } })}
           >
             <Text tone="action" weight="medium">
-              {`${t('rarity.score', { score: rarest.rarity.score })}: ${whyLine(
-                rarest.rarity,
-                rarest.sighting.countryId
-                  ? rarestCountry.get(rarest.sighting.countryId)
-                  : undefined,
-                t,
-              )}`}
+              {t('rarity.scoreWhy', {
+                score: rarest.rarity.score,
+                why: whyLine(
+                  rarest.rarity,
+                  rarest.sighting.countryId
+                    ? rarestCountry.get(rarest.sighting.countryId)
+                    : undefined,
+                  t,
+                ),
+              })}
             </Text>
           </Pressable>
         )}

@@ -269,14 +269,14 @@
     "score": "Rarity {{score}}",
     "rowA11y": "{{name}}, rarity {{score}} out of 100. {{why}}. {{when}}",
     "why": {
-      "scarcity": "Rarely recorded in {{country}}",
-      "unrecorded": "No recent records in {{country}}",
+      "scarcity": "Rarely recorded ({{country}})",
+      "unrecorded": "No recent records ({{country}})",
       "status": {
-        "vagrant": "Vagrant in {{country}}",
-        "migrant": "Passage migrant in {{country}}",
-        "winterer": "Winter visitor in {{country}}",
-        "breeder": "Breeds in {{country}}",
-        "resident": "Resident in {{country}}"
+        "vagrant": "Vagrant ({{country}})",
+        "migrant": "Passage migrant ({{country}})",
+        "winterer": "Winter visitor ({{country}})",
+        "breeder": "Breeds here ({{country}})",
+        "resident": "Resident ({{country}})"
       },
       "iucn": {
         "NT": "Near threatened (IUCN)",
@@ -287,8 +287,11 @@
         "EX": "Extinct (IUCN)",
         "LC": "Least concern (IUCN)",
         "other": "IUCN status"
-      }
-    }
+      },
+      "common": "Often recorded ({{country}})",
+      "uncommon": "Fairly scarce ({{country}})"
+    },
+    "scoreWhy": "Rarity {{score}}: {{why}}"
   },
   "goals": {
     "heading": "Goals",
@@ -453,6 +456,74 @@
         "name": "Passport",
         "desc": "Sightings in {{count}} countries"
       }
+    }
+  },
+  "wrapped": {
+    "open": "Your {{year}} recap",
+    "openHint": "The year in a few screens, to share as an image.",
+    "empty": "No countable sightings in {{year}}.",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "done": "Done",
+    "progress": "Screen {{n}} of {{total}}",
+    "share": "Share image",
+    "sharing": "Preparing the image…",
+    "shareFailed": "The image could not be created. Try again.",
+    "fileName": "bird-journal-{{year}}",
+    "intro": {
+      "kicker": "Your year in birds",
+      "species_one": "{{count}} species",
+      "species_other": "{{count}} species",
+      "detail_one": "{{sightings}} sightings, {{count}} day in the field",
+      "detail_other": "{{sightings}} sightings, {{count}} days in the field"
+    },
+    "lifers": {
+      "title_one": "new species for you",
+      "title_other": "new species for you",
+      "first": "The first: {{name}}, on {{date}}",
+      "last": "The last: {{name}}, on {{date}}"
+    },
+    "rarest": {
+      "kicker": "Your rarest bird of {{year}}"
+    },
+    "months": {
+      "kicker": "Month by month",
+      "best_one": "Top month: {{month}}, {{count}} species",
+      "best_other": "Top month: {{month}}, {{count}} species",
+      "bestDay_one": "Best day: {{date}}, {{count}} species",
+      "bestDay_other": "Best day: {{date}}, {{count}} species"
+    },
+    "mostSeen": {
+      "kicker": "Your companion of the year",
+      "times_one": "sighting",
+      "times_other": "sightings"
+    },
+    "places": {
+      "countries_one": "country",
+      "countries_other": "countries",
+      "top_one": "Top country: {{country}}, {{count}} species",
+      "top_other": "Top country: {{country}}, {{count}} species"
+    },
+    "badges": {
+      "title_one": "badge earned",
+      "title_other": "badges earned",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    },
+    "card": {
+      "kicker": "My year in birds",
+      "rarest": "Rarest",
+      "topCountry_one": "Top country: {{country}} ({{count}} species)",
+      "topCountry_other": "Top country: {{country}} ({{count}} species)",
+      "species_one": "species",
+      "species_other": "species",
+      "lifers_one": "new",
+      "lifers_other": "new",
+      "days_one": "day out",
+      "days_other": "days out",
+      "countries_one": "country",
+      "countries_other": "countries"
     }
   }
 }

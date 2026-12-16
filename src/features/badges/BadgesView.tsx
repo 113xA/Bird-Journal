@@ -10,7 +10,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, palette, space } from '@/ui/tokens';
 
-import { useBadges } from './useBadges';
+import { useBadges, useMarkBadgesSeen } from './useBadges';
 
 const GROUPS: BadgeGroup[] = [
   'life',
@@ -27,6 +27,7 @@ const GROUPS: BadgeGroup[] = [
 export function BadgesView({ header }: { header: ReactNode }) {
   const { t } = useTranslation();
   const { badges, fresh, sightings, lookup } = useBadges();
+  useMarkBadgesSeen(badges, fresh);
   const earned = badges.filter((b) => b.earned).length;
 
   return (
@@ -93,14 +94,16 @@ function BadgeRow({ badge, isNew }: { badge: BadgeStatus; isNew: boolean }) {
         </Text>
       </View>
       <View style={styles.flex}>
-        <Text weight="medium">
-          {name}
+        <View style={styles.nameRow}>
+          <Text weight="medium">{name}</Text>
           {isNew && (
-            <Text weight="bold" style={{ color: theme.lifer }}>
-              {`  ${t('badges.new')}`}
-            </Text>
+            <View style={[styles.pill, { backgroundColor: theme.lifer }]}>
+              <Text variant="caption" weight="bold" style={styles.onLifer}>
+                {t('badges.new')}
+              </Text>
+            </View>
           )}
-        </Text>
+        </View>
         <Text variant="secondary">{desc}</Text>
         <Text variant="caption" style={styles.num}>
           {status}
@@ -141,6 +144,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s },
+  pill: { borderRadius: 10, paddingHorizontal: space.s },
   onLifer: { color: palette.choucas },
   flex: { flex: 1, gap: 2 },
   num: { fontVariant: ['tabular-nums'] },
