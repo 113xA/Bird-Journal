@@ -24,3 +24,10 @@ Each milestone ends with a dev build, green CI and a short note here.
   - Drive on Android. It needs an Android OAuth client, which needs the EAS keystore SHA-1, and
     native sign-in.
   - The Maestro add-flow test. It needs a device or emulator.
+
+## 3. Map and stats (in progress)
+
+- Done: Summary tab; Map tab with clustering and filters on the web and Android (online
+  OpenFreeMap basemap); "Show on map" from species pages.
+- Left: bundled low-zoom offline basemap and downloadable area packs (PMTiles), Android dev
+  build to check the native map, Maestro map flow.

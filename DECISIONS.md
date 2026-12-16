@@ -117,3 +117,12 @@ Log of product and technical decisions. Newest at the bottom of each section.
 
 - Production web app: https://bird-journal-chi.vercel.app (Vercel project `bird-journal`, Hobby). The Google web OAuth client lists this origin and `/oauth` redirect next to `localhost:8081`.
 - Opening SQLite retries for a moment when the OPFS file is still locked. After the Google sign-in redirect, the previous page's worker can hold the file's sync access handle briefly.
+
+## Map and stats, 2026-12-16
+
+- Map: maplibre-gl 6 on the web, @maplibre/maplibre-react-native 11 (MapLibre Native 13.6, PMTiles support) on Android, behind one `SightingsMap` props type. Online basemap: OpenFreeMap "Liberty" (OpenStreetMap data); its attribution shows on both maps.
+- Sightings are one clustered GeoJSON source (radius 50, clusters up to zoom 14). Lifers are gold. Tapping a cluster zooms in; tapping a point opens the species. Filters: year chips, and a species filter from the species page.
+- Each map writes its layer specs inline: maplibre-gl and MapLibre Native pin different style-spec majors (27 and 26), so shared typed specs do not compile. Colours and ids are shared.
+- The maplibre-gl web worker is copied to `public/maplibre/<version>/` on postinstall, because Metro does not serve the file maplibre-gl expects next to its module.
+- Stats (Summary tab): totals (species, sightings, countries, days in the field), by year (species, lifers, sightings), species per month for a chosen year, life list size at each year end, top 10 countries. Computed in memory from the journal; plain view bars, each row readable by screen readers. No chart library.
+- Web: if the service worker cannot register but the host headers already isolate the page, the app runs without the offline cache.
