@@ -4,7 +4,7 @@
     "places": "Places",
     "add": "Add",
     "map": "Map",
-    "stats": "Review"
+    "stats": "Summary"
   },
   "common": {
     "notAvailable": "Not available",
@@ -205,5 +205,28 @@
       "reconnect": "Google session expired. Connect again.",
       "signInFailed": "Google sign-in failed."
     }
+  },
+  "stats": {
+    "title": "Summary",
+    "empty": "Your summary appears after your first sighting.",
+    "unit": {
+      "species_one": "species",
+      "species_other": "species",
+      "sightings_one": "sighting",
+      "sightings_other": "sightings",
+      "countries_one": "country",
+      "countries_other": "countries",
+      "days_one": "day in the field",
+      "days_other": "days in the field"
+    },
+    "species_one": "{{count}} species",
+    "species_other": "{{count}} species",
+    "lifers_one": "{{count}} new",
+    "lifers_other": "{{count}} new",
+    "yearRow": "{{year}}: {{species}} species, {{lifers}} new, {{sightings}} sightings",
+    "byYear": "By year",
+    "byMonth": "Species per month in {{year}}",
+    "growth": "Life list at the end of each year",
+    "topCountries": "Countries"
   }
 }

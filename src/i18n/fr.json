@@ -205,5 +205,28 @@
       "reconnect": "Session Google expirée. Reconnectez-vous.",
       "signInFailed": "La connexion à Google a échoué."
     }
+  },
+  "stats": {
+    "title": "Bilan",
+    "empty": "Votre bilan apparaîtra après votre première observation.",
+    "unit": {
+      "species_one": "espèce",
+      "species_other": "espèces",
+      "sightings_one": "observation",
+      "sightings_other": "observations",
+      "countries_one": "pays",
+      "countries_other": "pays",
+      "days_one": "jour sur le terrain",
+      "days_other": "jours sur le terrain"
+    },
+    "species_one": "{{count}} espèce",
+    "species_other": "{{count}} espèces",
+    "lifers_one": "{{count}} nouvelle",
+    "lifers_other": "{{count}} nouvelles",
+    "yearRow": "{{year}} : {{species}} espèces, dont {{lifers}} nouvelles, {{sightings}} observations",
+    "byYear": "Par année",
+    "byMonth": "Espèces par mois en {{year}}",
+    "growth": "Liste de vie, fin de chaque année",
+    "topCountries": "Pays"
   }
 }
