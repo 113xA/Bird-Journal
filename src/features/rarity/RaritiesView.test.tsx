@@ -49,8 +49,8 @@ describe('RaritiesView', () => {
     const names = screen.getAllByText(/Torcol|Rougegorge/).map((n) => n.props.children);
     expect(names).toEqual(['Torcol fourmilier', 'Rougegorge familier']);
     expect(screen.getByText('80')).toBeTruthy();
-    expect(screen.getByText('Aucune donnée récente en Belgique')).toBeTruthy();
-    expect(screen.getByText('Peu observé en Belgique')).toBeTruthy();
+    expect(screen.getByText('Aucune donnée récente (Belgique)')).toBeTruthy();
+    expect(screen.getByText('Souvent observé (Belgique)')).toBeTruthy();
   });
 
   it('opens the species, and explains the score on request', async () => {

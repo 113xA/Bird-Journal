@@ -146,3 +146,12 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Goals: N species, optionally in one year and/or one region (continent or country the user has sightings in). Stored in a new `goal` table (soft delete), included in backups.
 - Badges: 29, from the design list. "Raptors" = Accipitriformes + Falconiformes; "waders" = the Charadrii families plus sandpipers and coursers; "all European owls" = Strigiformes in the Europe checklist that are not vagrants (13 today). "Before 6:00" uses the sighting's local time. Each badge is dated by the sighting that earned it, found by replaying sightings in time order, so imports earn badges on their real dates.
 - A badge earned since the last visit shows "Nouveau" in oriole yellow (the "new for you" colour). It is stored in `badge_award` when the Badges view closes, so it is new once.
+
+## Wrapped (yearly recap), 2026-12-16
+
+- Opens from Bilan > Chiffres for the picked year (`/wrapped/2026`), any year with sightings, at any time of the year. Up to 8 screens: intro, new species, rarest bird, months and best day, most-seen species, places, badges, share card. Screens with nothing to show are skipped. Every figure comes from the journal.
+- Share image: a 1080×1350 PNG (4:5) of the last card, with text and colour only. No species photo on it: most are CC BY-SA or NC and would need a credit and compatible terms wherever the image is posted. The in-app "rarest bird" screen shows the photo with its author and licence.
+- Capture: react-native-view-shot (html2canvas-pro on the web). Android and iOS open the share sheet; browsers share the file where they can and download it otherwise.
+- Animations use Reanimated entrances, which follow the system's reduced-motion setting. Jest replaces Reanimated with a small stand-in (`jest.setup.js`) because the library's own mock fails under jest-expo.
+- Reason lines put the country in brackets ("Erratique (Portugal)"): French prepositions depend on the country (en, au, aux). A species in the most-recorded third of a country's list reads "Souvent observé", the middle third "Assez peu observé".
+- `public/index.html` is customised to opt out of Dark Reader (`darkreader-lock`): it recoloured the app, which has its own dark theme.

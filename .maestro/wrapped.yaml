@@ -1,0 +1,15 @@
+# Yearly recap: opens from Bilan and reaches the share card (French UI).
+# Needs at least one sighting this year. Run on an Android dev build: maestro test .maestro/wrapped.yaml
+appId: com.birdjournal.app
+---
+- launchApp
+- tapOn: 'Bilan'
+- tapOn: 'Votre récap.*'
+- assertVisible: 'Votre année en oiseaux'
+- repeat:
+    while:
+      notVisible: 'Partager l’image'
+    commands:
+      - tapOn: 'Suivant'
+- tapOn: 'Terminer'
+- assertVisible: 'Chiffres'

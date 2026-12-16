@@ -19,6 +19,7 @@ export function StatsView({ header }: { header: ReactNode }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const db = useReference();
+  const theme = useTheme();
   const { list } = useLifeList();
   const { sightings, lookup } = usePlacedSightings();
 
@@ -67,6 +68,19 @@ export function StatsView({ header }: { header: ReactNode }) {
         <Total value={sum.countries} unit={t('stats.unit.countries', { count: sum.countries })} />
         <Total value={sum.days} unit={t('stats.unit.days', { count: sum.days })} />
       </View>
+
+      {year != null && (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() =>
+            router.push({ pathname: '/wrapped/[year]', params: { year: String(year) } })
+          }
+          style={[styles.wrapped, { borderColor: theme.lifer }]}
+        >
+          <Text weight="bold">{t('wrapped.open', { year })}</Text>
+          <Text variant="secondary">{t('wrapped.openHint')}</Text>
+        </Pressable>
+      )}
 
       <Section title={t('stats.byYear')}>
         {years.map((y) => (
@@ -197,6 +211,14 @@ function Bars({
 
 const styles = StyleSheet.create({
   content: { padding: space.m, gap: space.l, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  wrapped: {
+    minHeight: minTouchTarget,
+    borderLeftWidth: 4,
+    paddingLeft: space.m,
+    paddingVertical: space.s,
+    justifyContent: 'center',
+    gap: 2,
+  },
   totals: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m },
   total: { width: '50%' },
   section: { gap: space.s },

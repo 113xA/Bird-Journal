@@ -11,8 +11,11 @@ export function whyLine(r: Rarity, country: string | undefined, t: TFunction): s
     case 'status':
       return t(`rarity.why.status.${r.status}`, { country: where });
     default:
-      return r.status === 'vagrant' && r.scarcity >= 1
-        ? t('rarity.why.unrecorded', { country: where })
-        : t('rarity.why.scarcity', { country: where });
+      if (r.status === 'vagrant' && r.scarcity >= 1)
+        return t('rarity.why.unrecorded', { country: where });
+      // Scarcity is a rank: 0 = the most recorded species in the country, 1 = the least.
+      if (r.scarcity < 1 / 3) return t('rarity.why.common', { country: where });
+      if (r.scarcity < 2 / 3) return t('rarity.why.uncommon', { country: where });
+      return t('rarity.why.scarcity', { country: where });
   }
 }

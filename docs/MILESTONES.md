@@ -40,3 +40,10 @@ Each milestone ends with a dev build, green CI and a short note here.
 - Rarity score per sighting (country checklist + IUCN), Raretés view, score on species pages.
 - Goals (year/region/life) and 29 badges with progress, dated by the earning sighting.
 - Tests: domain (rarity, badges, goals), Raretés and Goals screens; Maestro `bilan.yaml`.
+
+## 5. Wrapped (done, 2026-12-16)
+
+- Yearly recap (up to 8 screens) from Bilan, with a share card exported as a 1080×1350 PNG.
+- Checked in Chrome: all screens with two test sightings, and the exported image.
+- Tests: recap figures, slide selection, walk-through and share; Maestro `wrapped.yaml` (not run).
+- Not checked on a phone yet: the share sheet on Android and in iPhone Safari.

@@ -269,14 +269,14 @@
     "score": "Rareté {{score}}",
     "rowA11y": "{{name}}, rareté {{score}} sur 100. {{why}}. {{when}}",
     "why": {
-      "scarcity": "Peu observé en {{country}}",
-      "unrecorded": "Aucune donnée récente en {{country}}",
+      "scarcity": "Peu observé ({{country}})",
+      "unrecorded": "Aucune donnée récente ({{country}})",
       "status": {
-        "vagrant": "Erratique en {{country}}",
-        "migrant": "De passage en {{country}}",
-        "winterer": "Hivernant en {{country}}",
-        "breeder": "Nicheur en {{country}}",
-        "resident": "Sédentaire en {{country}}"
+        "vagrant": "Erratique ({{country}})",
+        "migrant": "De passage ({{country}})",
+        "winterer": "Hivernant ({{country}})",
+        "breeder": "Nicheur ({{country}})",
+        "resident": "Sédentaire ({{country}})"
       },
       "iucn": {
         "NT": "Quasi menacé (UICN)",
@@ -287,8 +287,11 @@
         "EX": "Éteint (UICN)",
         "LC": "Préoccupation mineure (UICN)",
         "other": "Statut UICN"
-      }
-    }
+      },
+      "common": "Souvent observé ({{country}})",
+      "uncommon": "Assez peu observé ({{country}})"
+    },
+    "scoreWhy": "Rareté {{score}} : {{why}}"
   },
   "goals": {
     "heading": "Objectifs",
@@ -453,6 +456,74 @@
         "name": "Passeport",
         "desc": "Des observations dans {{count}} pays"
       }
+    }
+  },
+  "wrapped": {
+    "open": "Votre récap {{year}}",
+    "openHint": "L’année en quelques écrans, à partager en image.",
+    "empty": "Aucune observation retenue en {{year}}.",
+    "close": "Fermer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "done": "Terminer",
+    "progress": "Écran {{n}} sur {{total}}",
+    "share": "Partager l’image",
+    "sharing": "Préparation de l’image…",
+    "shareFailed": "L’image n’a pas pu être créée. Réessayez.",
+    "fileName": "bird-journal-{{year}}",
+    "intro": {
+      "kicker": "Votre année en oiseaux",
+      "species_one": "{{count}} espèce",
+      "species_other": "{{count}} espèces",
+      "detail_one": "{{sightings}} observations, {{count}} jour sur le terrain",
+      "detail_other": "{{sightings}} observations, {{count}} jours sur le terrain"
+    },
+    "lifers": {
+      "title_one": "nouvelle espèce pour vous",
+      "title_other": "nouvelles espèces pour vous",
+      "first": "La première : {{name}}, le {{date}}",
+      "last": "La dernière : {{name}}, le {{date}}"
+    },
+    "rarest": {
+      "kicker": "Votre oiseau le plus rare de {{year}}"
+    },
+    "months": {
+      "kicker": "Mois après mois",
+      "best_one": "Mois record : {{month}}, {{count}} espèce",
+      "best_other": "Mois record : {{month}}, {{count}} espèces",
+      "bestDay_one": "Meilleure journée : le {{date}}, {{count}} espèce",
+      "bestDay_other": "Meilleure journée : le {{date}}, {{count}} espèces"
+    },
+    "mostSeen": {
+      "kicker": "Votre compagnon de l’année",
+      "times_one": "observation",
+      "times_other": "observations"
+    },
+    "places": {
+      "countries_one": "pays",
+      "countries_other": "pays",
+      "top_one": "En tête : {{country}}, {{count}} espèce",
+      "top_other": "En tête : {{country}}, {{count}} espèces"
+    },
+    "badges": {
+      "title_one": "badge obtenu",
+      "title_other": "badges obtenus",
+      "more_one": "et {{count}} autre",
+      "more_other": "et {{count}} autres"
+    },
+    "card": {
+      "kicker": "Mon année en oiseaux",
+      "rarest": "La plus rare",
+      "topCountry_one": "En tête : {{country}} ({{count}} espèce)",
+      "topCountry_other": "En tête : {{country}} ({{count}} espèces)",
+      "species_one": "espèce",
+      "species_other": "espèces",
+      "lifers_one": "nouvelle",
+      "lifers_other": "nouvelles",
+      "days_one": "jour dehors",
+      "days_other": "jours dehors",
+      "countries_one": "pays",
+      "countries_other": "pays"
     }
   }
 }
