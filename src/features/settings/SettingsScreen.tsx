@@ -30,6 +30,7 @@ import {
   signOutOfDrive,
 } from '@/features/backup/googleAuth';
 import { applyMerge, readTables } from '@/features/backup/repo';
+import { OfflineMapsSection } from '@/features/map/offline/OfflineMapsSection';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -203,6 +204,7 @@ export function SettingsScreen() {
           </Text>
         )}
       </View>
+      <OfflineMapsSection />
       <Hairline />
       <Pressable
         onPress={() => router.push('/sources')}
