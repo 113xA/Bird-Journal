@@ -106,3 +106,15 @@ export const setting = sqliteTable('setting', {
 export type Observation = typeof observation.$inferSelect;
 export type NewObservation = typeof observation.$inferInsert;
 export type Site = typeof site.$inferSelect;
+
+/** A target set by the user: N species in total, in a year, and/or in a region. */
+export const goal = sqliteTable('goal', {
+  id: text('id').primaryKey(),
+  target: integer('target').notNull(),
+  /** Calendar year, or null for all time. */
+  year: integer('year'),
+  /** Reference region id (continent, country, admin1 or admin2), or null for everywhere. */
+  regionId: text('region_id'),
+  ...timestamps,
+  deletedAt: text('deleted_at'),
+});
