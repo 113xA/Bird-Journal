@@ -6,7 +6,7 @@
  *
  * Run: `npm run maps:fetch` (deploy:web runs it). public/maps/ is not in git.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 export const MAPS_SITE = 'https://113xa.github.io/Bird-Journal-Maps';
@@ -20,10 +20,18 @@ interface Manifest {
 }
 
 async function download(path: string, to: string): Promise<void> {
-  const res = await fetch(`${MAPS_SITE}/${path.split('/').map(encodeURIComponent).join('/')}`);
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  mkdirSync(dirname(to), { recursive: true });
-  writeFileSync(to, Buffer.from(await res.arrayBuffer()));
+  if (existsSync(to)) return; // files are versioned by build: never change in place
+  const url = `${MAPS_SITE}/${path.split('/').map(encodeURIComponent).join('/')}`;
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url);
+    if (res.ok) {
+      mkdirSync(dirname(to), { recursive: true });
+      writeFileSync(to, Buffer.from(await res.arrayBuffer()));
+      return;
+    }
+    if (res.status < 500 || attempt === 5) throw new Error(`${path}: HTTP ${res.status}`);
+    await new Promise((r) => setTimeout(r, 1000 * attempt));
+  }
 }
 
 async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>): Promise<void> {
