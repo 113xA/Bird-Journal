@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { JournalDb } from '@/db/journal/client';
 import {
   badgeAward,
+  goal,
   importBatch,
   nameMapping,
   observation,
@@ -12,19 +13,20 @@ import {
 } from '@/db/journal/schema';
 import { type MergePlan, type Row, TABLES, type Tables } from '@/domain/backup/snapshot';
 
-const SCHEMA = { site, observation, photo, importBatch, nameMapping, badgeAward, setting };
+const SCHEMA = { site, observation, photo, importBatch, nameMapping, badgeAward, goal, setting };
 
 /** Keeps each INSERT well under SQLite's bound-parameter limit. */
 const CHUNK = 200;
 
 export async function readTables(db: JournalDb): Promise<Tables> {
-  const [s, o, p, i, n, b, st] = await Promise.all([
+  const [s, o, p, i, n, b, g, st] = await Promise.all([
     db.select().from(site),
     db.select().from(observation),
     db.select().from(photo),
     db.select().from(importBatch),
     db.select().from(nameMapping),
     db.select().from(badgeAward),
+    db.select().from(goal),
     db.select().from(setting),
   ]);
   return {
@@ -34,6 +36,7 @@ export async function readTables(db: JournalDb): Promise<Tables> {
     importBatch: i,
     nameMapping: n,
     badgeAward: b,
+    goal: g,
     setting: st,
   };
 }

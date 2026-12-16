@@ -14,6 +14,7 @@ export const TABLES = [
   'importBatch',
   'nameMapping',
   'badgeAward',
+  'goal',
   'setting',
 ] as const;
 
@@ -39,6 +40,7 @@ export function emptyTables(): Tables {
     importBatch: [],
     nameMapping: [],
     badgeAward: [],
+    goal: [],
     setting: [],
   };
 }
@@ -68,6 +70,7 @@ const KEY_FIELDS: Record<TableName, string[]> = {
   importBatch: ['id'],
   nameMapping: ['origin', 'rawName', 'taxonId'],
   badgeAward: ['badgeId'],
+  goal: ['id', 'target'],
   setting: ['key'],
 };
 
