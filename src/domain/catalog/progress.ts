@@ -31,6 +31,26 @@ export function speciesSeenIn(
   return out;
 }
 
+/** Countable species seen in each of several regions, keyed by region id. */
+export function speciesSeenByRegion(
+  sightings: PlacedSighting[],
+  regionIds: string[],
+  year: number | null,
+  lookup: TaxonLookup,
+  wpCountries: Set<string>,
+): Map<string, Set<string>> {
+  return new Map(
+    regionIds.map((id) => [id, speciesSeenIn(sightings, id, year, lookup, wpCountries)]),
+  );
+}
+
+/** Flattens per-region seen sets into [regionId, taxonId] pairs, e.g. for a checklist lookup. */
+export function seenPairs(seenByRegion: Map<string, Set<string>>): [string, string][] {
+  return [...seenByRegion].flatMap(([regionId, ids]) =>
+    [...ids].map((taxonId): [string, string] => [regionId, taxonId]),
+  );
+}
+
 export interface ChecklistItem {
   taxonId: string;
   status: string;

@@ -102,3 +102,13 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Add flow: tap +, tap a species (likely-here list for the current country and month, or search), tap Save. Position, time and count 1 are filled in; details are optional. A new species shows its life-list ring in Loriot yellow.
 - Catalog progress counts regular species only by default (vagrants toggle). Sub-regions without a checklist show a plain species count.
 - AVONET categorical traits are translated in the app (`species.values`), with the raw value as fallback.
+
+## Backup, 2026-12-16
+
+- Backup file: a ZIP holding `journal.json`, a versioned snapshot of every journal table. Photos will join the same ZIP when photos exist.
+- Import merges and never deletes: missing rows are added; for sightings and sites the newer `updatedAt` wins, so soft deletes travel too. Settings and name mappings keep the local value on conflict. A backup from a newer app version is refused.
+- The same snapshot format will feed the Google Drive backup (appDataFolder), which waits for the owner's OAuth client.
+- Web: the app asks the browser for persistent storage when a sighting is saved or exported, and the Journal shows a reminder when changes are not exported (never exported, or last export older than 30 days with newer changes).
+- Drive on web: OAuth implicit flow by full-page redirect to `/oauth` (a popup cannot talk back to a cross-origin isolated page). Token in sessionStorage only, about one hour; scope `drive.appdata` only. Client ID from `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (public, not a secret). The Drive section is hidden until it is set.
+- Drive on Android: Google sign-in through the platform account picker, once the owner's Android OAuth client exists (needs the EAS signing key's SHA-1).
+- Safari has no COEP `credentialless`. The service worker sends `require-corp` to WebKit browsers and refetches cross-origin images with CORS plus a CORP header (Commons `Special:FilePath` links resolved through the Commons API). xeno-canto sends no CORS headers, so on Vercel `/xc/` proxies it same-origin for Safari; recordist and licence stay shown.

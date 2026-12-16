@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react
 import type { Media } from '@/db/reference/types';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { space } from '@/ui/tokens';
+import { minTouchTarget, space } from '@/ui/tokens';
 
 /** The plate: full-width image, no frame. Credit and license always visible under it. */
 export function Hero({ media }: { media: Media | undefined }) {
@@ -41,7 +41,10 @@ export function Hero({ media }: { media: Media | undefined }) {
         style={styles.credit}
       >
         <Text variant="caption">
-          {t('species.photoBy', { author: media.author ?? '—', license: media.license })}
+          {t('species.photoBy', {
+            author: media.author ?? t('common.notAvailable'),
+            license: media.license,
+          })}
         </Text>
       </Pressable>
     </View>
@@ -60,7 +63,7 @@ const styles = StyleSheet.create({
   credit: {
     paddingHorizontal: space.m,
     paddingTop: space.xs,
-    minHeight: 32,
+    minHeight: minTouchTarget,
     justifyContent: 'center',
   },
 });

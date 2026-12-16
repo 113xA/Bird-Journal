@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import type { TaxonSummary } from '@/db/reference/types';
 import type { Certainty } from '@/domain/lifelist/lifelist';
@@ -28,8 +28,11 @@ interface Props {
   location: LocationState;
   placeName: string | null;
   saving: boolean;
-  onSave: (d: SightingDraft) => void;
+  onSave: (d: SightingDraft) => Promise<void>;
 }
+
+// The iOS number pad has no "-" or ":"; Android falls back to the full keyboard.
+const dateKeyboard = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default';
 
 /** Step 2: where and when are filled in; Save is the third tap. Details are optional. */
 export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: Props) {
@@ -91,7 +94,7 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
           <View style={styles.stepperControls}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="−"
+              accessibilityLabel={t('add.decreaseCount')}
               onPress={() => setCount((c) => Math.max(1, c - 1))}
               style={styles.stepBtn}
             >
@@ -104,7 +107,7 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="+"
+              accessibilityLabel={t('add.increaseCount')}
               onPress={() => setCount((c) => c + 1)}
               style={styles.stepBtn}
             >
@@ -131,16 +134,23 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
               <TextInput
                 value={date}
                 onChangeText={setDate}
+                accessibilityLabel={t('add.date')}
                 style={[input, styles.grow]}
-                inputMode="numeric"
+                keyboardType={dateKeyboard}
               />
               <TextInput
                 value={time}
                 onChangeText={setTime}
+                accessibilityLabel={t('add.time')}
                 style={[input, styles.time]}
-                inputMode="numeric"
+                keyboardType={dateKeyboard}
               />
             </View>
+            {!when && (
+              <Text accessibilityLiveRegion="polite" accessibilityRole="alert">
+                {t('add.invalidDate')}
+              </Text>
+            )}
             <Text variant="secondary">{t('add.certainty')}</Text>
             <View style={styles.row}>
               {(['certain', 'probable', 'possible'] as const).map((c) => (
@@ -162,6 +172,7 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
             <View style={styles.toggle}>
               <Text>{t('add.heardOnly')}</Text>
               <Switch
+                accessibilityLabel={t('add.heardOnly')}
                 value={heardOnly}
                 onValueChange={setHeardOnly}
                 trackColor={{ true: theme.action }}
@@ -170,6 +181,7 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
             <View style={styles.toggle}>
               <Text>{t('add.escape')}</Text>
               <Switch
+                accessibilityLabel={t('add.escape')}
                 value={isEscape}
                 onValueChange={setIsEscape}
                 trackColor={{ true: theme.action }}
@@ -190,7 +202,7 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
         accessibilityRole="button"
         disabled={!when || saving}
         onPress={() =>
-          when && onSave({ observedAt: when, count, certainty, heardOnly, isEscape, notes })
+          when && void onSave({ observedAt: when, count, certainty, heardOnly, isEscape, notes })
         }
         style={[styles.save, { backgroundColor: theme.action, opacity: !when || saving ? 0.5 : 1 }]}
       >
@@ -228,9 +240,9 @@ const styles = StyleSheet.create({
   },
   notes: { minHeight: 96, paddingTop: space.s, textAlignVertical: 'top' },
   chip: {
-    minHeight: 44,
+    minHeight: minTouchTarget,
     borderWidth: 1,
-    borderRadius: 22,
+    borderRadius: minTouchTarget / 2,
     paddingHorizontal: space.m,
     justifyContent: 'center',
   },

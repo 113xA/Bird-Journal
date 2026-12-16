@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import i18n from '@/i18n';
 import type { TaxonSummary } from '@/db/reference/types';
 
-import { ConfirmSighting } from './ConfirmSighting';
+import { ConfirmSighting, type SightingDraft } from './ConfirmSighting';
 
 const robin: TaxonSummary = {
   id: 'erithacus_rubecula',
@@ -23,7 +23,7 @@ describe('ConfirmSighting', () => {
   beforeAll(() => i18n.changeLanguage('en'));
 
   it('saves with defaults in one tap, and the count stepper never goes below 1', async () => {
-    const onSave = jest.fn();
+    const onSave = jest.fn(async (_d: SightingDraft) => {});
     await render(
       <ConfirmSighting
         taxon={robin}
@@ -34,11 +34,11 @@ describe('ConfirmSighting', () => {
       />,
     );
     expect(screen.getByText('European Robin')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('−'));
-    await fireEvent.press(screen.getByLabelText('+'));
+    await fireEvent.press(screen.getByLabelText('Decrease count'));
+    await fireEvent.press(screen.getByLabelText('Increase count'));
     await fireEvent.press(screen.getByText('Save sighting'));
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave.mock.calls[0][0]).toMatchObject({
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({
       count: 2,
       certainty: 'certain',
       heardOnly: false,
@@ -52,9 +52,30 @@ describe('ConfirmSighting', () => {
         location={{ status: 'denied' }}
         placeName={null}
         saving={false}
-        onSave={jest.fn()}
+        onSave={jest.fn(async () => {})}
       />,
     );
     expect(screen.getByText(/Location denied/)).toBeTruthy();
+  });
+
+  it('accepts a digits-only date and blocks saving on an invalid one', async () => {
+    const onSave = jest.fn(async (_d: SightingDraft) => {});
+    await render(
+      <ConfirmSighting
+        taxon={robin}
+        location={{ status: 'unavailable' }}
+        placeName={null}
+        saving={false}
+        onSave={onSave}
+      />,
+    );
+    await fireEvent.press(screen.getByText(/More details/));
+    await fireEvent.changeText(screen.getByLabelText('Date (YYYY-MM-DD)'), '20261216');
+    await fireEvent.changeText(screen.getByLabelText('Time (HH:MM)'), '0730');
+    expect(screen.queryByText('Invalid date or time.')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Date (YYYY-MM-DD)'), '2026-13-01');
+    expect(screen.getByText('Invalid date or time.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save sighting'));
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

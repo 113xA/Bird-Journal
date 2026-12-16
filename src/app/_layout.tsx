@@ -16,13 +16,14 @@ import { useTheme } from '@/ui/theme';
 export default function RootLayout() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     AtkinsonHyperlegibleNext_400Regular,
     AtkinsonHyperlegibleNext_500Medium,
     AtkinsonHyperlegibleNext_700Bold,
     Newsreader_400Regular_Italic,
   });
-  if (!fontsLoaded) return null;
+  // A font that fails to load (e.g. web FontFaceObserver timeout) falls back to the system font.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <DataProvider>

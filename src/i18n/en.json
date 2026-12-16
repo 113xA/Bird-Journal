@@ -14,7 +14,8 @@
     "save": "Save",
     "source": "Source: {{name}}",
     "sources": "Sources and licenses",
-    "comingSoon": "Arrives in milestone {{n}}."
+    "comingSoon": "Arrives in milestone {{n}}.",
+    "derivedFromGbif": "Lists derived from GBIF records."
   },
   "journal": {
     "title": "Journal",
@@ -45,13 +46,19 @@
     "moreDetails": "More details",
     "saveSighting": "Save sighting",
     "saved": "{{name}} added.",
-    "savedLifer": "{{name}} added. New for your life list!"
+    "savedLifer": "{{name}} added. New for your life list!",
+    "saveFailed": "The sighting was not saved. Try again.",
+    "decreaseCount": "Decrease count",
+    "increaseCount": "Increase count",
+    "date": "Date (YYYY-MM-DD)",
+    "time": "Time (HH:MM)",
+    "invalidDate": "Invalid date or time."
   },
   "species": {
     "yourSightings_one": "Your sightings: {{count}}",
     "yourSightings_other": "Your sightings: {{count}}",
     "notSeen": "Not seen yet",
-    "photoBy": "© {{author}}, {{license}}",
+    "photoBy": "{{author}}, {{license}}",
     "song": "Song",
     "call": "Call",
     "recordedBy": "{{author}}, {{license}}",
@@ -119,6 +126,10 @@
       "sedentary": "Sedentary",
       "partial": "Partial migrant",
       "migratory": "Migratory"
+    },
+    "otherLang": {
+      "fr": "Text available in French only.",
+      "en": "Text available in English only."
     }
   },
   "places": {
@@ -130,7 +141,8 @@
     "notSeen": "Not seen yet",
     "subregions": "Regions",
     "year": "Year",
-    "allTime": "All time"
+    "allTime": "All time",
+    "subregionSeen": "{{seen}} / {{total}}"
   },
   "months": [
     "January",

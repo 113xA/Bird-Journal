@@ -19,5 +19,8 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ],
-  "rewrites": [{ "source": "/((?!data/|_expo/|assets/|sw\\.js).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/xc/:path*", "destination": "https://xeno-canto.org/:path*" },
+    { "source": "/((?!data/|_expo/|assets/|xc/|sw\\.js).*)", "destination": "/index.html" }
+  ]
 }

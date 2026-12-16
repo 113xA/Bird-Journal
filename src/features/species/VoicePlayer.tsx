@@ -40,9 +40,16 @@ export function VoicePlayer({ media }: { media: Media }) {
       </Pressable>
       <View style={styles.text}>
         <Text weight="medium">{label}</Text>
-        <Pressable onPress={() => Linking.openURL(media.sourceUrl)} accessibilityRole="link">
+        <Pressable
+          onPress={() => Linking.openURL(media.sourceUrl)}
+          accessibilityRole="link"
+          style={styles.credit}
+        >
           <Text variant="caption">
-            {t('species.recordedBy', { author: media.author ?? '—', license: media.license })}
+            {t('species.recordedBy', {
+              author: media.author ?? t('common.notAvailable'),
+              license: media.license,
+            })}
             {media.isNc ? ` · ${t('species.nonCommercial')}` : ''}
           </Text>
         </Pressable>
@@ -62,4 +69,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { flex: 1 },
+  credit: { minHeight: minTouchTarget, justifyContent: 'center' },
 });

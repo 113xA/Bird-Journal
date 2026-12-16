@@ -192,3 +192,25 @@ export async function checklistSizes(
   );
   return new Map(rows.map((r) => [String(r.region_id), Number(r.n)]));
 }
+
+/**
+ * For [regionId, taxonId] pairs, counts per region how many taxa are on that region's checklist
+ * (vagrants optional, same filter as `checklistSizes`). Regions with no match are absent.
+ */
+export async function checklistSeenCounts(
+  db: SQLiteDatabase,
+  pairs: [string, string][],
+  includeVagrants: boolean,
+): Promise<Map<string, number>> {
+  if (!pairs.length) return new Map();
+  const rows = await db.getAllAsync<Raw>(
+    `SELECT rs.region_id, count(*) n
+     FROM json_each(?) j
+     JOIN region_species rs
+       ON rs.region_id = json_extract(j.value, '$[0]') AND rs.taxon_id = json_extract(j.value, '$[1]')
+     ${includeVagrants ? '' : "WHERE rs.status != 'vagrant'"}
+     GROUP BY rs.region_id`,
+    [JSON.stringify(pairs)],
+  );
+  return new Map(rows.map((r) => [String(r.region_id), Number(r.n)]));
+}

@@ -150,7 +150,9 @@ export function SpeciesScreen() {
                   {picked ? (
                     <>
                       {picked.otherLang && (
-                        <Text variant="caption">{t('species.englishOnly')}</Text>
+                        <Text variant="caption">
+                          {t(`species.otherLang.${picked.section.lang}`)}
+                        </Text>
                       )}
                       <Text>{picked.section.text}</Text>
                       <Pressable
@@ -159,6 +161,7 @@ export function SpeciesScreen() {
                           picked.section.sourceUrl && Linking.openURL(picked.section.sourceUrl)
                         }
                         accessibilityRole="link"
+                        style={styles.link}
                       >
                         <Text variant="caption">
                           {t('common.source', { name: srcName(picked.section.sourceId) })}
@@ -223,6 +226,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionBody: { gap: space.s, paddingBottom: space.m },
+  link: { minHeight: minTouchTarget, justifyContent: 'center' },
   subhead: { marginTop: space.s },
   traits: { gap: space.xs },
   trait: { flexDirection: 'row', gap: space.m },

@@ -9,7 +9,7 @@ import { locate } from '@/db/reference/locate';
 import { getRegion, subspeciesOf } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
 import type { RegionLevels } from '@/domain/geo/levels';
-import { isLifer } from '@/domain/lifelist/lifelist';
+import { isLifer, type TaxonRank } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
 import { requestPersistentStorage } from '@/features/backup/files';
 import { addObservation, localIso, observationsOf } from '@/features/journal/repo';
@@ -40,6 +40,7 @@ export function AddScreen() {
   const fix = fixOf(location);
   const [taxon, setTaxon] = useState<TaxonSummary | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [done, setDone] = useState<{ name: string; lifer: boolean; speciesId: string } | null>(
     null,
   );
@@ -72,11 +73,20 @@ export function AddScreen() {
   const save = async (d: SightingDraft) => {
     if (!taxon) return;
     setSaving(true);
+    setSaveFailed(false);
     try {
       const speciesId = taxon.rank === 'subspecies' && taxon.parentId ? taxon.parentId : taxon.id;
-      const related = [speciesId, ...(await subspeciesOf(ref, speciesId)).map((s) => s.id)];
+      const subspecies = await subspeciesOf(ref, speciesId);
+      const related = [speciesId, ...subspecies.map((s) => s.id)];
       const previous = (await observationsOf(journal, related)).map(toSighting);
       const observedAt = localIso(d.observedAt);
+      // Region ids must come from the fix being saved: `regions` is only reused when it
+      // settled for this fix's rounded key (useAsync reads as loading otherwise).
+      const savedLevels = !fix
+        ? NO_REGIONS
+        : regions.status === 'ready'
+          ? regions.value
+          : await locate(ref, fix.lat, fix.lon).catch(() => NO_REGIONS);
       void requestPersistentStorage();
       const id = await addObservation(journal, {
         taxonId: taxon.id,
@@ -84,19 +94,23 @@ export function AddScreen() {
         lat: fix?.lat ?? null,
         lon: fix?.lon ?? null,
         accuracyM: fix?.accuracyM ?? null,
-        ...levels,
+        ...savedLevels,
         count: d.count,
         certainty: d.certainty,
         heardOnly: d.heardOnly,
         isEscape: d.isEscape,
         notes: d.notes.trim() || null,
       });
-      const lookup = (tid: string) =>
-        tid === taxon.id
-          ? taxon
-          : tid === speciesId
-            ? { rank: 'species', parentId: null }
-            : undefined;
+      // `previous` holds the species and all its subspecies, so every one must resolve.
+      const ranks = new Map<string, TaxonRank>([
+        [speciesId, { rank: 'species', parentId: null }],
+        ...subspecies.map((s): [string, TaxonRank] => [
+          s.id,
+          { rank: 'subspecies', parentId: speciesId },
+        ]),
+        [taxon.id, taxon],
+      ]);
+      const lookup = (tid: string) => ranks.get(tid);
       const sighting = {
         id,
         taxonId: taxon.id,
@@ -110,6 +124,9 @@ export function AddScreen() {
         lifer: isLifer(sighting, previous, lookup),
         speciesId,
       });
+    } catch {
+      // Keep the draft on screen so the user can retry.
+      setSaveFailed(true);
     } finally {
       setSaving(false);
     }
@@ -127,6 +144,11 @@ export function AddScreen() {
   }
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      {taxon && saveFailed && (
+        <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.error}>
+          {t('add.saveFailed')}
+        </Text>
+      )}
       {taxon ? (
         <ConfirmSighting
           taxon={taxon}
@@ -147,4 +169,5 @@ export function AddScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   done: { flex: 1, padding: space.l, gap: space.m, justifyContent: 'center' },
+  error: { paddingHorizontal: space.m, paddingTop: space.m },
 });
