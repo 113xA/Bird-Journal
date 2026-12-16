@@ -57,4 +57,9 @@ describe('sightingPoints', () => {
     expect(bounds(c)).toEqual([2.35, 48.85, 4.35, 50.8]);
     expect(bounds({ type: 'FeatureCollection', features: [] })).toBeNull();
   });
+
+  it('bounds widens a single point to the minimum span', () => {
+    const one = sightingPoints([data[0]!], lookup, { year: null, speciesId: null });
+    expect(bounds(one, 0.1)).toEqual([4.3, 50.75, 4.4, 50.85].map((v) => expect.closeTo(v, 6)));
+  });
 });
