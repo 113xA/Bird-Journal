@@ -9,6 +9,9 @@ import { loadProfile } from '@/db/reference/profile';
 import { getTaxon, presenceFor, sources, subspeciesOf } from '@/db/reference/queries';
 import type { Lang } from '@/i18n';
 import { observationsOf } from '@/features/journal/repo';
+import { useRegionNames } from '@/features/places/useRegionNames';
+import { useRarity } from '@/features/rarity/useRarity';
+import { whyLine } from '@/features/rarity/why';
 import { useLifeList } from '@/features/journal/useLifeList';
 import { Hairline } from '@/ui/Hairline';
 import { Ring } from '@/ui/Ring';
@@ -59,6 +62,10 @@ export function SpeciesScreen() {
   const { data: mine } = useLiveQuery(observationsOf(journal, ids), [ids.join(',')]);
   const { list } = useLifeList();
   const ring = list.find((e) => e.speciesId === id)?.ring;
+  const rarest = useRarity().rare.find((r) => r.speciesId === id);
+  const rarestCountry = useRegionNames(
+    rarest?.sighting.countryId ? [rarest.sighting.countryId] : [],
+  );
   const [open, setOpen] = useState<Set<string>>(() => new Set(['identification']));
 
   if (data.status === 'loading') return <Text style={styles.pad}>{t('common.loading')}</Text>;
@@ -125,6 +132,23 @@ export function SpeciesScreen() {
         <Text>
           {mine.length ? t('species.yourSightings', { count: mine.length }) : t('species.notSeen')}
         </Text>
+        {rarest && (
+          <Pressable
+            accessibilityRole="link"
+            style={styles.link}
+            onPress={() => router.push({ pathname: '/stats', params: { view: 'rarities' } })}
+          >
+            <Text tone="action" weight="medium">
+              {`${t('rarity.score', { score: rarest.rarity.score })}: ${whyLine(
+                rarest.rarity,
+                rarest.sighting.countryId
+                  ? rarestCountry.get(rarest.sighting.countryId)
+                  : undefined,
+                t,
+              )}`}
+            </Text>
+          </Pressable>
+        )}
         {mine.some((o) => o.lat != null && o.lon != null) && (
           <Pressable
             accessibilityRole="link"

@@ -227,7 +227,12 @@
     "byYear": "Par année",
     "byMonth": "Espèces par mois en {{year}}",
     "growth": "Liste de vie, fin de chaque année",
-    "topCountries": "Pays"
+    "topCountries": "Pays",
+    "views": {
+      "stats": "Chiffres",
+      "rarities": "Raretés",
+      "badges": "Badges"
+    }
   },
   "map": {
     "allYears": "Toutes les années",
@@ -254,5 +259,200 @@
     "remove": "Supprimer",
     "downloadA11y": "Télécharger {{name}}",
     "removeA11y": "Supprimer {{name}} de cet appareil"
+  },
+  "rarity": {
+    "intro": "Vos espèces, classées par leur observation la plus rare, de 0 à 100.",
+    "how": "Comment c’est calculé",
+    "formula": "Pour chaque observation, dans le pays où elle a eu lieu : 50 % rareté des données (rang de l’espèce parmi les observations GBIF depuis 2000), 30 % statut dans le pays (nicheur, hivernant, migrateur, erratique), 20 % catégorie UICN mondiale. Une espèce sans donnée dans le pays compte comme erratique. Statuts dérivés des données GBIF.",
+    "empty": "Aucune observation avec un pays connu pour l’instant.",
+    "thisCountry": "ce pays",
+    "score": "Rareté {{score}}",
+    "rowA11y": "{{name}}, rareté {{score}} sur 100. {{why}}. {{when}}",
+    "why": {
+      "scarcity": "Peu observé en {{country}}",
+      "unrecorded": "Aucune donnée récente en {{country}}",
+      "status": {
+        "vagrant": "Erratique en {{country}}",
+        "migrant": "De passage en {{country}}",
+        "winterer": "Hivernant en {{country}}",
+        "breeder": "Nicheur en {{country}}",
+        "resident": "Sédentaire en {{country}}"
+      },
+      "iucn": {
+        "NT": "Quasi menacé (UICN)",
+        "VU": "Vulnérable (UICN)",
+        "EN": "En danger (UICN)",
+        "CR": "En danger critique (UICN)",
+        "EW": "Éteint à l’état sauvage (UICN)",
+        "EX": "Éteint (UICN)",
+        "LC": "Préoccupation mineure (UICN)",
+        "other": "Statut UICN"
+      }
+    }
+  },
+  "goals": {
+    "heading": "Objectifs",
+    "empty": "Fixez-vous un nombre d’espèces à voir : pour une année, un pays ou toute une vie.",
+    "add": "Ajouter un objectif",
+    "remove": "Supprimer",
+    "removeA11y": "Supprimer l’objectif : {{goal}}",
+    "progress": "{{species}} sur {{target}} espèces",
+    "done": "Atteint : {{species}} espèces",
+    "title": {
+      "life_one": "{{count}} espèce",
+      "life_other": "{{count}} espèces",
+      "year_one": "{{count}} espèce en {{year}}",
+      "year_other": "{{count}} espèces en {{year}}",
+      "region_one": "{{count}} espèce : {{region}}",
+      "region_other": "{{count}} espèces : {{region}}",
+      "yearRegion_one": "{{count}} espèce en {{year}} : {{region}}",
+      "yearRegion_other": "{{count}} espèces en {{year}} : {{region}}"
+    },
+    "form": {
+      "target": "Nombre d’espèces",
+      "invalid": "Entrez un nombre entier entre 1 et 20 000.",
+      "when": "Période",
+      "allTime": "Toute la vie",
+      "where": "Lieu",
+      "everywhere": "Partout",
+      "save": "Enregistrer l’objectif",
+      "cancel": "Annuler"
+    }
+  },
+  "badges": {
+    "heading": "Badges",
+    "count": "{{earned}} sur {{total}} obtenus",
+    "new": "Nouveau",
+    "earnedOn": "Obtenu le {{date}}",
+    "progress": "{{current}} sur {{target}}",
+    "locked": "Pas encore obtenu",
+    "group": {
+      "life": "Liste de vie",
+      "year": "Année",
+      "country": "Pays",
+      "continents": "Continents",
+      "families": "Familles",
+      "habits": "Sur le terrain",
+      "rarity": "Raretés",
+      "places": "Lieux"
+    },
+    "items": {
+      "life-10": {
+        "name": "Premiers pas",
+        "desc": "{{count}} espèces sur votre liste de vie"
+      },
+      "life-50": {
+        "name": "Carnet bien rempli",
+        "desc": "{{count}} espèces sur votre liste de vie"
+      },
+      "life-100": {
+        "name": "Centurie",
+        "desc": "{{count}} espèces sur votre liste de vie"
+      },
+      "life-250": {
+        "name": "Ornithologue confirmé",
+        "desc": "{{count}} espèces sur votre liste de vie"
+      },
+      "life-500": {
+        "name": "Grand voyageur",
+        "desc": "{{count}} espèces sur votre liste de vie"
+      },
+      "life-1000": {
+        "name": "Mille espèces",
+        "desc": "{{count}} espèces sur votre liste de vie"
+      },
+      "year-100": {
+        "name": "Belle année",
+        "desc": "{{count}} espèces dans une même année"
+      },
+      "year-200": {
+        "name": "Année record",
+        "desc": "{{count}} espèces dans une même année"
+      },
+      "country-50": {
+        "name": "Connaisseur local",
+        "desc": "{{count}} espèces dans un même pays"
+      },
+      "country-100": {
+        "name": "Expert du pays",
+        "desc": "{{count}} espèces dans un même pays"
+      },
+      "country-200": {
+        "name": "Référence nationale",
+        "desc": "{{count}} espèces dans un même pays"
+      },
+      "continents-2": {
+        "name": "Deux continents",
+        "desc": "Des observations sur {{count}} continents"
+      },
+      "continents-4": {
+        "name": "Quatre continents",
+        "desc": "Des observations sur {{count}} continents"
+      },
+      "continents-6": {
+        "name": "Tour du monde",
+        "desc": "Des observations sur {{count}} continents"
+      },
+      "raptors-10": {
+        "name": "Œil de rapace",
+        "desc": "{{count}} espèces de rapaces diurnes"
+      },
+      "european-owls": {
+        "name": "Nuits blanches",
+        "desc": "Les {{count}} chouettes et hiboux réguliers en Europe"
+      },
+      "woodpeckers-5": {
+        "name": "Tambourinaires",
+        "desc": "{{count}} espèces de pics"
+      },
+      "waders-10": {
+        "name": "Pieds dans la vase",
+        "desc": "{{count}} espèces de limicoles"
+      },
+      "tits-5": {
+        "name": "Mésanges",
+        "desc": "{{count}} espèces de mésanges"
+      },
+      "grebes-3": {
+        "name": "Grèbes",
+        "desc": "{{count}} espèces de grèbes"
+      },
+      "early-bird": {
+        "name": "Lève-tôt",
+        "desc": "Une observation avant 6 h"
+      },
+      "every-month": {
+        "name": "Toute l’année",
+        "desc": "Une observation chaque mois d’une même année"
+      },
+      "day-10": {
+        "name": "Belle journée",
+        "desc": "{{count}} espèces en un jour"
+      },
+      "day-50": {
+        "name": "Big Day",
+        "desc": "{{count}} espèces en un jour"
+      },
+      "first-vagrant": {
+        "name": "Égaré",
+        "desc": "Une espèce erratique dans son pays"
+      },
+      "rarity-80": {
+        "name": "Coche rare",
+        "desc": "Une observation de rareté 80 ou plus"
+      },
+      "threatened": {
+        "name": "Espèce menacée",
+        "desc": "Une espèce menacée au niveau mondial (UICN : VU, EN ou CR)"
+      },
+      "sites-10": {
+        "name": "Mes coins",
+        "desc": "Des observations sur {{count}} sites nommés"
+      },
+      "countries-5": {
+        "name": "Passeport",
+        "desc": "Des observations dans {{count}} pays"
+      }
+    }
   }
 }

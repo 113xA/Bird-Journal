@@ -25,10 +25,18 @@ Each milestone ends with a dev build, green CI and a short note here.
     native sign-in.
   - The Maestro add-flow test. It needs a device or emulator.
 
-## 3. Map and stats (in progress)
+## 3. Map and stats (done, 2026-12-16)
 
 - Done: Summary tab; Map tab with clustering and filters on the web and Android (online
   OpenFreeMap basemap); "Show on map" from species pages; offline world basemap on the web
   (zoom 0–5, bundled); Settings > Offline maps downloads area packs from the public maps site
   (first pack: Brussels, z14).
-- Left: Android dev build to check the native map, Maestro map flow, offline packs on Android.
+- Packs published: Brussels and Liège (z14).
+- Not done: offline packs on Android (the native map needs a connection); Maestro map flow
+  (map gestures are not scriptable reliably). Android map build: dcac660c.
+
+## 4. Rarity and badges (done, 2026-12-16)
+
+- Rarity score per sighting (country checklist + IUCN), Raretés view, score on species pages.
+- Goals (year/region/life) and 29 badges with progress, dated by the earning sighting.
+- Tests: domain (rarity, badges, goals), Raretés and Goals screens; Maestro `bilan.yaml`.

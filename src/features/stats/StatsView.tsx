@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useReference } from '@/db/DataProvider';
 import { getRegion } from '@/db/reference/queries';
@@ -15,8 +14,8 @@ import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
 
-/** Bilan: totals, years, months of one year, life list growth and top countries. */
-export function StatsScreen() {
+/** Bilan > Chiffres: totals, years, months of one year, life list growth and top countries. */
+export function StatsView({ header }: { header: ReactNode }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const db = useReference();
@@ -49,93 +48,87 @@ export function StatsScreen() {
 
   if (sum.sightings === 0) {
     return (
-      <SafeAreaView style={styles.empty} edges={['top']}>
-        <Text variant="title" accessibilityRole="header">
-          {t('stats.title')}
-        </Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        {header}
         <Text>{t('stats.empty')}</Text>
-      </SafeAreaView>
+      </ScrollView>
     );
   }
 
   const short = t('monthsShort', { returnObjects: true }) as string[];
   const full = t('months', { returnObjects: true }) as string[];
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="title" accessibilityRole="header">
-          {t('stats.title')}
-        </Text>
+    <ScrollView contentContainerStyle={styles.content}>
+      {header}
 
-        <View style={styles.totals}>
-          <Total value={sum.species} unit={t('stats.unit.species', { count: sum.species })} />
-          <Total value={sum.sightings} unit={t('stats.unit.sightings', { count: sum.sightings })} />
-          <Total value={sum.countries} unit={t('stats.unit.countries', { count: sum.countries })} />
-          <Total value={sum.days} unit={t('stats.unit.days', { count: sum.days })} />
-        </View>
+      <View style={styles.totals}>
+        <Total value={sum.species} unit={t('stats.unit.species', { count: sum.species })} />
+        <Total value={sum.sightings} unit={t('stats.unit.sightings', { count: sum.sightings })} />
+        <Total value={sum.countries} unit={t('stats.unit.countries', { count: sum.countries })} />
+        <Total value={sum.days} unit={t('stats.unit.days', { count: sum.days })} />
+      </View>
 
-        <Section title={t('stats.byYear')}>
-          {years.map((y) => (
-            <Pressable
-              key={y.year}
-              accessibilityRole="button"
-              accessibilityState={{ selected: y.year === year }}
-              accessibilityLabel={t('stats.yearRow', { ...y })}
-              onPress={() => setPicked(y.year)}
-              style={styles.yearRow}
-            >
-              <Text weight="medium" tone={y.year === year ? 'action' : 'ink'} style={styles.year}>
-                {y.year}
-              </Text>
-              <Text style={[styles.flex, styles.num]}>
-                {t('stats.species', { count: y.species })}
-              </Text>
-              <Text variant="secondary" style={styles.num}>
-                {t('stats.lifers', { count: y.lifers })}
-              </Text>
-            </Pressable>
+      <Section title={t('stats.byYear')}>
+        {years.map((y) => (
+          <Pressable
+            key={y.year}
+            accessibilityRole="button"
+            accessibilityState={{ selected: y.year === year }}
+            accessibilityLabel={t('stats.yearRow', { ...y })}
+            onPress={() => setPicked(y.year)}
+            style={styles.yearRow}
+          >
+            <Text weight="medium" tone={y.year === year ? 'action' : 'ink'} style={styles.year}>
+              {y.year}
+            </Text>
+            <Text style={[styles.flex, styles.num]}>
+              {t('stats.species', { count: y.species })}
+            </Text>
+            <Text variant="secondary" style={styles.num}>
+              {t('stats.lifers', { count: y.lifers })}
+            </Text>
+          </Pressable>
+        ))}
+      </Section>
+
+      {year != null && (
+        <Section title={t('stats.byMonth', { year })}>
+          <Bars
+            rows={months.map((value, i) => ({
+              key: String(i),
+              label: short[i] ?? String(i + 1),
+              spoken: full[i] ?? String(i + 1),
+              value,
+            }))}
+            unit={(n) => t('stats.species', { count: n })}
+          />
+        </Section>
+      )}
+
+      <Section title={t('stats.growth')}>
+        <Bars rows={growth} unit={(n) => t('stats.species', { count: n })} />
+      </Section>
+
+      {top.length > 0 && (
+        <Section title={t('stats.topCountries')}>
+          {top.map((r, i) => (
+            <View key={r.countryId}>
+              {i > 0 && <Hairline />}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(`/region/${r.countryId}`)}
+                style={styles.countryRow}
+              >
+                <Text style={styles.flex}>{names?.get(r.countryId) ?? r.countryId}</Text>
+                <Text variant="secondary" style={styles.num}>
+                  {t('stats.species', { count: r.species })}
+                </Text>
+              </Pressable>
+            </View>
           ))}
         </Section>
-
-        {year != null && (
-          <Section title={t('stats.byMonth', { year })}>
-            <Bars
-              rows={months.map((value, i) => ({
-                key: String(i),
-                label: short[i] ?? String(i + 1),
-                spoken: full[i] ?? String(i + 1),
-                value,
-              }))}
-              unit={(n) => t('stats.species', { count: n })}
-            />
-          </Section>
-        )}
-
-        <Section title={t('stats.growth')}>
-          <Bars rows={growth} unit={(n) => t('stats.species', { count: n })} />
-        </Section>
-
-        {top.length > 0 && (
-          <Section title={t('stats.topCountries')}>
-            {top.map((r, i) => (
-              <View key={r.countryId}>
-                {i > 0 && <Hairline />}
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push(`/region/${r.countryId}`)}
-                  style={styles.countryRow}
-                >
-                  <Text style={styles.flex}>{names?.get(r.countryId) ?? r.countryId}</Text>
-                  <Text variant="secondary" style={styles.num}>
-                    {t('stats.species', { count: r.species })}
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </Section>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      )}
+    </ScrollView>
   );
 }
 
@@ -203,8 +196,6 @@ function Bars({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  empty: { flex: 1, padding: space.m, gap: space.s },
   content: { padding: space.m, gap: space.l, width: '100%', maxWidth: 640, alignSelf: 'center' },
   totals: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m },
   total: { width: '50%' },

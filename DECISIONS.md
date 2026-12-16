@@ -22,6 +22,8 @@ Log of product and technical decisions. Newest at the bottom of each section.
 
 - Score 0–100 per sighting, computed offline in the pipeline: 50% regional scarcity (GBIF occurrence share in the country/region), 30% local occurrence status (breeder / migrant / winterer / vagrant), 20% IUCN category.
 - A species ranks by its rarest sighting. The "why" line names the dominant factor.
+- 2026-12-16: the score is computed in the app from the pipeline's per-country data (scarcity, status) and the species' IUCN category, so tuning it needs no data rebuild. Country level only: GBIF statuses exist for countries, Europe and WP, not admin regions.
+- Points: status resident 0, breeder 15, winterer 30, migrant 40, vagrant 100; IUCN LC 0, NT 25, VU 50, EN 75, CR/EW/EX 100. DD or missing IUCN: its 20% is shared out over the other two. A species with no record in the country scores as scarcity 1 and vagrant. No checklist for the country: rarity "not available" (no score).
 
 ## Content
 
@@ -136,3 +138,11 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Web storage for packs: the Cache API (OPFS writes from the main thread do not work in Safari). The map reads each pack as a whole `File` through pmtiles' `FileSource`.
 - Switching: online, the map uses OpenFreeMap; when the browser reports offline (or with `?offline` in the address), it switches to the offline style: world basemap plus packs from zoom 6. Cluster counts use Noto Sans Bold online and Noto Sans Medium offline (no Bold offline).
 - Android: offline packs come later (expo-file-system + `pmtiles://file://`); the native map stays online for now.
+
+## Rarity, goals and badges, 2026-12-16
+
+- Bilan has three views: Chiffres (numbers), Raretés, Badges (goals on top). The view is a route param (`/stats?view=rarities`), so the species page links straight to it.
+- Raretés lists species by their rarest sighting with the score, the "why" line, date and country; "How it is calculated" spells out the formula and links to sources. The species page shows the same score.
+- Goals: N species, optionally in one year and/or one region (continent or country the user has sightings in). Stored in a new `goal` table (soft delete), included in backups.
+- Badges: 29, from the design list. "Raptors" = Accipitriformes + Falconiformes; "waders" = the Charadrii families plus sandpipers and coursers; "all European owls" = Strigiformes in the Europe checklist that are not vagrants (13 today). "Before 6:00" uses the sighting's local time. Each badge is dated by the sighting that earned it, found by replaying sightings in time order, so imports earn badges on their real dates.
+- A badge earned since the last visit shows "Nouveau" in oriole yellow (the "new for you" colour). It is stored in `badge_award` when the Badges view closes, so it is new once.
