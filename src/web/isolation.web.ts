@@ -6,7 +6,18 @@ const RELOAD_FLAG = 'bj-isolation-reload';
  */
 export async function ensureIsolated(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
-  const reg = await navigator.serviceWorker.register('/sw.js');
+  let reg: ServiceWorkerRegistration;
+  try {
+    reg = await navigator.serviceWorker.register('/sw.js');
+  } catch (e) {
+    // Some embedded browsers refuse service workers. The host's own headers may still isolate
+    // the page (Vercel sends them): then the app runs, only without the offline cache.
+    if (self.crossOriginIsolated) {
+      console.warn('Service worker unavailable; running without the offline cache.', e);
+      return;
+    }
+    throw e;
+  }
   if (self.crossOriginIsolated) {
     sessionStorage.removeItem(RELOAD_FLAG);
     return;
