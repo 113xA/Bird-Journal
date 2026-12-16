@@ -1,0 +1,121 @@
+import { packArchive, unpackArchive } from './archive';
+import {
+  BACKUP_VERSION,
+  backupFileName,
+  emptyTables,
+  isEmptyPlan,
+  makeSnapshot,
+  parseSnapshot,
+  planMerge,
+} from './snapshot';
+
+const obs = (id: string, updatedAt: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  observedAt: '2026-05-01T08:00:00+02:00',
+  taxonId: 't1',
+  updatedAt,
+  createdAt: '2026-05-01T06:00:00.000Z',
+  ...extra,
+});
+
+describe('parseSnapshot', () => {
+  it('round-trips a snapshot', () => {
+    const tables = { ...emptyTables(), observation: [obs('a', '2026-05-01T06:00:00.000Z')] };
+    const s = makeSnapshot(tables, '2026-12-16T10:00:00.000Z');
+    const r = parseSnapshot(JSON.parse(JSON.stringify(s)));
+    expect(r).toEqual({ ok: true, snapshot: s });
+  });
+
+  it('rejects other files, newer versions and bad rows', () => {
+    expect(parseSnapshot({ hello: 1 })).toEqual({ ok: false, error: 'format' });
+    const s = makeSnapshot(emptyTables(), 'x');
+    expect(parseSnapshot({ ...s, version: BACKUP_VERSION + 1 })).toEqual({
+      ok: false,
+      error: 'version',
+    });
+    expect(parseSnapshot({ ...s, tables: { observation: [{ id: 1 }] } })).toEqual({
+      ok: false,
+      error: 'shape',
+    });
+  });
+
+  it('fills tables missing from older backups', () => {
+    const r = parseSnapshot({ ...makeSnapshot(emptyTables(), 'x'), tables: {} });
+    expect(r.ok && r.snapshot.tables.setting).toEqual([]);
+  });
+});
+
+describe('planMerge', () => {
+  it('adds missing rows and keeps local ones', () => {
+    const local = { ...emptyTables(), observation: [obs('a', '2026-01-01T00:00:00.000Z')] };
+    const incoming = { ...emptyTables(), observation: [obs('b', '2026-01-01T00:00:00.000Z')] };
+    const p = planMerge(local, incoming);
+    expect(p.insert.observation.map((r) => r.id)).toEqual(['b']);
+    expect(p.sightings).toEqual({ added: 1, updated: 0 });
+  });
+
+  it('newer updatedAt wins, including soft deletes', () => {
+    const local = { ...emptyTables(), observation: [obs('a', '2026-01-01T00:00:00.000Z')] };
+    const deleted = obs('a', '2026-02-01T00:00:00.000Z', { deletedAt: '2026-02-01T00:00:00.000Z' });
+    expect(
+      planMerge(local, { ...emptyTables(), observation: [deleted] }).update.observation,
+    ).toEqual([deleted]);
+    const older = obs('a', '2025-01-01T00:00:00.000Z', { notes: 'old' });
+    expect(isEmptyPlan(planMerge(local, { ...emptyTables(), observation: [older] }))).toBe(true);
+  });
+
+  it('keeps local settings and name mappings on conflict', () => {
+    const local = {
+      ...emptyTables(),
+      setting: [{ key: 'lang', value: 'fr' }],
+      nameMapping: [{ origin: 'ebird', rawName: 'Robin', taxonId: 't1' }],
+    };
+    const incoming = {
+      ...emptyTables(),
+      setting: [{ key: 'lang', value: 'en' }],
+      nameMapping: [
+        { origin: 'ebird', rawName: 'Robin', taxonId: 't2' },
+        { origin: 'ebird', rawName: 'Wren', taxonId: 't3' },
+      ],
+    };
+    const p = planMerge(local, incoming);
+    expect(p.insert.setting).toEqual([]);
+    expect(p.insert.nameMapping.map((r) => r.rawName)).toEqual(['Wren']);
+  });
+
+  it('does not insert duplicates present twice in the backup', () => {
+    const r = obs('a', '2026-01-01T00:00:00.000Z');
+    const p = planMerge(emptyTables(), { ...emptyTables(), observation: [r, r] });
+    expect(p.insert.observation).toHaveLength(1);
+  });
+});
+
+describe('archive', () => {
+  it('packs and unpacks a ZIP', () => {
+    const s = makeSnapshot(
+      {
+        ...emptyTables(),
+        observation: [obs('a', '2026-01-01T00:00:00.000Z', { notes: 'Mésange' })],
+      },
+      '2026-12-16T10:00:00.000Z',
+    );
+    expect(unpackArchive(packArchive(s))).toEqual({ ok: true, snapshot: s });
+  });
+
+  it('accepts bare JSON and rejects garbage', () => {
+    const s = makeSnapshot(emptyTables(), 'x');
+    expect(unpackArchive(new TextEncoder().encode(JSON.stringify(s))).ok).toBe(true);
+    expect(unpackArchive(new Uint8Array([0x50, 0x4b, 1, 2]))).toEqual({
+      ok: false,
+      error: 'format',
+    });
+    expect(unpackArchive(new TextEncoder().encode('not json'))).toEqual({
+      ok: false,
+      error: 'format',
+    });
+  });
+
+  it('names the file by date', () => {
+    expect(backupFileName('2026-12-16T10:00:00.000Z')).toBe('bird-journal-2026-12-16.zip');
+  });
+});

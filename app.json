@@ -37,7 +37,8 @@
       "expo-sqlite",
       "expo-localization",
       "expo-image",
-      "expo-audio"
+      "expo-audio",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

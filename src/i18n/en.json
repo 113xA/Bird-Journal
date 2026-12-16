@@ -157,5 +157,30 @@
   "sources": {
     "intro": "The app’s data comes from open sources. Every text, image and recording shows its author and license.",
     "app": "Fonts: Atkinson Hyperlegible Next and Newsreader (SIL Open Font License)."
+  },
+  "settings": {
+    "title": "Settings",
+    "open": "Settings and backup"
+  },
+  "backup": {
+    "title": "Backup",
+    "intro": "The ZIP file holds all your sightings, sites and settings. Importing a file adds what is missing and deletes nothing; for the same sighting, the newest version wins.",
+    "webWarning": "In the web app, the browser may clear your data (Safari, for example, after 7 days without a visit). Export regularly or add the app to your home screen.",
+    "lastExport": "Last export: {{date}}",
+    "neverExported": "No export yet.",
+    "export": "Export as ZIP",
+    "import": "Import a file",
+    "exported": "Backup exported.",
+    "review": "This file adds {{added}} sighting(s) and updates {{updated}}.",
+    "confirmImport": "Import",
+    "imported": "Import done: {{added}} added, {{updated}} updated.",
+    "nothingNew": "Nothing new in this file.",
+    "failed": "That did not work. Try again.",
+    "due": "Remember to back up your journal.",
+    "error": {
+      "format": "This file is not a Bird Journal backup.",
+      "version": "This backup comes from a newer version of the app. Update the app.",
+      "shape": "This backup is damaged."
+    }
   }
 }

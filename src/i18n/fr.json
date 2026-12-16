@@ -157,5 +157,30 @@
   "sources": {
     "intro": "Les données de l’application viennent de sources ouvertes. Chaque texte, image et enregistrement indique son auteur et sa licence.",
     "app": "Polices : Atkinson Hyperlegible Next et Newsreader (SIL Open Font License)."
+  },
+  "settings": {
+    "title": "Réglages",
+    "open": "Réglages et sauvegarde"
+  },
+  "backup": {
+    "title": "Sauvegarde",
+    "intro": "Le fichier ZIP contient toutes vos observations, lieux et réglages. Importer un fichier ajoute ce qui manque sans rien effacer ; pour une même observation, la version la plus récente l’emporte.",
+    "webWarning": "Dans l’application web, le navigateur peut effacer vos données (par exemple Safari après 7 jours sans visite). Exportez régulièrement ou installez l’app sur l’écran d’accueil.",
+    "lastExport": "Dernier export : {{date}}",
+    "neverExported": "Aucun export pour l’instant.",
+    "export": "Exporter en ZIP",
+    "import": "Importer un fichier",
+    "exported": "Sauvegarde exportée.",
+    "review": "Ce fichier ajoute {{added}} observation(s) et en met à jour {{updated}}.",
+    "confirmImport": "Importer",
+    "imported": "Import terminé : {{added}} ajoutée(s), {{updated}} mise(s) à jour.",
+    "nothingNew": "Rien de nouveau dans ce fichier.",
+    "failed": "L’opération a échoué. Réessayez.",
+    "due": "Pensez à sauvegarder votre journal.",
+    "error": {
+      "format": "Ce fichier n’est pas une sauvegarde Bird Journal.",
+      "version": "Cette sauvegarde vient d’une version plus récente de l’app. Mettez l’app à jour.",
+      "shape": "Cette sauvegarde est endommagée."
+    }
   }
 }

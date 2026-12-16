@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Lang } from '@/i18n';
 import { displayNames } from '@/features/species/names';
 import { Thumb } from '@/features/species/Thumb';
+import { useBackupDue } from '@/features/backup/useBackupDue';
 import { Hairline } from '@/ui/Hairline';
 import { Ring } from '@/ui/Ring';
 import { Text } from '@/ui/Text';
@@ -22,6 +23,7 @@ export function JournalScreen() {
   const theme = useTheme();
   const [year, setYear] = useState<number | null>(null);
   const { list, taxa, observations, observationById } = useLifeList(year);
+  const backupDue = useBackupDue(observations);
 
   const years = useMemo(
     () =>
@@ -48,14 +50,25 @@ export function JournalScreen() {
             {t('journal.title')}
           </Text>
           <Pressable
-            onPress={() => router.push('/sources')}
+            onPress={() => router.push('/settings')}
             accessibilityRole="button"
-            accessibilityLabel={t('common.sources')}
+            accessibilityLabel={t('settings.open')}
             style={styles.iconBtn}
           >
-            <MaterialIcons name="info-outline" size={24} color={theme.secondary} />
+            <MaterialIcons name="settings" size={24} color={theme.secondary} />
           </Pressable>
         </View>
+        {backupDue && (
+          <Pressable
+            onPress={() => router.push('/settings')}
+            accessibilityRole="button"
+            style={styles.reminder}
+          >
+            <Text tone="action" weight="medium">
+              {t('backup.due')}
+            </Text>
+          </Pressable>
+        )}
         <View style={styles.subHeader}>
           <Text variant="secondary">{t('journal.speciesCount', { count: list.length })}</Text>
           {years.length > 0 && (
@@ -112,6 +125,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   subHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  reminder: { minHeight: 48, justifyContent: 'center' },
   iconBtn: { minWidth: 48, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
   yearBtn: { minHeight: 48, justifyContent: 'center', paddingLeft: space.m },
   row: {
