@@ -117,3 +117,4 @@ for the same sighting, the newest edit wins.
 - `docs/DESIGN.md`: the design plan.
 - `docs/ARCHITECTURE.md`: folders, database schemas, domain rules.
 - `DECISIONS.md`: product and technical decisions, with dates.
+- `docs/MILESTONES.md`: what each milestone delivered and what is left.

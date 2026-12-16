@@ -1,0 +1,26 @@
+# Milestones
+
+Each milestone ends with a dev build, green CI and a short note here.
+
+## 1. Europe data pipeline (done)
+
+- `npm run pipeline -- <stage>`: taxonomy, regions, wikidata, gbif, traits, wiki, media, voice,
+  build. Sources and licences: README and the in-app Sources screen.
+- Output: the reference SQLite DB for Android and the on-demand `public/data/` files for the web.
+
+## 2. Core app (done, 2026-12-16)
+
+- Journal (life list), add a sighting in three taps, species profiles, places with checklist
+  progress, Sources screen. French first, English second.
+- Backup: ZIP export and import (additive merge, newest edit wins), backup reminder on the web,
+  Google Drive backup and restore on the web (app-data folder only).
+- Builds: Android APK on EAS (`preview` profile). Web app on Vercel:
+  https://bird-journal-chi.vercel.app (`npm run deploy:web`).
+- Checks: Jest + RNTL suite passing, tsc, ESLint and Prettier clean, CI green on every commit.
+  Self-review done; all findings fixed.
+- Verified by hand: the web app on Vercel loads, species search works, and Drive sign-in, backup
+  and restore work on localhost and on Vercel.
+- Not yet done:
+  - Drive on Android. It needs an Android OAuth client, which needs the EAS keystore SHA-1, and
+    native sign-in.
+  - The Maestro add-flow test. It needs a device or emulator.
