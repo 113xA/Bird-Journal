@@ -19,7 +19,6 @@ import {
   POINT_LAYER,
   readPress,
   SOURCE_ID,
-  COUNT_FONT,
   sightingColors,
 } from './mapStyle';
 import type { SightingsMapProps } from './SightingsMap.types';
@@ -87,7 +86,8 @@ export function SightingsMap({
           layout={{
             'text-field': ['get', 'point_count_abbreviated'],
             'text-size': 13,
-            'text-font': [COUNT_FONT],
+            // OpenFreeMap serves this font.
+            'text-font': ['Noto Sans Bold'],
             'text-allow-overlap': true,
           }}
           paint={{ 'text-color': c.count }}

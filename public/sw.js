@@ -5,12 +5,14 @@
  *    'credentialless', so there documents get 'require-corp' and cross-origin media is
  *    re-fetched with CORS and marked 'Cross-Origin-Resource-Policy: cross-origin'.
  * 2. Caches versioned reference data (/data/...?v=) forever, dropping other versions.
- * 3. Network-first for everything else on this origin, with the cache as offline fallback.
+ * 3. Caches the offline basemap (/maps/<build>/...) as fetched, dropping other builds.
+ * 4. Network-first for everything else on this origin, with the cache as offline fallback.
  *    Every page response is kept under '/' (offline fallback for any route); old /_expo
  *    bundles are dropped when a new deploy's page arrives.
  */
 const DATA = 'bj-data';
-const SHELL = 'bj-shell-v3'; // bump when this file's caching logic changes
+const MAPS = 'bj-maps';
+const SHELL = 'bj-shell-v4'; // bump when this file's caching logic changes
 
 // Chromium and Firefox support COEP 'credentialless'; WebKit-only engines do not.
 const UA = self.navigator.userAgent;
@@ -21,7 +23,8 @@ self.addEventListener('activate', (e) =>
   e.waitUntil(
     (async () => {
       for (const name of await caches.keys())
-        if (name.startsWith('bj-') && name !== DATA && name !== SHELL) await caches.delete(name);
+        if (name.startsWith('bj-') && ![DATA, MAPS, SHELL].includes(name))
+          await caches.delete(name);
       await self.clients.claim();
     })(),
   ),
@@ -49,6 +52,21 @@ async function dataFirst(req) {
         if (new URL(old.url).searchParams.get('v') !== v) await cache.delete(old);
       dataVersion = v;
     }
+    await cache.put(req, res.clone());
+  }
+  return res;
+}
+
+// /maps/<build>/... never changes for a build; keep one build only.
+async function mapsFirst(req) {
+  const cache = await caches.open(MAPS);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && res.status === 200) {
+    const build = new URL(req.url).pathname.split('/')[2];
+    for (const old of await cache.keys())
+      if (new URL(old.url).pathname.split('/')[2] !== build) await cache.delete(old);
     await cache.put(req, res.clone());
   }
   return res;
@@ -144,5 +162,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   const versioned = url.pathname.startsWith('/data/') && url.searchParams.has('v');
-  e.respondWith((versioned ? dataFirst(req) : networkFirst(e)).then(isolate));
+  const maps = /^\/maps\/\d+\//.test(url.pathname);
+  e.respondWith(
+    (versioned ? dataFirst(req) : maps ? mapsFirst(req) : networkFirst(e)).then(isolate),
+  );
 });
