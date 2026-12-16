@@ -6,7 +6,10 @@ import { DRIVE_SCOPE } from './drive';
  * The token lives in sessionStorage only and expires after about an hour.
  */
 
-const CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
+/** Public OAuth client ID (Google Cloud project bird-journal-517909); not a secret. */
+const CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ??
+  '121258920366-qomjqopshlv0agu8aqocmte3fgvpoofs.apps.googleusercontent.com';
 const STATE_KEY = 'bj-oauth-state';
 const TOKEN_KEY = 'bj-oauth-token';
 export const OAUTH_PATH = '/oauth';

@@ -38,7 +38,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let live = true;
     ensureIsolated()
-      .then(() => Promise.all([openReferenceDb(), openJournal()]))
+      // One at a time: the web SQLite worker fails ("null function") on concurrent first opens.
+      .then(async () => [await openReferenceDb(), await openJournal()] as const)
       .then(
         ([ref, journal]) => live && setDbs({ ref, journal }),
         (e: unknown) => live && setError(e instanceof Error ? e.message : String(e)),
