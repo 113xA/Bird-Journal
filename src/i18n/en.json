@@ -238,5 +238,21 @@
     "a11y_other": "Map of {{count}} sightings. The list is in the Journal tab.",
     "showOnMap": "Show on map",
     "clearSpecies": "Remove filter: {{name}}"
+  },
+  "offlineMaps": {
+    "title": "Offline maps",
+    "intro": "The world map is included. Download an area to see detail without a connection. It is used when you are offline.",
+    "none": "No areas available yet.",
+    "unavailable": "Area list unavailable. Check your connection.",
+    "failed": "Could not download {{name}}. Try again.",
+    "downloading": "Downloading… {{percent}}%",
+    "installed": "On this device",
+    "updateAvailable": "New version available",
+    "size": "{{mb}} MB",
+    "download": "Download",
+    "update": "Update",
+    "remove": "Remove",
+    "downloadA11y": "Download {{name}}",
+    "removeA11y": "Remove {{name}} from this device"
   }
 }

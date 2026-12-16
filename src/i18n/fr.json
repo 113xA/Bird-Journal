@@ -238,5 +238,21 @@
     "a11y_other": "Carte de {{count}} observations. La liste est dans l’onglet Journal.",
     "showOnMap": "Voir sur la carte",
     "clearSpecies": "Retirer le filtre : {{name}}"
+  },
+  "offlineMaps": {
+    "title": "Cartes hors ligne",
+    "intro": "La carte du monde est incluse. Téléchargez une zone pour voir le détail sans réseau. Elle sert quand vous êtes hors ligne.",
+    "none": "Aucune zone disponible pour l’instant.",
+    "unavailable": "Liste des zones indisponible. Vérifiez la connexion.",
+    "failed": "Échec du téléchargement de {{name}}. Réessayez.",
+    "downloading": "Téléchargement… {{percent}} %",
+    "installed": "Sur cet appareil",
+    "updateAvailable": "Nouvelle version disponible",
+    "size": "{{mb}} Mo",
+    "download": "Télécharger",
+    "update": "Mettre à jour",
+    "remove": "Supprimer",
+    "downloadA11y": "Télécharger {{name}}",
+    "removeA11y": "Supprimer {{name}} de cet appareil"
   }
 }
