@@ -193,6 +193,17 @@
       "format": "This file is not a Bird Journal backup.",
       "version": "This backup comes from a newer version of the app. Update the app.",
       "shape": "This backup is damaged."
+    },
+    "drive": {
+      "title": "Google Drive",
+      "intro": "A private copy in an app folder on your Drive, hidden from your files. The app cannot see anything else.",
+      "connect": "Connect Google Drive",
+      "backup": "Back up to Drive",
+      "restore": "Restore from Drive",
+      "done": "Backup sent to Drive.",
+      "none": "No backup on this Drive.",
+      "reconnect": "Google session expired. Connect again.",
+      "signInFailed": "Google sign-in failed."
     }
   }
 }

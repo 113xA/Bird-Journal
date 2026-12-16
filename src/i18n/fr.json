@@ -193,6 +193,17 @@
       "format": "Ce fichier n’est pas une sauvegarde Bird Journal.",
       "version": "Cette sauvegarde vient d’une version plus récente de l’app. Mettez l’app à jour.",
       "shape": "Cette sauvegarde est endommagée."
+    },
+    "drive": {
+      "title": "Google Drive",
+      "intro": "Copie privée dans un dossier de l’app sur votre Drive, invisible dans vos fichiers. L’app n’a accès à rien d’autre.",
+      "connect": "Se connecter à Google Drive",
+      "backup": "Sauvegarder sur Drive",
+      "restore": "Restaurer depuis Drive",
+      "done": "Sauvegarde envoyée sur Drive.",
+      "none": "Aucune sauvegarde sur ce Drive.",
+      "reconnect": "Session Google expirée. Reconnectez-vous.",
+      "signInFailed": "La connexion à Google a échoué."
     }
   }
 }
