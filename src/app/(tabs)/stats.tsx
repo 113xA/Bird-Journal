@@ -1,3 +1,3 @@
-import { StatsScreen } from '@/features/stats/StatsScreen';
+import { BilanScreen } from '@/features/stats/BilanScreen';
 
-export default StatsScreen;
+export default BilanScreen;

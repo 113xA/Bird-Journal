@@ -227,7 +227,12 @@
     "byYear": "By year",
     "byMonth": "Species per month in {{year}}",
     "growth": "Life list at the end of each year",
-    "topCountries": "Countries"
+    "topCountries": "Countries",
+    "views": {
+      "stats": "Numbers",
+      "rarities": "Rarities",
+      "badges": "Badges"
+    }
   },
   "map": {
     "allYears": "All years",
@@ -254,5 +259,200 @@
     "remove": "Remove",
     "downloadA11y": "Download {{name}}",
     "removeA11y": "Remove {{name}} from this device"
+  },
+  "rarity": {
+    "intro": "Your species, ranked by their rarest sighting, from 0 to 100.",
+    "how": "How it is calculated",
+    "formula": "For each sighting, in the country where it happened: 50% scarcity of records (the species’ rank among GBIF records since 2000), 30% status in the country (breeder, winterer, migrant, vagrant), 20% global IUCN category. A species with no records in the country counts as a vagrant. Statuses derived from GBIF records.",
+    "empty": "No sightings with a known country yet.",
+    "thisCountry": "this country",
+    "score": "Rarity {{score}}",
+    "rowA11y": "{{name}}, rarity {{score}} out of 100. {{why}}. {{when}}",
+    "why": {
+      "scarcity": "Rarely recorded in {{country}}",
+      "unrecorded": "No recent records in {{country}}",
+      "status": {
+        "vagrant": "Vagrant in {{country}}",
+        "migrant": "Passage migrant in {{country}}",
+        "winterer": "Winter visitor in {{country}}",
+        "breeder": "Breeds in {{country}}",
+        "resident": "Resident in {{country}}"
+      },
+      "iucn": {
+        "NT": "Near threatened (IUCN)",
+        "VU": "Vulnerable (IUCN)",
+        "EN": "Endangered (IUCN)",
+        "CR": "Critically endangered (IUCN)",
+        "EW": "Extinct in the wild (IUCN)",
+        "EX": "Extinct (IUCN)",
+        "LC": "Least concern (IUCN)",
+        "other": "IUCN status"
+      }
+    }
+  },
+  "goals": {
+    "heading": "Goals",
+    "empty": "Set a number of species to see: for a year, a country or a lifetime.",
+    "add": "Add a goal",
+    "remove": "Remove",
+    "removeA11y": "Remove goal: {{goal}}",
+    "progress": "{{species}} of {{target}} species",
+    "done": "Reached: {{species}} species",
+    "title": {
+      "life_one": "{{count}} species",
+      "life_other": "{{count}} species",
+      "year_one": "{{count}} species in {{year}}",
+      "year_other": "{{count}} species in {{year}}",
+      "region_one": "{{count}} species: {{region}}",
+      "region_other": "{{count}} species: {{region}}",
+      "yearRegion_one": "{{count}} species in {{year}}: {{region}}",
+      "yearRegion_other": "{{count}} species in {{year}}: {{region}}"
+    },
+    "form": {
+      "target": "Number of species",
+      "invalid": "Enter a whole number from 1 to 20,000.",
+      "when": "Period",
+      "allTime": "Lifetime",
+      "where": "Place",
+      "everywhere": "Everywhere",
+      "save": "Save goal",
+      "cancel": "Cancel"
+    }
+  },
+  "badges": {
+    "heading": "Badges",
+    "count": "{{earned}} of {{total}} earned",
+    "new": "New",
+    "earnedOn": "Earned on {{date}}",
+    "progress": "{{current}} of {{target}}",
+    "locked": "Not earned yet",
+    "group": {
+      "life": "Life list",
+      "year": "Year",
+      "country": "Country",
+      "continents": "Continents",
+      "families": "Families",
+      "habits": "In the field",
+      "rarity": "Rarities",
+      "places": "Places"
+    },
+    "items": {
+      "life-10": {
+        "name": "First steps",
+        "desc": "{{count}} species on your life list"
+      },
+      "life-50": {
+        "name": "Filling the notebook",
+        "desc": "{{count}} species on your life list"
+      },
+      "life-100": {
+        "name": "Century",
+        "desc": "{{count}} species on your life list"
+      },
+      "life-250": {
+        "name": "Seasoned birder",
+        "desc": "{{count}} species on your life list"
+      },
+      "life-500": {
+        "name": "Well travelled",
+        "desc": "{{count}} species on your life list"
+      },
+      "life-1000": {
+        "name": "A thousand species",
+        "desc": "{{count}} species on your life list"
+      },
+      "year-100": {
+        "name": "Good year",
+        "desc": "{{count}} species in one year"
+      },
+      "year-200": {
+        "name": "Record year",
+        "desc": "{{count}} species in one year"
+      },
+      "country-50": {
+        "name": "Local knowledge",
+        "desc": "{{count}} species in one country"
+      },
+      "country-100": {
+        "name": "Country expert",
+        "desc": "{{count}} species in one country"
+      },
+      "country-200": {
+        "name": "National authority",
+        "desc": "{{count}} species in one country"
+      },
+      "continents-2": {
+        "name": "Two continents",
+        "desc": "Sightings on {{count}} continents"
+      },
+      "continents-4": {
+        "name": "Four continents",
+        "desc": "Sightings on {{count}} continents"
+      },
+      "continents-6": {
+        "name": "Around the world",
+        "desc": "Sightings on {{count}} continents"
+      },
+      "raptors-10": {
+        "name": "Raptor eye",
+        "desc": "{{count}} species of diurnal raptors"
+      },
+      "european-owls": {
+        "name": "Night shift",
+        "desc": "All {{count}} owls regular in Europe"
+      },
+      "woodpeckers-5": {
+        "name": "Drummers",
+        "desc": "{{count}} woodpecker species"
+      },
+      "waders-10": {
+        "name": "Mudflat feet",
+        "desc": "{{count}} wader species"
+      },
+      "tits-5": {
+        "name": "Tits",
+        "desc": "{{count}} tit species"
+      },
+      "grebes-3": {
+        "name": "Grebes",
+        "desc": "{{count}} grebe species"
+      },
+      "early-bird": {
+        "name": "Early bird",
+        "desc": "A sighting before 6 am"
+      },
+      "every-month": {
+        "name": "All year round",
+        "desc": "A sighting in every month of one year"
+      },
+      "day-10": {
+        "name": "Good day out",
+        "desc": "{{count}} species in one day"
+      },
+      "day-50": {
+        "name": "Big Day",
+        "desc": "{{count}} species in one day"
+      },
+      "first-vagrant": {
+        "name": "Off course",
+        "desc": "A vagrant species in its country"
+      },
+      "rarity-80": {
+        "name": "Rare tick",
+        "desc": "A sighting with rarity 80 or more"
+      },
+      "threatened": {
+        "name": "Threatened species",
+        "desc": "A globally threatened species (IUCN: VU, EN or CR)"
+      },
+      "sites-10": {
+        "name": "My patches",
+        "desc": "Sightings at {{count}} named sites"
+      },
+      "countries-5": {
+        "name": "Passport",
+        "desc": "Sightings in {{count}} countries"
+      }
+    }
   }
 }

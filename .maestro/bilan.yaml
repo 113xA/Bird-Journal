@@ -1,0 +1,16 @@
+# Summary tab: numbers, rarities, badges and a new goal (French UI).
+# Run on an Android dev build: maestro test .maestro/bilan.yaml
+appId: com.birdjournal.app
+---
+- launchApp
+- tapOn: 'Bilan'
+- assertVisible: 'Chiffres'
+- tapOn: 'Raretés'
+- assertVisible: 'Comment c’est calculé'
+- tapOn: 'Badges'
+- assertVisible: 'Objectifs'
+- tapOn: 'Ajouter un objectif'
+- tapOn: '300' # the field's placeholder
+- inputText: '150'
+- tapOn: 'Enregistrer l’objectif'
+- assertVisible: '.*sur 150 espèces'
