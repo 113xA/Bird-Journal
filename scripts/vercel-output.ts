@@ -43,7 +43,7 @@ const routes: Route[] = [
   { src: '/xc/(.*)', dest: 'https://xeno-canto.org/$1' },
   { handle: 'filesystem' },
   // A missing data or bundle file must stay a 404, never the app's HTML.
-  { src: '/(data|_expo|assets|xc)/.*', status: 404 },
+  { src: '/(data|_expo|assets|xc|maplibre)/.*', status: 404 },
   // Single-page app: every other path is a client-side route.
   { src: '/(.*)', dest: '/index.html' },
   // Only for files that exist (a 404 must not be cached for a year).

@@ -59,8 +59,14 @@ export function sightingPoints(
   return { type: 'FeatureCollection', features };
 }
 
-/** [west, south, east, north] around the points, or null when there are none. */
-export function bounds(c: SightingCollection): [number, number, number, number] | null {
+/**
+ * [west, south, east, north] around the points, or null when there are none. At least
+ * `minSpan` degrees wide and tall, so one point does not zoom the map to street level.
+ */
+export function bounds(
+  c: SightingCollection,
+  minSpan = 0,
+): [number, number, number, number] | null {
   if (c.features.length === 0) return null;
   let [w, s, e, n] = [180, 90, -180, -90];
   for (const f of c.features) {
@@ -70,5 +76,12 @@ export function bounds(c: SightingCollection): [number, number, number, number] 
     s = Math.min(s, lat);
     n = Math.max(n, lat);
   }
-  return [w, s, e, n];
+  const padLon = Math.max(0, (minSpan - (e - w)) / 2);
+  const padLat = Math.max(0, (minSpan - (n - s)) / 2);
+  return [
+    Math.max(-180, w - padLon),
+    Math.max(-90, s - padLat),
+    Math.min(180, e + padLon),
+    Math.min(90, n + padLat),
+  ];
 }

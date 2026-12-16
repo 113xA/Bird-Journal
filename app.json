@@ -45,7 +45,8 @@
       "expo-localization",
       "expo-image",
       "expo-audio",
-      "expo-sharing"
+      "expo-sharing",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true,

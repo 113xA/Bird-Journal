@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -125,6 +125,17 @@ export function SpeciesScreen() {
         <Text>
           {mine.length ? t('species.yourSightings', { count: mine.length }) : t('species.notSeen')}
         </Text>
+        {mine.some((o) => o.lat != null && o.lon != null) && (
+          <Pressable
+            accessibilityRole="link"
+            style={styles.link}
+            onPress={() => router.push({ pathname: '/map', params: { species: id } })}
+          >
+            <Text tone="action" weight="medium">
+              {t('map.showOnMap')}
+            </Text>
+          </Pressable>
+        )}
 
         {voices.map((v) => (
           <VoicePlayer key={v.id} media={v} />

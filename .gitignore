@@ -55,3 +55,6 @@ assets/data/reference-version.json
 
 # Vercel CLI link and local build output
 .vercel/
+
+# Copied from node_modules on postinstall
+public/maplibre/

@@ -228,5 +228,15 @@
     "byMonth": "Espèces par mois en {{year}}",
     "growth": "Liste de vie, fin de chaque année",
     "topCountries": "Pays"
+  },
+  "map": {
+    "allYears": "Toutes les années",
+    "speciesFilter": "{{name}} ✕",
+    "count_one": "{{count}} observation localisée",
+    "count_other": "{{count}} observations localisées",
+    "a11y_one": "Carte de {{count}} observation. La liste est dans l’onglet Journal.",
+    "a11y_other": "Carte de {{count}} observations. La liste est dans l’onglet Journal.",
+    "showOnMap": "Voir sur la carte",
+    "clearSpecies": "Retirer le filtre : {{name}}"
   }
 }
