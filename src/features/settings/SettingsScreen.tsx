@@ -30,10 +30,11 @@ import {
   signOutOfDrive,
 } from '@/features/backup/googleAuth';
 import { applyMerge, readTables } from '@/features/backup/repo';
+import { ExchangeSection } from '@/features/exchange/ExchangeSection';
 import { OfflineMapsSection } from '@/features/map/offline/OfflineMapsSection';
+import { Button } from '@/ui/Button';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
 import { useAsync } from '@/ui/useAsync';
 
@@ -45,7 +46,6 @@ type State =
 
 export function SettingsScreen() {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const db = useJournal();
   const { drive } = useLocalSearchParams<{ drive?: string }>();
   const [state, setState] = useState<State>(() =>
@@ -136,23 +136,7 @@ export function SettingsScreen() {
 
   const busy = state.kind === 'busy';
   const button = (label: string, onPress: () => void, primary = false) => (
-    <Pressable
-      onPress={onPress}
-      disabled={busy}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: busy }}
-      style={[
-        styles.btn,
-        primary
-          ? { backgroundColor: theme.action }
-          : { borderColor: theme.action, borderWidth: StyleSheet.hairlineWidth * 2 },
-        busy && styles.disabled,
-      ]}
-    >
-      <Text tone={primary ? 'onAction' : 'action'} weight="bold">
-        {label}
-      </Text>
-    </Pressable>
+    <Button label={label} onPress={onPress} primary={primary} disabled={busy} />
   );
 
   return (
@@ -204,6 +188,7 @@ export function SettingsScreen() {
           </Text>
         )}
       </View>
+      <ExchangeSection />
       <OfflineMapsSection />
       <Hairline />
       <Pressable
@@ -222,13 +207,5 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   root: { padding: space.m, gap: space.m },
   section: { gap: space.s },
-  btn: {
-    minHeight: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.m,
-  },
-  disabled: { opacity: 0.5 },
   row: { minHeight: 48, justifyContent: 'center' },
 });

@@ -47,3 +47,12 @@ Each milestone ends with a dev build, green CI and a short note here.
 - Checked in Chrome: all screens with two test sightings, and the exported image.
 - Tests: recap figures, slide selection, walk-through and share; Maestro `wrapped.yaml` (not run).
 - Not checked on a phone yet: the share sheet on Android and in iPhone Safari.
+
+## 6. Import and export (done, 2026-12-16)
+
+- Settings > Import a CSV file: eBird, Faune-France, or any table with columns assigned by hand;
+  duplicate check, unknown-name mapping, undo. Exports: full CSV and eBird Record Format.
+- Checked in the browser with made-up files: import, re-import (all duplicates), unknown columns,
+  name mapping, undo, both exports; 5,000 rows in under a second.
+- Not checked: a real export from any of the three services, an upload to eBird, and the file
+  picker on a phone.

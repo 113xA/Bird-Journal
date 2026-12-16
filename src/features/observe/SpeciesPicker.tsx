@@ -17,16 +17,17 @@ import { latestValue, useAsync } from '@/ui/useAsync';
 interface Props {
   regionId: string | null;
   onPick: (t: TaxonSummary) => void;
+  initialQuery?: string;
 }
 
 /** Step 1 of the add flow: type a name, or pick from species likely here this month. */
-export function SpeciesPicker({ regionId, onPick }: Props) {
+export function SpeciesPicker({ regionId, onPick, initialQuery = '' }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const theme = useTheme();
   const db = useReference();
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  const [debounced, setDebounced] = useState(initialQuery);
   useEffect(() => {
     const id = setTimeout(() => setDebounced(query), 120);
     return () => clearTimeout(id);

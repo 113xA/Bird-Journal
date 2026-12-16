@@ -12,11 +12,11 @@ export interface DuplicateCandidate {
 const NEAR_M = 1000;
 
 /**
- * Same origin and external id, or same species on the same day within 1 km.
+ * Same origin: the external ids decide when both exist. Otherwise, same species on the same day within 1 km.
  * Without coordinates on either side, same species and day is enough.
  */
 export function isDuplicate(a: DuplicateCandidate, b: DuplicateCandidate): boolean {
-  if (a.externalId && a.origin === b.origin && a.externalId === b.externalId) return true;
+  if (a.externalId && b.externalId && a.origin === b.origin) return a.externalId === b.externalId;
   if (!a.speciesId || a.speciesId !== b.speciesId) return false;
   if (a.observedAt.slice(0, 10) !== b.observedAt.slice(0, 10)) return false;
   if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) return true;

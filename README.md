@@ -117,6 +117,13 @@ Settings > Backup exports the whole journal as a ZIP file (`journal.json` inside
 share sheet or a browser download. Importing a file adds what is missing and deletes nothing;
 for the same sighting, the newest edit wins.
 
+## Import and export
+
+Settings > Import and export. eBird ("Download my data") and Faune-France (.txt export) files are
+recognised; for any other CSV the app asks which column is which. Code: `src/domain/exchange` (pure,
+tested) and `src/features/exchange`. Put personal exports for testing in `data-pipeline/manual/`
+(`*.csv` and `*.txt` there are ignored by git).
+
 ## Docs
 
 - `docs/DESIGN.md`: the design plan.

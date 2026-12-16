@@ -155,3 +155,15 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Animations use Reanimated entrances, which follow the system's reduced-motion setting. Jest replaces Reanimated with a small stand-in (`jest.setup.js`) because the library's own mock fails under jest-expo.
 - Reason lines put the country in brackets ("Erratique (Portugal)"): French prepositions depend on the country (en, au, aux). A species in the most-recorded third of a country's list reads "Souvent observé", the middle third "Assez peu observé".
 - `public/index.html` is customised to opt out of Dark Reader (`darkreader-lock`): it recoloured the app, which has its own dark theme.
+
+## Import and export, 2026-12-16
+
+- Reads comma, semicolon or tab separated text (UTF-8, UTF-16, Windows-1252). Excel workbooks are refused with advice to save as CSV: one parser to trust, no extra dependency.
+- eBird columns come from third-party descriptions of "Download My Data"; Faune-France columns from its export guide (March 2020, appendix 1). Observation.org publishes no column list. A file that is not recognised opens a screen where the user says which column is which, so a changed or unknown format still imports.
+- Nothing is saved before the user has seen the counts and the first rows. Every row left out is counted with its reason: no readable date, no name, not identified to species (sp., hybrids, slashes), count of zero (Faune-France records absences), second-hand.
+- Names match on the Latin name, then its species part, then the common name. A name shared by several species is never guessed: the user picks, with species of the same epithet suggested, and the choice is stored in `name_mapping`.
+- Duplicates: the external id decides between two records of the same service (an eBird id is submission + name, since a submission is a whole checklist). Otherwise same species, same day, within 1 km. Two lines of one file are both kept unless identical.
+- Times are kept as written, with the device's offset on that day: the files carry no time zone and the app never converts them. A row without a time is stored as a date alone.
+- Named places with coordinates become sites (reused within 200 m).
+- Each import is a batch that can be undone; its file can then be imported again.
+- Export: a full CSV for spreadsheets (text that looks like a formula gets an apostrophe), and eBird's 19-column Record Format as incidental records, without uncertain sightings or ones that came from eBird. Faune-France takes no bulk upload from members, so there is no export for it.
