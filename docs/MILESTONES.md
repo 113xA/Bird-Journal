@@ -28,6 +28,7 @@ Each milestone ends with a dev build, green CI and a short note here.
 ## 3. Map and stats (in progress)
 
 - Done: Summary tab; Map tab with clustering and filters on the web and Android (online
-  OpenFreeMap basemap); "Show on map" from species pages.
-- Left: bundled low-zoom offline basemap and downloadable area packs (PMTiles), Android dev
-  build to check the native map, Maestro map flow.
+  OpenFreeMap basemap); "Show on map" from species pages; offline world basemap on the web
+  (zoom 0–5, bundled); Settings > Offline maps downloads area packs from the public maps site
+  (first pack: Brussels, z14).
+- Left: Android dev build to check the native map, Maestro map flow, offline packs on Android.

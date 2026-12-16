@@ -126,3 +126,13 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - The maplibre-gl web worker is copied to `public/maplibre/<version>/` on postinstall, because Metro does not serve the file maplibre-gl expects next to its module.
 - Stats (Summary tab): totals (species, sightings, countries, days in the field), by year (species, lifers, sightings), species per month for a chosen year, life list size at each year end, top 10 countries. Computed in memory from the journal; plain view bars, each row readable by screen readers. No chart library.
 - Web: if the service worker cannot register but the host headers already isolate the page, the app runs without the offline cache.
+
+## Offline maps, 2026-12-16
+
+- Basemap data: Protomaps daily build (OpenStreetMap, ODbL), cut with the `pmtiles` CLI. Style: `@protomaps/basemaps` (light/dark, FR/EN labels). Fonts: Noto Sans Regular/Medium/Italic (OFL); sprites: Protomaps v4 (MIT). All attributions show on the map and in the maps repo README.
+- Hosting: public repo 113xA/Bird-Journal-Maps on GitHub Pages (https://113xa.github.io/Bird-Journal-Maps/). Range requests and CORS work there. `manifest.json` lists the basemap build, glyphs, sprites and packs. The app repo stays private.
+- World basemap: zoom 0–5, 15 MB. The web deploy copies it, the fonts and sprites into `public/maps/<build>/` (`scripts/fetch-maps.ts`), so the app serves them from its own origin; the service worker caches them as fetched and the map warms that cache while online.
+- Packs: one PMTiles file per area, at most 100 MB (GitHub's file limit), whole site under about 1 GB (Pages limit). So packs are small areas (a city or nature reserve at z14 is 10–150 MB; a whole country at z13 is GBs). Build with `scripts/build_pack.py` in the maps repo. First pack: Brussels, z14, 14 MB.
+- Web storage for packs: the Cache API (OPFS writes from the main thread do not work in Safari). The map reads each pack as a whole `File` through pmtiles' `FileSource`.
+- Switching: online, the map uses OpenFreeMap; when the browser reports offline (or with `?offline` in the address), it switches to the offline style: world basemap plus packs from zoom 6. Cluster counts use Noto Sans Bold online and Noto Sans Medium offline (no Bold offline).
+- Android: offline packs come later (expo-file-system + `pmtiles://file://`); the native map stays online for now.
