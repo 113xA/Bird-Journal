@@ -73,7 +73,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p data-pipeline",
     "test": "jest",
     "pipeline": "tsx data-pipeline/src/cli.ts",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "deploy:web": "npx --yes vercel@latest build --prod && npx --yes vercel@latest deploy --prebuilt --prod"
   },
   "private": true,
   "jest": {

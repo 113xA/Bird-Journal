@@ -52,3 +52,6 @@ assets/data/*.db
 # Web on-demand data, built by npm run pipeline
 public/data/
 assets/data/reference-version.json
+
+# Vercel CLI link and local build output
+.vercel/
