@@ -74,7 +74,7 @@
     "test": "jest",
     "pipeline": "tsx data-pipeline/src/cli.ts",
     "db:generate": "drizzle-kit generate",
-    "deploy:web": "npx --yes vercel@latest build --prod && npx --yes vercel@latest deploy --prebuilt --prod"
+    "deploy:web": "expo export -p web && tsx scripts/vercel-output.ts && npx --yes vercel@latest deploy --prebuilt --prod"
   },
   "private": true,
   "jest": {
