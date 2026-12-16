@@ -1,7 +1,12 @@
-/** Parses "YYYY-MM-DD" and "HH:MM" as local time; null when invalid. */
+/**
+ * Parses "YYYY-MM-DD" (or digits only "YYYYMMDD") and "HH:MM" (or "HHMM"/"HMM") as local
+ * time; null when invalid. Digits-only forms suit numeric keyboards without "-" or ":".
+ */
 export function parseLocal(date: string, time: string): Date | null {
-  const d = date.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const t = time.trim().match(/^(\d{1,2}):(\d{2})$/);
+  const ds = date.trim();
+  const ts = time.trim();
+  const d = ds.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? ds.match(/^(\d{4})(\d{2})(\d{2})$/);
+  const t = ts.match(/^(\d{1,2}):(\d{2})$/) ?? ts.match(/^(\d{1,2})(\d{2})$/);
   if (!d || !t) return null;
   const [y, mo, da, h, mi] = [d[1], d[2], d[3], t[1], t[2]].map(Number) as [
     number,

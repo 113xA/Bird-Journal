@@ -74,6 +74,42 @@ The pipeline never invents facts: missing data stays empty and the app shows "No
 It never copies field-guide text, plates or maps. It records the source and license of every
 text, image and recording.
 
+## Web app (iPhone)
+
+The same code runs as a web app, for iPhone users without the App Store.
+
+```sh
+npm run pipeline -- build      # also writes public/data/ (not in git) and the core DB
+npx expo start --web           # dev server on http://localhost:8081
+npx expo export -p web         # production build in dist/
+```
+
+- The web SQLite engine needs a cross-origin isolated page. `public/sw.js` (a service worker)
+  adds the headers, caches versioned `/data/` files and keeps an offline copy of the app. The
+  page reloads once on the first visit while the worker takes over.
+- Deploy: build locally, then deploy from the repo root so `vercel.json` (headers, rewrites)
+  applies. `public/data/` comes from the pipeline, so Vercel cannot build it from git.
+- Browsers can clear site data. The app asks for persistent storage and reminds you to export
+  a backup (Settings).
+
+## Android app
+
+Builds run on Expo's servers (EAS). You need a free Expo account.
+
+```sh
+npx eas-cli login
+npx eas-cli build -p android --profile preview       # installable APK
+npx eas-cli build -p android --profile development   # dev client for `npx expo start`
+```
+
+`.easignore` uploads the gitignored `assets/data/reference.db`, so run the pipeline first.
+
+## Backup
+
+Settings > Backup exports the whole journal as a ZIP file (`journal.json` inside) through the
+share sheet or a browser download. Importing a file adds what is missing and deletes nothing;
+for the same sighting, the newest edit wins.
+
 ## Docs
 
 - `docs/DESIGN.md`: the design plan.

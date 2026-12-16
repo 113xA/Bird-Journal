@@ -1,5 +1,11 @@
 import type { TaxonLookup } from '../lifelist/lifelist';
-import { type PlacedSighting, progress, speciesSeenIn } from './progress';
+import {
+  type PlacedSighting,
+  progress,
+  seenPairs,
+  speciesSeenByRegion,
+  speciesSeenIn,
+} from './progress';
 
 const lookup: TaxonLookup = (id) => ({ rank: 'species', parentId: null, id }) as never;
 const s = (
@@ -36,6 +42,20 @@ describe('speciesSeenIn', () => {
     expect([...speciesSeenIn(all, 'FR', 2026, lookup, wp)]).toEqual(['b']);
     expect([...speciesSeenIn(all, 'WP', null, lookup, wp)].sort()).toEqual(['a', 'b']);
     expect(speciesSeenIn(all, null, null, lookup, wp).size).toBe(4);
+  });
+});
+
+describe('speciesSeenByRegion / seenPairs', () => {
+  it('collects species per region and flattens to region-taxon pairs', () => {
+    const by = speciesSeenByRegion(all, ['FR', 'R-IDF', 'MA'], null, lookup, wp);
+    expect([...(by.get('FR') ?? [])].sort()).toEqual(['a', 'b']);
+    expect([...(by.get('R-IDF') ?? [])]).toEqual(['a']);
+    expect(by.get('MA')?.size).toBe(0);
+    expect(seenPairs(by).sort()).toEqual([
+      ['FR', 'a'],
+      ['FR', 'b'],
+      ['R-IDF', 'a'],
+    ]);
   });
 });
 

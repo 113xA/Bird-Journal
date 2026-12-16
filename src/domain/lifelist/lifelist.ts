@@ -54,14 +54,13 @@ export function lifeList(sightings: Sighting[], lookup: TaxonLookup): LifeListEn
   return [...bySpecies].map(([speciesId, e], i) => ({ ring: i + 1, speciesId, ...e }));
 }
 
-/** True when this sighting adds a new species to the list (a "lifer"). */
+/**
+ * True when this sighting adds a new species to the list (a "lifer"): no other countable
+ * sighting of that species exists, whatever its date. A backdated sighting of a species
+ * already on the list is not a lifer (it may still take over as the first-seen entry).
+ */
 export function isLifer(candidate: Sighting, others: Sighting[], lookup: TaxonLookup): boolean {
   const sp = countableSpecies(candidate, lookup);
   if (!sp) return false;
-  return !others.some(
-    (o) =>
-      o.id !== candidate.id &&
-      o.observedAt <= candidate.observedAt &&
-      countableSpecies(o, lookup) === sp,
-  );
+  return !others.some((o) => o.id !== candidate.id && countableSpecies(o, lookup) === sp);
 }

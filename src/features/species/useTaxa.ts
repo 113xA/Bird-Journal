@@ -1,7 +1,7 @@
 import { useReference } from '@/db/DataProvider';
 import { getTaxa } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
-import { useAsync } from '@/ui/useAsync';
+import { latestValue, useAsync } from '@/ui/useAsync';
 
 const EMPTY = new Map<string, TaxonSummary>();
 
@@ -17,5 +17,6 @@ export function useTaxa(ids: string[]): Map<string, TaxonSummary> {
     if (parents.length) for (const [id, t] of await getTaxa(db, parents)) taxa.set(id, t);
     return taxa;
   }, [db, key]);
-  return state.status === 'ready' ? state.value : EMPTY;
+  // Keep the last known taxa while a new id set loads, or if it fails, so lists don't flash empty.
+  return latestValue(state) ?? EMPTY;
 }

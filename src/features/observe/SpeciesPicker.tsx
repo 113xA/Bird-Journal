@@ -12,7 +12,7 @@ import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
 import { space, typeScale } from '@/ui/tokens';
-import { useAsync } from '@/ui/useAsync';
+import { latestValue, useAsync } from '@/ui/useAsync';
 
 interface Props {
   regionId: string | null;
@@ -40,7 +40,8 @@ export function SpeciesPicker({ regionId, onPick }: Props) {
         : likelySpecies(db, regionId ?? 'WP', month),
     [db, debounced, regionId, month],
   );
-  const items = results.status === 'ready' ? results.value : [];
+  // Keep the previous list while reloading so rows don't vanish under the user's finger.
+  const items = latestValue(results) ?? [];
   const searching = debounced.trim().length >= 2;
   const monthName = (t('months', { returnObjects: true }) as string[])[month - 1];
 
@@ -67,9 +68,10 @@ export function SpeciesPicker({ regionId, onPick }: Props) {
         ]}
       />
       {!searching && items.length > 0 && (
-        <Text variant="secondary" style={styles.caption}>
-          {t('add.likelyHere', { month: monthName })}
-        </Text>
+        <View style={styles.caption}>
+          <Text variant="secondary">{t('add.likelyHere', { month: monthName })}</Text>
+          <Text variant="caption">{t('common.derivedFromGbif')}</Text>
+        </View>
       )}
       {searching && results.status === 'ready' && items.length === 0 && (
         <Text variant="secondary" style={styles.caption}>

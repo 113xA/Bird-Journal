@@ -60,4 +60,20 @@ describe('isLifer', () => {
       false,
     );
   });
+
+  it('is false for a backdated sighting of a species already on the list', () => {
+    const later = s('1', 'corvus_corone', '06-01');
+    expect(isLifer(s('9', 'corvus_corone_cornix', '01-01'), [later], lookup)).toBe(false);
+  });
+
+  it('ignores non-countable and same-id sightings', () => {
+    const candidate = s('9', 'pica_pica', '02-01');
+    const others = [
+      candidate,
+      s('2', 'pica_pica', '01-01', { certainty: 'possible' }),
+      s('3', 'pica_pica', '01-02', { isEscape: true }),
+      s('4', 'pica_pica', '01-03', { deletedAt: '2026-01-04' }),
+    ];
+    expect(isLifer(candidate, others, lookup)).toBe(true);
+  });
 });

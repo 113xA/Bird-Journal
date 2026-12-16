@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
@@ -13,12 +14,15 @@ export function Thumb({ taxonId }: { taxonId: string }) {
   const theme = useTheme();
   const uri = useAsync(() => thumbUri(db, taxonId), [db, taxonId]);
   const src = uri.status === 'ready' ? uri.value : null;
-  return src ? (
+  // Web builds guess /data/thumbs/<id>.jpg; a missing file falls back to the placeholder.
+  const [failed, setFailed] = useState<string | null>(null);
+  return src && src !== failed ? (
     <Image
       source={{ uri: src }}
       style={styles.img}
       contentFit="cover"
       accessibilityIgnoresInvertColors
+      onError={() => setFailed(src)}
     />
   ) : (
     <View style={[styles.img, { backgroundColor: theme.hairline, opacity: 0.25 }]} />

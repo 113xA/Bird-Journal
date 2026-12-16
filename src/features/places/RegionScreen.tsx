@@ -7,13 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReference } from '@/db/DataProvider';
 import {
   checklist,
+  checklistSeenCounts,
   checklistSizes,
   childRegions,
   getRegion,
   wpCountryIds,
 } from '@/db/reference/queries';
 import type { Region } from '@/db/reference/types';
-import { progress, speciesSeenIn } from '@/domain/catalog/progress';
+import { progress, seenPairs, speciesSeenByRegion, speciesSeenIn } from '@/domain/catalog/progress';
 import type { Lang } from '@/i18n';
 import { displayNames } from '@/features/species/names';
 import { useTaxa } from '@/features/species/useTaxa';
@@ -52,6 +53,15 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
   );
 
   const wp = useMemo(() => ready?.wp ?? new Set<string>(), [ready]);
+  const childSeen = useMemo(
+    () => speciesSeenByRegion(sightings, ready?.children.map((c) => c.id) ?? [], year, lookup, wp),
+    [sightings, ready, year, lookup, wp],
+  );
+  // Sub-region numerator: species seen there that are on its checklist, same vagrant filter.
+  const onListSeen = useAsync(
+    () => checklistSeenCounts(db, seenPairs(childSeen), vagrants),
+    [db, childSeen, vagrants],
+  );
   const seen = useMemo(
     () => speciesSeenIn(sightings, regionId, year, lookup, wp),
     [sightings, regionId, year, lookup, wp],
@@ -99,6 +109,7 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
           <View style={styles.toggle}>
             <Text variant="secondary">{t('places.withVagrants')}</Text>
             <Switch
+              accessibilityLabel={t('places.withVagrants')}
               value={vagrants}
               onValueChange={setVagrants}
               trackColor={{ true: theme.action }}
@@ -118,6 +129,7 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
               }}
             />
           </View>
+          <Text variant="caption">{t('common.derivedFromGbif')}</Text>
         </>
       ) : (
         <Text>{t('journal.speciesCount', { count: seen.size })}</Text>
@@ -129,7 +141,9 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
           </Text>
           {children.map((c) => {
             const total = sizes.status === 'ready' ? sizes.value.get(c.id) : undefined;
-            const n = speciesSeenIn(sightings, c.id, year, lookup, wp).size;
+            const onList =
+              onListSeen.status === 'ready' ? (onListSeen.value.get(c.id) ?? 0) : undefined;
+            const n = childSeen.get(c.id)?.size ?? 0;
             return (
               <Pressable
                 key={c.id}
@@ -139,7 +153,9 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
               >
                 <Text style={styles.flex}>{name(c)}</Text>
                 <Text variant="secondary" style={styles.num}>
-                  {total ? `${n} / ${total}` : n}
+                  {total && onList !== undefined
+                    ? t('places.subregionSeen', { seen: onList, total })
+                    : n}
                 </Text>
               </Pressable>
             );

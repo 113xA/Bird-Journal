@@ -6,7 +6,7 @@ const RELOAD_FLAG = 'bj-isolation-reload';
  */
 export async function ensureIsolated(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
-  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.register('/sw.js');
   if (self.crossOriginIsolated) {
     sessionStorage.removeItem(RELOAD_FLAG);
     return;
@@ -14,6 +14,18 @@ export async function ensureIsolated(): Promise<void> {
   if (sessionStorage.getItem(RELOAD_FLAG)) return; // already tried: let the caller report the error
   sessionStorage.setItem(RELOAD_FLAG, '1');
   await navigator.serviceWorker.ready;
+  // An older active worker may not isolate this browser: reload under the newest one.
+  await reg.update().catch(() => undefined);
+  const next = reg.installing ?? reg.waiting;
+  if (next) {
+    await new Promise<void>((resolve) => {
+      const settled = () => {
+        if (next.state === 'activated' || next.state === 'redundant') resolve();
+      };
+      next.addEventListener('statechange', settled);
+      settled();
+    });
+  }
   location.reload();
   await new Promise<never>(() => {}); // the page is going away
 }
