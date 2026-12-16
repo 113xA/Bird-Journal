@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -22,11 +22,19 @@ import {
   saveArchive,
   storageCanBeEvicted,
 } from '@/features/backup/files';
+import { DriveError, downloadBackup, findBackup, uploadBackup } from '@/features/backup/drive';
+import {
+  driveConfigured,
+  driveToken,
+  signInToDrive,
+  signOutOfDrive,
+} from '@/features/backup/googleAuth';
 import { applyMerge, readTables } from '@/features/backup/repo';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
+import { useAsync } from '@/ui/useAsync';
 
 type State =
   | { kind: 'idle' }
@@ -38,7 +46,15 @@ export function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const db = useJournal();
-  const [state, setState] = useState<State>({ kind: 'idle' });
+  const { drive } = useLocalSearchParams<{ drive?: string }>();
+  const [state, setState] = useState<State>(() =>
+    drive === 'failed'
+      ? { kind: 'message', text: t('backup.drive.signInFailed') }
+      : { kind: 'idle' },
+  );
+  const [tokenRev, setTokenRev] = useState(0);
+  const token = useAsync(() => driveToken(), [tokenRev]);
+  const connected = token.status === 'ready' && token.value !== null;
   const { data: last } = useLiveQuery(
     db.select().from(setting).where(eq(setting.key, LAST_EXPORT_KEY)),
   );
@@ -46,7 +62,30 @@ export function SettingsScreen() {
 
   const run = (task: () => Promise<State>) => {
     setState({ kind: 'busy' });
-    task().then(setState, () => setState({ kind: 'message', text: t('backup.failed') }));
+    task().then(setState, (e: unknown) => {
+      if (e instanceof DriveError && e.status === 401) {
+        signOutOfDrive();
+        setTokenRev((n) => n + 1);
+        setState({ kind: 'message', text: t('backup.drive.reconnect') });
+      } else {
+        setState({ kind: 'message', text: t('backup.failed') });
+      }
+    });
+  };
+
+  const recordBackup = (now: string) =>
+    db
+      .insert(setting)
+      .values({ key: LAST_EXPORT_KEY, value: now })
+      .onConflictDoUpdate({ target: setting.key, set: { value: now } });
+
+  /** Validates a backup and returns the merge to confirm, or a message. */
+  const review = async (bytes: Uint8Array): Promise<State> => {
+    const parsed = unpackArchive(bytes);
+    if (!parsed.ok) return { kind: 'message', text: t(`backup.error.${parsed.error}`) };
+    const plan = planMerge(await readTables(db), parsed.snapshot.tables);
+    if (isEmptyPlan(plan)) return { kind: 'message', text: t('backup.nothingNew') };
+    return { kind: 'review', plan };
   };
 
   const exportZip = () =>
@@ -55,22 +94,37 @@ export function SettingsScreen() {
       const now = new Date().toISOString();
       const snapshot = makeSnapshot(await readTables(db), now);
       await saveArchive(packArchive(snapshot), backupFileName(now));
-      await db
-        .insert(setting)
-        .values({ key: LAST_EXPORT_KEY, value: now })
-        .onConflictDoUpdate({ target: setting.key, set: { value: now } });
+      await recordBackup(now);
       return { kind: 'message', text: t('backup.exported') };
+    });
+
+  const backupToDrive = () =>
+    run(async () => {
+      const tk = await driveToken();
+      if (!tk) throw new DriveError(401, 'no token');
+      void requestPersistentStorage();
+      const now = new Date().toISOString();
+      const bytes = packArchive(makeSnapshot(await readTables(db), now));
+      const existing = await findBackup(tk);
+      await uploadBackup(tk, bytes, existing?.id ?? null);
+      await recordBackup(now);
+      return { kind: 'message', text: t('backup.drive.done') };
+    });
+
+  const restoreFromDrive = () =>
+    run(async () => {
+      const tk = await driveToken();
+      if (!tk) throw new DriveError(401, 'no token');
+      const file = await findBackup(tk);
+      if (!file) return { kind: 'message', text: t('backup.drive.none') };
+      return review(await downloadBackup(tk, file.id));
     });
 
   const importZip = () =>
     run(async () => {
       const bytes = await pickArchive();
       if (!bytes) return { kind: 'idle' };
-      const parsed = unpackArchive(bytes);
-      if (!parsed.ok) return { kind: 'message', text: t(`backup.error.${parsed.error}`) };
-      const plan = planMerge(await readTables(db), parsed.snapshot.tables);
-      if (isEmptyPlan(plan)) return { kind: 'message', text: t('backup.nothingNew') };
-      return { kind: 'review', plan };
+      return review(bytes);
     });
 
   const confirm = (plan: MergePlan) =>
@@ -128,6 +182,20 @@ export function SettingsScreen() {
             {button(t('backup.export'), exportZip, true)}
             {button(t('backup.import'), importZip)}
           </>
+        )}
+        {driveConfigured && state.kind !== 'review' && (
+          <View style={styles.section}>
+            <Text weight="bold">{t('backup.drive.title')}</Text>
+            <Text variant="secondary">{t('backup.drive.intro')}</Text>
+            {connected ? (
+              <>
+                {button(t('backup.drive.backup'), backupToDrive)}
+                {button(t('backup.drive.restore'), restoreFromDrive)}
+              </>
+            ) : (
+              button(t('backup.drive.connect'), () => void signInToDrive())
+            )}
+          </View>
         )}
         {state.kind === 'message' && (
           <Text accessibilityLiveRegion="polite" accessibilityRole="alert">
