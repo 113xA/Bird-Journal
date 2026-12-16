@@ -28,8 +28,6 @@ export function sightingColors(theme: Theme) {
   };
 }
 
-export const COUNT_FONT = 'Noto Sans Bold';
-
 /** What a press on the sighting layers resolves to. */
 export type MapPress =
   | { kind: 'cluster'; clusterId: number; coordinates: [number, number] }

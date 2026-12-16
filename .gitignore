@@ -58,3 +58,4 @@ assets/data/reference-version.json
 
 # Copied from node_modules on postinstall
 public/maplibre/
+public/maps/
