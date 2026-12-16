@@ -16,7 +16,12 @@ import {
   makeSnapshot,
   planMerge,
 } from '@/domain/backup/snapshot';
-import { pickArchive, saveArchive, storageCanBeEvicted } from '@/features/backup/files';
+import {
+  pickArchive,
+  requestPersistentStorage,
+  saveArchive,
+  storageCanBeEvicted,
+} from '@/features/backup/files';
 import { applyMerge, readTables } from '@/features/backup/repo';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
@@ -46,6 +51,7 @@ export function SettingsScreen() {
 
   const exportZip = () =>
     run(async () => {
+      void requestPersistentStorage();
       const now = new Date().toISOString();
       const snapshot = makeSnapshot(await readTables(db), now);
       await saveArchive(packArchive(snapshot), backupFileName(now));
