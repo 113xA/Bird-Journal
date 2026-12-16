@@ -90,7 +90,12 @@ npx expo export -p web         # production build in dist/
 - Deploy: `npm run deploy:web` (after `npx vercel login` and `npx vercel link` once). It exports
   the web app, writes Vercel's prebuilt output with `scripts/vercel-output.ts` (headers, xeno-canto
   proxy, SPA fallback), then uploads it. `public/data/` comes from the pipeline, so Vercel cannot
-  build it from git. Live: https://bird-journal-chi.vercel.app
+  build it from git. It first runs `npm run maps:fetch`, which copies the offline world basemap,
+  fonts and sprites from the maps site into `public/maps/` (not in git). Live:
+  https://bird-journal-chi.vercel.app
+- Offline maps: data and packs live in the public repo
+  https://github.com/113xA/Bird-Journal-Maps (GitHub Pages). Add a pack there with
+  `scripts/build_pack.py`. Open the map with `?offline` to check the offline style while online.
 - Browsers can clear site data. The app asks for persistent storage and reminds you to export
   a backup (Settings).
 
