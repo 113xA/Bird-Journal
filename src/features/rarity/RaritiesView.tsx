@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { RareSpecies } from '@/domain/rarity/rarity';
-import { formatDay, useRegionNames } from '@/features/places/useRegionNames';
+import { formatDay } from '@/features/places/formatDay';
+import { useRegionNames } from '@/features/places/useRegionNames';
 import { displayNames } from '@/features/species/names';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { BadgeGroup, BadgeStatus } from '@/domain/badges/badges';
 import { GoalsSection } from '@/features/goals/GoalsSection';
-import { formatDay } from '@/features/places/useRegionNames';
+import { formatDay } from '@/features/places/formatDay';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';

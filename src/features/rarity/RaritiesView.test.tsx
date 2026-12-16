@@ -7,7 +7,6 @@ import { RaritiesView } from './RaritiesView';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (p: unknown) => mockPush(p) } }));
 jest.mock('@/features/places/useRegionNames', () => ({
-  ...jest.requireActual('@/features/places/useRegionNames'),
   useRegionNames: () => new Map([['BE', 'Belgique']]),
 }));
 const mockTaxa: Record<string, { sci: string; nameFr: string; nameEn: string }> = {
