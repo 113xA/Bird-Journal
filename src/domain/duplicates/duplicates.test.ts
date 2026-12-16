@@ -25,6 +25,10 @@ describe('isDuplicate', () => {
     expect(isDuplicate(a, { ...a, speciesId: 'other', observedAt: '2020-01-01' })).toBe(true);
     expect(isDuplicate(a, { ...a, origin: 'faune_france', speciesId: 'x' })).toBe(false);
   });
+  it('keeps two records the same service numbers differently', () => {
+    const a = { ...base, origin: 'ebird', externalId: 'S1' };
+    expect(isDuplicate(a, { ...a, externalId: 'S2' })).toBe(false);
+  });
   it('treats a missing position as same place', () => {
     expect(isDuplicate(base, { ...base, lat: null, lon: null })).toBe(true);
   });

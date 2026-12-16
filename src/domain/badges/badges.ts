@@ -152,8 +152,9 @@ export function evaluateBadges(sightings: BadgeSighting[], ctx: BadgeContext): B
       bump('waders-10', tally.add('waders', sp), s);
     if (s.familySci === 'Paridae') bump('tits-5', tally.add('tits', sp), s);
     if (s.familySci === 'Podicipedidae') bump('grebes-3', tally.add('grebes', sp), s);
-    const hour = Number(s.observedAt.slice(11, 13));
-    if (Number.isFinite(hour) && hour < 6) bump('early-bird', 1, s);
+    // An imported sighting may have a date and no time.
+    const hour = s.observedAt.slice(11, 13);
+    if (hour !== '' && Number(hour) < 6) bump('early-bird', 1, s);
     bump('every-month', tally.add(`months:${year}`, s.observedAt.slice(5, 7)), s);
     const inDay = tally.add(`day:${day}`, sp);
     bump('day-10', inDay, s);

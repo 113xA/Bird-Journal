@@ -105,7 +105,11 @@ export function JournalScreen() {
                 <Text variant="latin" tone="secondary">
                   {names?.latin}
                 </Text>
-                {obs && <Text variant="caption">{dateFmt.format(new Date(obs.observedAt))}</Text>}
+                {obs && (
+                  <Text variant="caption">
+                    {dateFmt.format(new Date(`${obs.observedAt.slice(0, 10)}T12:00:00`))}
+                  </Text>
+                )}
               </View>
               <Ring label={t('journal.ring', { n: item.ring })} />
             </Pressable>

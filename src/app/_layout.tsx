@@ -45,6 +45,7 @@ export default function RootLayout() {
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
         <Stack.Screen name="sources" options={{ headerShown: true, title: t('common.sources') }} />
+        <Stack.Screen name="import" options={{ headerShown: true, title: t('exchange.title') }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: t('settings.title') }} />
       </Stack>
     </DataProvider>

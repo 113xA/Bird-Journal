@@ -97,6 +97,14 @@ export async function getRegion(db: SQLiteDatabase, id: string): Promise<Region 
   return r ? toRegion(r) : null;
 }
 
+export async function getRegions(db: SQLiteDatabase, ids: string[]): Promise<Map<string, Region>> {
+  const rows = await db.getAllAsync<Raw>(
+    'SELECT * FROM region WHERE id IN (SELECT value FROM json_each(?))',
+    [JSON.stringify(ids)],
+  );
+  return new Map(rows.map((r) => [String(r.id), toRegion(r)]));
+}
+
 export async function childRegions(db: SQLiteDatabase, parentId: string | null): Promise<Region[]> {
   const rows = parentId
     ? await db.getAllAsync<Raw>('SELECT * FROM region WHERE parent_id = ? ORDER BY name_fr', [
@@ -213,4 +221,40 @@ export async function checklistSeenCounts(
     [JSON.stringify(pairs)],
   );
   return new Map(rows.map((r) => [String(r.region_id), Number(r.n)]));
+}
+
+/** Taxa known by exactly these normalised names. */
+export async function taxaNamed(
+  db: SQLiteDatabase,
+  terms: string[],
+): Promise<{ term: string; lang: string; taxonId: string; rank: string }[]> {
+  const out = [];
+  for (let i = 0; i < terms.length; i += 500) {
+    const chunk = terms.slice(i, i + 500);
+    out.push(
+      ...(await db.getAllAsync<{ term: string; lang: string; taxonId: string; rank: string }>(
+        `SELECT s.term_norm term, s.lang, s.taxon_id taxonId, t.rank
+         FROM search_term s JOIN taxon t ON t.id = s.taxon_id
+         WHERE s.term_norm IN (${chunk.map(() => '?').join(',')})`,
+        chunk,
+      )),
+    );
+  }
+  return out;
+}
+
+/** Species whose Latin name ends with this epithet: where a bird went when its genus changed. */
+export async function speciesWithEpithet(
+  db: SQLiteDatabase,
+  epithet: string,
+  limit = 3,
+): Promise<TaxonSummary[]> {
+  const rows = await db.getAllAsync<Raw>(
+    `SELECT ${TAXON_COLUMNS} FROM taxon
+     WHERE rank = 'species' AND sci LIKE '% ' || ? || '__'
+     ORDER BY wp_status IS NULL, sort_order LIMIT ?`,
+    // Endings follow the genus's gender (alba, albus, album): compare without the last two letters.
+    [epithet.slice(0, -2), limit],
+  );
+  return rows.map(toTaxon);
 }

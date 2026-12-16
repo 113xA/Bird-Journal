@@ -44,7 +44,7 @@ export const observation = sqliteTable(
       .default('certain'),
     heardOnly: integer('heard_only', { mode: 'boolean' }).notNull().default(false),
     isEscape: integer('is_escape', { mode: 'boolean' }).notNull().default(false),
-    origin: text('origin', { enum: ['app', 'ebird', 'faune_france', 'observation_org'] })
+    origin: text('origin', { enum: ['app', 'ebird', 'faune_france', 'observation_org', 'other'] })
       .notNull()
       .default('app'),
     externalId: text('external_id'),
