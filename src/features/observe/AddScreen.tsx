@@ -11,6 +11,7 @@ import type { TaxonSummary } from '@/db/reference/types';
 import type { RegionLevels } from '@/domain/geo/levels';
 import { isLifer } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
+import { requestPersistentStorage } from '@/features/backup/files';
 import { addObservation, localIso, observationsOf } from '@/features/journal/repo';
 import { toSighting, useLifeList } from '@/features/journal/useLifeList';
 import { displayNames } from '@/features/species/names';
@@ -76,6 +77,7 @@ export function AddScreen() {
       const related = [speciesId, ...(await subspeciesOf(ref, speciesId)).map((s) => s.id)];
       const previous = (await observationsOf(journal, related)).map(toSighting);
       const observedAt = localIso(d.observedAt);
+      void requestPersistentStorage();
       const id = await addObservation(journal, {
         taxonId: taxon.id,
         observedAt,
