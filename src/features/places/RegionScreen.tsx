@@ -91,9 +91,12 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
 
   const header = (
     <View style={styles.header}>
-      <Text variant="title" accessibilityRole="header">
-        {title}
-      </Text>
+      {/* A region's name is already in the stack header. */}
+      {!regionId && (
+        <Text variant="title" accessibilityRole="header">
+          {title}
+        </Text>
+      )}
       <View style={styles.controls}>
         <Pressable
           accessibilityRole="button"

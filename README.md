@@ -87,8 +87,9 @@ npx expo export -p web         # production build in dist/
 - The web SQLite engine needs a cross-origin isolated page. `public/sw.js` (a service worker)
   adds the headers, caches versioned `/data/` files and keeps an offline copy of the app. The
   page reloads once on the first visit while the worker takes over.
-- Deploy: build locally, then deploy from the repo root so `vercel.json` (headers, rewrites)
-  applies. `public/data/` comes from the pipeline, so Vercel cannot build it from git.
+- Deploy: `npm run deploy:web` (after `npx vercel login` and `npx vercel link` once). It runs
+  `vercel build` locally, which applies `vercel.json` (headers, rewrites), then uploads the
+  prebuilt output. `public/data/` comes from the pipeline, so Vercel cannot build it from git.
 - Browsers can clear site data. The app asks for persistent storage and reminds you to export
   a backup (Settings).
 
