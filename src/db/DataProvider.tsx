@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { type JournalDb, openJournal } from '@/db/journal/client';
 import { openReferenceDb } from '@/db/reference/open';
+import { retryWhileLocked } from '@/db/retryLocked';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
@@ -39,7 +40,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let live = true;
     ensureIsolated()
       // One at a time: the web SQLite worker fails ("null function") on concurrent first opens.
-      .then(async () => [await openReferenceDb(), await openJournal()] as const)
+      .then(
+        async () =>
+          [await retryWhileLocked(openReferenceDb), await retryWhileLocked(openJournal)] as const,
+      )
       .then(
         ([ref, journal]) => live && setDbs({ ref, journal }),
         (e: unknown) => live && setError(e instanceof Error ? e.message : String(e)),

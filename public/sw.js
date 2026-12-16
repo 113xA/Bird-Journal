@@ -94,7 +94,7 @@ async function networkFirst(e) {
 const FILE_PATH = /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/([^?#]+)/;
 
 // xeno-canto sends no CORS headers at all: on Vercel, /xc/ proxies it same-origin
-// (vercel.json rewrite), so no CORP is needed. The licence and recordist stay shown.
+// (Vercel route in scripts/vercel-output.ts), so no CORP is needed. The licence and recordist stay shown.
 const XENO_CANTO = 'https://xeno-canto.org/';
 
 async function corsUrl(url) {

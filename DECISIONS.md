@@ -96,8 +96,8 @@ Log of product and technical decisions. Newest at the bottom of each section.
 ## App, 2026-12-13
 
 - Both databases open asynchronously in `DataProvider` (the web SQLite worker is not ready at module load); screens get them through `useReference()` and `useJournal()`.
-- Web cross-origin isolation: `public/sw.js` adds COOP/COEP to same-origin responses, because the Expo dev server does not send them for the HTML page. The page reloads once under the worker if needed. Vercel also sends the headers (`vercel.json`). The same worker caches versioned `/data/` files forever and keeps an offline copy of the app shell.
-- Web deploys are built locally (`npx expo export -p web`, then deploy `dist`), because `public/data/` comes from the pipeline and is not in git.
+- Web cross-origin isolation: `public/sw.js` adds COOP/COEP to same-origin responses, because the Expo dev server does not send them for the HTML page. The page reloads once under the worker if needed. Vercel also sends the headers (`scripts/vercel-output.ts`). The same worker caches versioned `/data/` files forever and keeps an offline copy of the app shell.
+- Web deploys are built locally (`npm run deploy:web`), because `public/data/` comes from the pipeline and is not in git. `scripts/vercel-output.ts` writes Vercel's Build Output API layout directly and `vercel deploy --prebuilt` uploads it; `vercel build` is not used because it fails on Windows (EPERM creating symlinks for its builders) and has nothing to build. The year-long cache header applies only to `/data/` files that exist, so a missing file's 404 is never cached.
 - Search: exact name first, then any word that starts with the query; ties go to Western Palearctic species, then the commonest (WP scarcity). Spaces and hyphens are ignored, so "rouge-gorge" finds IOC's "Rougegorge".
 - Add flow: tap +, tap a species (likely-here list for the current country and month, or search), tap Save. Position, time and count 1 are filled in; details are optional. A new species shows its life-list ring in Loriot yellow.
 - Catalog progress counts regular species only by default (vagrants toggle). Sub-regions without a checklist show a plain species count.
@@ -112,3 +112,8 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Drive on web: OAuth implicit flow by full-page redirect to `/oauth` (a popup cannot talk back to a cross-origin isolated page). Token in sessionStorage only, about one hour; scope `drive.appdata` only. Web client ID (public, not a secret) is in `googleAuth.web.ts`, overridable with `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Google Cloud project `bird-journal-517909`, consent screen in Testing mode: only listed test users (max 100) can sign in.
 - Drive on Android: Google sign-in through the platform account picker, once the owner's Android OAuth client exists (needs the EAS signing key's SHA-1).
 - Safari has no COEP `credentialless`. The service worker sends `require-corp` to WebKit browsers and refetches cross-origin images with CORS plus a CORP header (Commons `Special:FilePath` links resolved through the Commons API). xeno-canto sends no CORS headers, so on Vercel `/xc/` proxies it same-origin for Safari; recordist and licence stay shown.
+
+## Web hosting, 2026-12-16
+
+- Production web app: https://bird-journal-chi.vercel.app (Vercel project `bird-journal`, Hobby). The Google web OAuth client lists this origin and `/oauth` redirect next to `localhost:8081`.
+- Opening SQLite retries for a moment when the OPFS file is still locked. After the Google sign-in redirect, the previous page's worker can hold the file's sync access handle briefly.
