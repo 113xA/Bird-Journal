@@ -40,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="species/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="region/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="sources" options={{ headerShown: true, title: t('common.sources') }} />
+        <Stack.Screen name="settings" options={{ headerShown: true, title: t('settings.title') }} />
       </Stack>
     </DataProvider>
   );
