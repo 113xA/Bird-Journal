@@ -84,9 +84,15 @@ The same code runs as a web app, for iPhone users without the App Store.
 
 ```sh
 npm run pipeline -- build      # also writes public/data/ (not in git) and the core DB
+npm run scene:build            # writes public/scene/ (not in git): the 3D sky
 npx expo start --web           # dev server on http://localhost:8081
 npx expo export -p web         # production build in dist/
 ```
+
+- The main page is the list of all birds (`src/features/birds`). The 3D sky lives in `scene/`,
+  its own npm package (three.js), so the phone app never ships it. The page loads
+  `/scene/scene.js` after the list is usable, and only on wide screens with a mouse. Elsewhere,
+  or without WebGL, a painted sky shows instead.
 
 - The web SQLite engine needs a cross-origin isolated page. `public/sw.js` (a service worker)
   adds the headers, caches versioned `/data/` files and keeps an offline copy of the app. The
@@ -114,6 +120,10 @@ npx eas-cli build -p android --profile development   # dev client for `npx expo 
 ```
 
 `.easignore` uploads the gitignored `assets/data/reference.db`, so run the pipeline first.
+The Android app shows the full list of birds without the 3D sky (milestone 11 decides how the
+scene runs there).
+
+End-to-end flows live in `.maestro/` (Maestro, run on a device or emulator; not run in CI).
 
 ## Backup
 
@@ -130,7 +140,8 @@ tested) and `src/features/exchange`. Put personal exports for testing in `data-p
 
 ## Docs
 
-- `docs/DESIGN.md`: the design plan.
+- `docs/PLAN_V2.md`: the current plan (the list of all birds, the sky, rarity).
+- `docs/DESIGN.md`: the design plan; its look is being replaced screen by screen.
 - `docs/ARCHITECTURE.md`: folders, database schemas, domain rules.
 - `DECISIONS.md`: product and technical decisions, with dates.
 - `docs/MILESTONES.md`: what each milestone delivered and what is left.

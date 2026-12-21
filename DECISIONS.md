@@ -194,3 +194,13 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Search first looks for exact word starts; only when nothing matches does it tolerate typing errors.
 - New direction (2026-12-21): the main page becomes the list of all birds, ticked and counted. One rarity score per bird (how uncommon, plus distance from home). See `docs/PLAN_V2.md`.
 - Android keeps at least 24 dp free at the bottom: a Samsung phone reported no space for its gesture bar.
+
+## Working list, 2026-12-22
+
+- 2026-12-22: The main tab is the list of all birds. The journal moved to `/journal`; Places has no tab and opens from the list ("Regions and places"). The Android app shows the full list without the 3D sky.
+- 2026-12-22: The 3D sky is its own package in `scene/` (three.js, `@takram/three-clouds`, `@takram/three-atmosphere`, MIT), so three.js never reaches the phone app. The page loads `/scene/scene.js` after the list is usable, and only on screens wider than 860 px with a mouse. Otherwise, or without WebGL, a painted sky shows. The phone version waits for milestone 11.
+- 2026-12-22: Atmosphere textures are computed in the browser instead of downloaded (an 8 MB file before). The scene totals about 3.9 MB.
+- 2026-12-22: A sighting without a date has `observed_at` = `''`. No migration: the sighting counts in totals, not in yearly figures, and not in the eBird export.
+- 2026-12-22: The country used by the list: the position's country, else the last one used (setting `birds.country`), else Belgium.
+- 2026-12-22: The web core database keeps the main photo of every species, with its author and license.
+- 2026-12-22: Natural Earth lists Australia and Kazakhstan twice (Ashmore and Cartier Islands, Baikonur). The last entry used to replace the country's name and outline. The two are now merged (`mergeCountries` in `data-pipeline/src/lib/regions-helpers.ts`).

@@ -1,0 +1,15 @@
+# Ticks a bird in the list of all birds, confirms it and checks the undo bar (English UI).
+# The device language must be English: the texts come from src/i18n/en.json.
+# Run on an Android dev build: maestro test .maestro/tick-bird.yaml
+appId: com.birdjournal.app
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Search a bird'
+- inputText: 'robin'
+- tapOn: 'Tick .*Robin.*'
+- tapOn: 'Confirm'
+- assertVisible: '.*is on your list.*'
+- assertVisible: 'Undo'
+- tapOn: 'Undo'
+- assertVisible: 'Tick .*Robin.*'

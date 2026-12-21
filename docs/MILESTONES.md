@@ -71,3 +71,22 @@ Each milestone ends with a dev build, green CI and a short note here.
 - Not checked on a phone: camera and photo library, and the larger database on Android.
 - Left: 301 species without a photo, voices outside the Western Palearctic, 679 species in no
   country list (no recent GBIF record).
+
+## 9. The working list (built, 2026-12-22)
+
+Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and on Android.
+
+- [x] The list of all birds, with search, filters (all, seen, not yet), sort (most common,
+      rarest, by family, by name) and the counts per rarity level.
+- [x] One rarity score per bird, 0 to 100, from scarcity in the country and distance to the
+      nearest home country. Five levels. Replaces the old score everywhere.
+- [x] Tick card: date and place filled in, confirm, how many, heard only, past dates, and
+      "More details" to the full form. Undo for a few seconds.
+- [x] Unticking asks first; a bird with several sightings opens its page.
+- [x] Regions and places open from the list. Journal moved to `/journal`.
+- [x] Sightings without a date count in totals, not in yearly figures, not in the eBird export.
+- [x] Web: the 3D sky, as its own package (`scene/`), loads after the list.
+- [x] Tests: the list and its filters, the tick flow and undo, the rarity score, and the counts
+      in stats, life list, badges and recap.
+- [x] Maestro flow `.maestro/tick-bird.yaml`, written, not run (needs a device).
+- [ ] Deployment to the web (`npm run deploy:web`) and a check on a phone.
