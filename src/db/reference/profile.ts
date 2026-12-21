@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Geometry } from '@/domain/geo/geo';
 
+import { remoteThumb } from './queries';
 import { toMedia, toSection, toTrait } from './rows';
 import type { Profile } from './types';
 
@@ -35,13 +36,13 @@ export async function loadGeometries(
   return new Map(rows.map((r) => [String(r.region_id), JSON.parse(String(r.geojson)) as Geometry]));
 }
 
-/** Thumbnail as a data URI, or null. */
+/** Bundled thumbnail as a data URI, else a small photo online, else null. */
 export async function thumbUri(db: SQLiteDatabase, taxonId: string): Promise<string | null> {
   const r = await db.getFirstAsync<{ mime: string; bytes: Uint8Array }>(
     'SELECT mime, bytes FROM thumb WHERE taxon_id = ?',
     [taxonId],
   );
-  if (!r) return null;
+  if (!r) return remoteThumb(db, taxonId);
   let bin = '';
   for (let i = 0; i < r.bytes.length; i++) bin += String.fromCharCode(r.bytes[i]!);
   return `data:${r.mime};base64,${btoa(bin)}`;

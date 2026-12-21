@@ -18,12 +18,16 @@ export interface Wrapped {
   days: number;
   /** Species seen for the first time ever this year, in order. */
   lifers: { speciesId: string; at: string }[];
+  /** The year's first sighting. */
+  firstBird: { speciesId: string; at: string };
   rarest: WrappedRarest | null;
   /** Species per calendar month, January first. */
   months: number[];
   /** Index (0–11) of the month with most species; earliest wins ties. Null without sightings. */
   bestMonth: number | null;
   bestDay: { date: string; species: number } | null;
+  /** Family with the most species this year (with one of them), when it has at least two. */
+  topFamily: { familySci: string; species: number; speciesId: string } | null;
   /** Species with the most sightings this year, when seen more than once. */
   mostSeen: { speciesId: string; count: number } | null;
   countries: number;
@@ -32,6 +36,7 @@ export interface Wrapped {
   badges: { id: string; target: number; at: string }[];
 }
 
+export type FamilyOf = (speciesId: string) => string | null;
 export type RarityOf = (sightingId: string) => { speciesId: string; rarity: Rarity } | null;
 
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
@@ -56,6 +61,7 @@ export function buildWrapped(
   lookup: TaxonLookup,
   rarityOf: RarityOf,
   badges: BadgeStatus[],
+  familyOf: FamilyOf,
 ): Wrapped | null {
   const rows = sightings
     .filter((s) => yearOf(s.observedAt) === year)
@@ -64,7 +70,8 @@ export function buildWrapped(
       return sp ? [{ s, sp }] : [];
     })
     .sort((a, b) => a.s.observedAt.localeCompare(b.s.observedAt) || a.s.id.localeCompare(b.s.id));
-  if (rows.length === 0) return null;
+  const first = rows[0];
+  if (!first) return null;
 
   const species = new Set<string>();
   const days = new Map<string, Set<string>>();
@@ -99,6 +106,13 @@ export function buildWrapped(
   const bestMonthCount = Math.max(...monthCounts);
   const day = top(new Map([...days].map(([d, set]) => [d, set.size])));
   const seen = top(perSpecies);
+  const perFamily = new Map<string, string[]>();
+  for (const sp of species) {
+    const f = familyOf(sp);
+    if (f) perFamily.set(f, [...(perFamily.get(f) ?? []), sp]);
+  }
+  const family = top(new Map([...perFamily].map(([f, list]) => [f, list.length])));
+  const example = family && perFamily.get(family[0])?.[0];
   const country = top(new Map([...perCountry].map(([c, set]) => [c, set.size])));
 
   return {
@@ -107,10 +121,15 @@ export function buildWrapped(
     sightings: rows.length,
     days: days.size,
     lifers,
+    firstBird: { speciesId: first.sp, at: first.s.observedAt },
     rarest,
     months: monthCounts,
     bestMonth: bestMonthCount > 0 ? monthCounts.indexOf(bestMonthCount) : null,
     bestDay: day ? { date: day[0], species: day[1] } : null,
+    topFamily:
+      family && example && family[1] > 1
+        ? { familySci: family[0], species: family[1], speciesId: example }
+        : null,
     mostSeen: seen && seen[1] > 1 ? { speciesId: seen[0], count: seen[1] } : null,
     countries: perCountry.size,
     topCountry: country ? { countryId: country[0], species: country[1] } : null,

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import type { TaxonSummary } from '@/db/reference/types';
 import type { Certainty } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
+import { PhotoStrip } from '@/features/photos/PhotoStrip';
+import type { PhotoDraft } from '@/features/photos/pickPhoto';
 import { displayNames } from '@/features/species/names';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
@@ -21,12 +23,20 @@ export interface SightingDraft {
   heardOnly: boolean;
   isEscape: boolean;
   notes: string;
+  siteName: string;
+  photos: PhotoDraft[];
 }
 
 interface Props {
   taxon: TaxonSummary;
   location: LocationState;
   placeName: string | null;
+  /** Name of the known site at this position, offered as the default. */
+  siteName: string | null;
+  /** An existing sighting to edit; its details start open. */
+  initial?: SightingDraft;
+  /** Shown under the details. */
+  footer?: ReactNode;
   saving: boolean;
   onSave: (d: SightingDraft) => Promise<void>;
 }
@@ -35,20 +45,32 @@ interface Props {
 const dateKeyboard = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default';
 
 /** Step 2: where and when are filled in; Save is the third tap. Details are optional. */
-export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: Props) {
+export function ConfirmSighting({
+  taxon,
+  location,
+  placeName,
+  siteName,
+  initial,
+  footer,
+  saving,
+  onSave,
+}: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const theme = useTheme();
   const names = displayNames(taxon, lang);
-  const [now] = useState(() => new Date());
+  const [now] = useState(() => initial?.observedAt ?? new Date());
   const [date, setDate] = useState(dateField(now));
   const [time, setTime] = useState(timeField(now));
-  const [count, setCount] = useState(1);
-  const [certainty, setCertainty] = useState<Certainty>('certain');
-  const [heardOnly, setHeardOnly] = useState(false);
-  const [isEscape, setIsEscape] = useState(false);
-  const [notes, setNotes] = useState('');
-  const [details, setDetails] = useState(false);
+  const [count, setCount] = useState(initial?.count ?? 1);
+  const [certainty, setCertainty] = useState<Certainty>(initial?.certainty ?? 'certain');
+  const [heardOnly, setHeardOnly] = useState(initial?.heardOnly ?? false);
+  const [isEscape, setIsEscape] = useState(initial?.isEscape ?? false);
+  const [notes, setNotes] = useState(initial?.notes ?? '');
+  // Null until the user types: the known site can arrive after the position does.
+  const [typedSite, setTypedSite] = useState<string | null>(initial?.siteName ?? null);
+  const [photos, setPhotos] = useState<PhotoDraft[]>(initial?.photos ?? []);
+  const [details, setDetails] = useState(initial != null);
   const when = parseLocal(date, time);
   const fix = fixOf(location);
 
@@ -86,7 +108,9 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
         </View>
         <Text variant="secondary">{locationLine}</Text>
         <Text variant="secondary">
-          {date === dateField(now) && time === timeField(now) ? t('add.now') : `${date} ${time}`}
+          {!initial && date === dateField(now) && time === timeField(now)
+            ? t('add.now')
+            : `${date} ${time}`}
         </Text>
 
         <View style={styles.stepper}>
@@ -195,6 +219,19 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
               multiline
               style={[input, styles.notes]}
             />
+            {/* A site needs a position. */}
+            {fix && (
+              <TextInput
+                value={typedSite ?? siteName ?? ''}
+                onChangeText={setTypedSite}
+                placeholder={t('add.site')}
+                accessibilityLabel={t('add.site')}
+                placeholderTextColor={theme.secondary}
+                style={input}
+              />
+            )}
+            <PhotoStrip photos={photos} onChange={setPhotos} />
+            {footer}
           </View>
         )}
       </ScrollView>
@@ -202,12 +239,22 @@ export function ConfirmSighting({ taxon, location, placeName, saving, onSave }: 
         accessibilityRole="button"
         disabled={!when || saving}
         onPress={() =>
-          when && void onSave({ observedAt: when, count, certainty, heardOnly, isEscape, notes })
+          when &&
+          void onSave({
+            observedAt: when,
+            count,
+            certainty,
+            heardOnly,
+            isEscape,
+            notes,
+            siteName: typedSite ?? siteName ?? '',
+            photos,
+          })
         }
         style={[styles.save, { backgroundColor: theme.action, opacity: !when || saving ? 0.5 : 1 }]}
       >
         <Text tone="onAction" weight="bold">
-          {t('add.saveSighting')}
+          {t(initial ? 'add.saveChanges' : 'add.saveSighting')}
         </Text>
       </Pressable>
     </View>

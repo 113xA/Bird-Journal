@@ -14,6 +14,8 @@ const mockWrapped: Wrapped = {
   sightings: 5,
   days: 1,
   lifers: [{ speciesId: 'wryneck', at: '2026-05-10T07:00' }],
+  firstBird: { speciesId: 'wryneck', at: '2026-05-10T07:00' },
+  topFamily: null,
   rarest: {
     speciesId: 'wryneck',
     rarity: { score: 80, factor: 'scarcity', status: 'vagrant', scarcity: 1, iucn: null },

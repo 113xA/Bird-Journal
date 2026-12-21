@@ -21,9 +21,11 @@ import { useAsync } from '@/ui/useAsync';
 
 import { Hero } from './Hero';
 import { IucnBadge } from './IucnBadge';
+import { MySightings } from './MySightings';
 import { displayNames } from './names';
 import { PresenceBars } from './PresenceBars';
 import { formatRange, pickSection, SECTION_ORDER } from './profileText';
+import { RangeMap } from './RangeMap';
 import { VoicePlayer } from './VoicePlayer';
 
 const NUMERIC_TRAITS = [
@@ -132,6 +134,7 @@ export function SpeciesScreen() {
         <Text>
           {mine.length ? t('species.yourSightings', { count: mine.length }) : t('species.notSeen')}
         </Text>
+        {mine.length > 0 && <MySightings sightings={mine} />}
         {rarest && (
           <Pressable
             accessibilityRole="link"
@@ -233,6 +236,13 @@ export function SpeciesScreen() {
             ))}
             <Text variant="caption">{t('common.source', { name: traitSources.join(', ') })}</Text>
           </View>
+        )}
+
+        {profile.links.gbif && (
+          <>
+            <Hairline />
+            <RangeMap gbifKey={profile.links.gbif} name={names.primary} />
+          </>
         )}
 
         {presence && (

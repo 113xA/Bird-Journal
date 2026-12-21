@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { smallPhotoUrl } from '@/domain/data/photoUrl';
+import { fuzzyMatch, type SearchTerm } from '@/domain/search/fuzzy';
 import { normalizeName } from '@/domain/search/normalize';
 
 import { TAXON_COLUMNS, toRegion, toTaxon } from './rows';
@@ -11,6 +13,25 @@ type Raw = Record<string, unknown>;
  * Name search in French, English and Latin, accent-insensitive. Word-start matches only.
  * Order: exact name, then prefix, then word prefix; species before subspecies; WP regulars first.
  */
+/** Every searchable name, best-known species first; read once, on the first misspelled query. */
+const termsOf = new WeakMap<SQLiteDatabase, Promise<SearchTerm[]>>();
+
+function allTerms(db: SQLiteDatabase): Promise<SearchTerm[]> {
+  let terms = termsOf.get(db);
+  if (!terms) {
+    terms = db.getAllAsync<SearchTerm>(
+      `SELECT s.taxon_id id, s.term_norm term FROM search_term s JOIN taxon t ON t.id = s.taxon_id
+       LEFT JOIN region_species rs ON rs.taxon_id = t.id AND rs.region_id = 'WP'
+       WHERE t.rank = 'species'
+       ORDER BY t.wp_status IS NULL, t.wp_status = 'accidental', COALESCE(rs.scarcity, 1), t.sort_order`,
+    );
+    termsOf.set(db, terms);
+    terms.catch(() => termsOf.delete(db));
+  }
+  return terms;
+}
+
+/** Species and subspecies by name in any language; tries near spellings when nothing matches. */
 export async function searchTaxa(
   db: SQLiteDatabase,
   query: string,
@@ -35,7 +56,10 @@ export async function searchTaxa(
      LIMIT ?2`,
     [q, limit, q.replace(/ /g, '')],
   );
-  return rows.map(toTaxon);
+  if (rows.length > 0) return rows.map(toTaxon);
+  const ids = fuzzyMatch(q, await allTerms(db), limit);
+  const taxa = await getTaxa(db, ids);
+  return ids.flatMap((id) => taxa.get(id) ?? []);
 }
 
 export async function getTaxa(
@@ -176,13 +200,30 @@ export async function presenceFor(
   return Array.from({ length: 12 }, (_, i) => Number(r[`m${String(i + 1).padStart(2, '0')}`] ?? 0));
 }
 
-/** Countries with GBIF checklists: the Western Palearctic set. */
-export async function wpCountryIds(db: SQLiteDatabase): Promise<Set<string>> {
-  const rows = await db.getAllAsync<Raw>(
-    `SELECT DISTINCT rs.region_id id FROM region_species rs
-     JOIN region r ON r.id = rs.region_id WHERE r.level = 'country'`,
+/** Address of a small photo, for species with no bundled thumbnail: needs a connection. */
+export async function remoteThumb(db: SQLiteDatabase, taxonId: string): Promise<string | null> {
+  const r = await db.getFirstAsync<{ url: string }>(
+    `SELECT url FROM media WHERE taxon_id = ? AND kind = 'image' AND role = 'hero'`,
+    [taxonId],
   );
-  return new Set(rows.map((r) => String(r.id)));
+  return r ? smallPhotoUrl(r.url) : null;
+}
+
+/** Countries of the Western Palearctic, the virtual region. */
+export async function wpCountryIds(db: SQLiteDatabase): Promise<Set<string>> {
+  const r = await db.getFirstAsync<{ value: string }>(
+    `SELECT value FROM meta WHERE key = 'wp_countries'`,
+  );
+  return new Set(r ? (JSON.parse(r.value) as string[]) : []);
+}
+
+/** Every living species: the checklist of the whole world. Extinct ones can no longer be seen. */
+export async function worldChecklist(db: SQLiteDatabase): Promise<ChecklistEntry[]> {
+  const rows = await db.getAllAsync<Raw>(
+    `SELECT id FROM taxon WHERE rank = 'species' AND COALESCE(iucn, '') NOT IN ('EX', 'EW')
+     ORDER BY sort_order`,
+  );
+  return rows.map((r) => ({ taxonId: String(r.id), status: 'resident', scarcity: 0 }));
 }
 
 /** Checklist sizes (vagrants optional) for several regions at once. */

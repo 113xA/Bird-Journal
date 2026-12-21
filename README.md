@@ -45,8 +45,11 @@ XENO_CANTO_KEY=...
 
 `data-pipeline/` builds the read-only reference database the app bundles. Each stage is
 scripted and re-runnable. Every HTTP response is cached in `data-pipeline/cache/` (gitignored),
-so a rebuild from cache takes under a minute. A cold build takes about 30 minutes, mostly
-waiting on Wikidata, Wikipedia and Commons.
+so a rebuild from cache takes under a minute. A cold build takes several hours, mostly
+waiting on Wikipedia (about 19,000 articles) and iNaturalist.
+
+Run a stage alone only if the later ones do not depend on it: `regions` needs `gbif` after it,
+and `media` clears every photo, so run `photos` after it.
 
 ```sh
 npm run pipeline              # all stages, in order
@@ -62,6 +65,7 @@ npm run pipeline -- gbif wiki # selected stages
 | `traits`   | AVONET (CC BY 4.0), Amniote life-history database (CC0)           | Mass, habitat, diet, clutch size, incubation, longevity            |
 | `wiki`     | French and English Wikipedia (CC BY-SA 4.0)                       | Profile sections, each linked to the article version used          |
 | `media`    | Wikimedia Commons (free license per file)                         | Hero image with author and license; WP thumbnails                  |
+| `photos`   | iNaturalist (license per photo, about half non-commercial)        | Hero photo for species Commons has none for                        |
 | `voice`    | xeno-canto (license per recording, mostly CC BY-NC-SA)            | Best song and call per WP species, streamed, recordist and license |
 | `build`    | All of the above                                                  | `assets/data/reference.db` (gitignored)                            |
 

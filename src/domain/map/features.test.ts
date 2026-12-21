@@ -21,6 +21,7 @@ const s = (
     observedAt,
     lat,
     lon,
+    countryId: lon != null && lon > 3 ? 'BE' : 'FR',
     certainty: 'certain',
     isEscape: false,
     deletedAt: null,
@@ -35,7 +36,12 @@ const data = [
 
 describe('sightingPoints', () => {
   it('keeps countable sightings with a valid position, as [lon, lat]', () => {
-    const c = sightingPoints(data, lookup, { year: null, speciesId: null }, new Set(['a']));
+    const c = sightingPoints(
+      data,
+      lookup,
+      { year: null, speciesId: null, countryId: null },
+      new Set(['a']),
+    );
     expect(c.features.map((f) => [f.id, f.geometry.coordinates, f.properties])).toEqual([
       ['a', [4.35, 50.8], { id: 'a', speciesId: 'robin', lifer: true }],
       ['b', [2.35, 48.85], { id: 'b', speciesId: 'robin', lifer: false }],
@@ -43,23 +49,34 @@ describe('sightingPoints', () => {
   });
 
   it('filters by year and by species (subspecies roll up)', () => {
-    expect(sightingPoints(data, lookup, { year: 2026, speciesId: null }).features).toHaveLength(1);
-    expect(sightingPoints(data, lookup, { year: null, speciesId: 'robin' }).features).toHaveLength(
-      2,
-    );
-    expect(sightingPoints(data, lookup, { year: null, speciesId: 'wren' }).features).toHaveLength(
-      0,
-    );
+    expect(
+      sightingPoints(data, lookup, { year: 2026, speciesId: null, countryId: null }).features,
+    ).toHaveLength(1);
+    expect(
+      sightingPoints(data, lookup, { year: null, speciesId: 'robin', countryId: null }).features,
+    ).toHaveLength(2);
+    expect(
+      sightingPoints(data, lookup, { year: null, speciesId: 'wren', countryId: null }).features,
+    ).toHaveLength(0);
+  });
+
+  it('filters by country', () => {
+    const c = sightingPoints(data, lookup, { year: null, speciesId: null, countryId: 'BE' });
+    expect(c.features.map((f) => f.id)).toEqual(['a']);
   });
 
   it('bounds wraps every point, or is null when empty', () => {
-    const c = sightingPoints(data, lookup, { year: null, speciesId: null });
+    const c = sightingPoints(data, lookup, { year: null, speciesId: null, countryId: null });
     expect(bounds(c)).toEqual([2.35, 48.85, 4.35, 50.8]);
     expect(bounds({ type: 'FeatureCollection', features: [] })).toBeNull();
   });
 
   it('bounds widens a single point to the minimum span', () => {
-    const one = sightingPoints([data[0]!], lookup, { year: null, speciesId: null });
+    const one = sightingPoints([data[0]!], lookup, {
+      year: null,
+      speciesId: null,
+      countryId: null,
+    });
     expect(bounds(one, 0.1)).toEqual([4.3, 50.75, 4.4, 50.85].map((v) => expect.closeTo(v, 6)));
   });
 });

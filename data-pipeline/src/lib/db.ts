@@ -10,7 +10,8 @@ export const OUT_DB = join(PIPELINE_ROOT, 'out', 'reference.db');
 export function openReferenceDb(path = OUT_DB): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  // Stages may run side by side: wait for the other's write instead of failing.
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 60000;');
   db.exec(REFERENCE_SCHEMA);
   return db;
 }

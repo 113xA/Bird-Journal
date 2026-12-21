@@ -1,6 +1,7 @@
 import { countableSpecies, type Sighting, type TaxonLookup } from '../lifelist/lifelist';
 
-export type Residence = 'resident' | 'breeder' | 'winterer' | 'migrant' | 'vagrant';
+export type Residence =
+  'resident' | 'breeder' | 'seasonal' | 'winterer' | 'migrant' | 'present' | 'vagrant';
 
 /** A species in one country's checklist (pipeline, GBIF records since 2000). */
 export interface CountryEntry {
@@ -29,9 +30,12 @@ export interface Rarity {
 }
 
 const WEIGHT: Record<RarityFactor, number> = { scarcity: 0.5, status: 0.3, iucn: 0.2 };
-const STATUS_POINTS: Record<Residence, number> = {
+/** 'present' (season unknown) does not count: its weight is shared out, like a missing category. */
+const STATUS_POINTS: Record<Exclude<Residence, 'present'>, number> = {
   resident: 0,
   breeder: 15,
+  /** Present part of the year, where the season says nothing about breeding. */
+  seasonal: 25,
   winterer: 30,
   migrant: 40,
   vagrant: 100,
@@ -64,10 +68,8 @@ export function rarityIn(
   const scarcity = entry?.scarcity ?? 1;
   // A recorded species with no derived status sits between breeder and winterer.
   const status: Residence = entry ? (entry.status ?? 'breeder') : 'vagrant';
-  const parts: [RarityFactor, number][] = [
-    ['scarcity', Math.min(1, Math.max(0, scarcity)) * 100],
-    ['status', STATUS_POINTS[status]],
-  ];
+  const parts: [RarityFactor, number][] = [['scarcity', Math.min(1, Math.max(0, scarcity)) * 100]];
+  if (status !== 'present') parts.push(['status', STATUS_POINTS[status]]);
   const iucnPoints = iucn ? IUCN_POINTS[iucn] : undefined;
   if (iucnPoints !== undefined) parts.push(['iucn', iucnPoints]);
 

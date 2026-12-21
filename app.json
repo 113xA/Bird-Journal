@@ -46,6 +46,14 @@
       "expo-image",
       "expo-audio",
       "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Bird Journal lets you add your own photos to a sighting.",
+          "cameraPermission": "Bird Journal lets you take a photo for a sighting.",
+          "microphonePermission": false
+        }
+      ],
       "@maplibre/maplibre-react-native"
     ],
     "experiments": {

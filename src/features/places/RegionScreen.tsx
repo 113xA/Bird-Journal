@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,11 +11,15 @@ import {
   checklistSizes,
   childRegions,
   getRegion,
+  worldChecklist,
   wpCountryIds,
 } from '@/db/reference/queries';
 import type { Region } from '@/db/reference/types';
 import { progress, seenPairs, speciesSeenByRegion, speciesSeenIn } from '@/domain/catalog/progress';
 import type { Lang } from '@/i18n';
+import type { Observation } from '@/features/journal/repo';
+import { SiteRows } from '@/features/sites/SiteRows';
+import { useSites } from '@/features/sites/useSites';
 import { displayNames } from '@/features/species/names';
 import { useTaxa } from '@/features/species/useTaxa';
 import { Hairline } from '@/ui/Hairline';
@@ -26,6 +30,10 @@ import { useAsync } from '@/ui/useAsync';
 
 import { usePlacedSightings } from './usePlacedSightings';
 
+/** Longer lists of sub-regions start folded (Slovenia has 192). */
+const FOLD_ABOVE = 12;
+const FOLDED = 8;
+
 /** One place: progress against its checklist, seen / not yet seen, and its sub-regions. */
 export function RegionScreen({ regionId }: { regionId: string | null }) {
   const { t, i18n } = useTranslation();
@@ -33,15 +41,25 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
   const theme = useTheme();
   const db = useReference();
   const [year, setYear] = useState<number | null>(null);
+  const [unfolded, setUnfolded] = useState(false);
   const [vagrants, setVagrants] = useState(false);
   const [tab, setTab] = useState<'seen' | 'missing'>('seen');
   const { sightings, lookup, observations } = usePlacedSightings();
+
+  // Sites sit under the most precise place only: a whole country would repeat every one of them.
+  const inRegion = useCallback(
+    (o: Observation) =>
+      (o.admin2Id ?? o.admin1Id ?? o.countryId) === regionId &&
+      (year == null || o.observedAt.startsWith(String(year))),
+    [regionId, year],
+  );
+  const sites = useSites(inRegion);
 
   const data = useAsync(async () => {
     const [region, children, list, wp] = await Promise.all([
       regionId ? getRegion(db, regionId) : Promise.resolve(null),
       childRegions(db, regionId),
-      regionId ? checklist(db, regionId) : Promise.resolve([]),
+      regionId ? checklist(db, regionId) : worldChecklist(db),
       wpCountryIds(db),
     ]);
     return { region, children, list, wp };
@@ -67,7 +85,9 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
     [sightings, regionId, year, lookup, wp],
   );
   const prog = useMemo(() => progress(ready?.list ?? [], seen, vagrants), [ready, seen, vagrants]);
-  const shown = tab === 'seen' ? [...prog.seen, ...prog.extra] : prog.missing;
+  const hasChecklist = prog.total > 0;
+  // Without a checklist there is nothing to miss: only the species seen here.
+  const shown = !hasChecklist || tab === 'seen' ? [...prog.seen, ...prog.extra] : prog.missing;
   const taxa = useTaxa(shown);
   const years = useMemo(
     () =>
@@ -86,8 +106,16 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, lang],
   );
+  // Folded: the visited ones, filled up with the first others.
+  const visited = children.filter((c) => childSeen.get(c.id)?.size);
+  const shownChildren =
+    unfolded || children.length <= FOLD_ABOVE
+      ? children
+      : [...visited, ...children.filter((c) => !visited.includes(c))].slice(
+          0,
+          Math.max(FOLDED, visited.length),
+        );
   const title = ready?.region ? name(ready.region) : t('places.world');
-  const hasChecklist = prog.total > 0;
 
   const header = (
     <View style={styles.header}>
@@ -108,7 +136,7 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
         >
           <Text tone="action">{year ?? t('places.allTime')}</Text>
         </Pressable>
-        {hasChecklist && (
+        {hasChecklist && regionId && (
           <View style={styles.toggle}>
             <Text variant="secondary">{t('places.withVagrants')}</Text>
             <Switch
@@ -132,7 +160,9 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
               }}
             />
           </View>
-          <Text variant="caption">{t('common.derivedFromGbif')}</Text>
+          <Text variant="caption">
+            {t(regionId ? 'common.derivedFromGbif' : 'places.worldSource')}
+          </Text>
         </>
       ) : (
         <Text>{t('journal.speciesCount', { count: seen.size })}</Text>
@@ -142,7 +172,7 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
           <Text weight="medium" style={styles.subhead}>
             {t('places.subregions')}
           </Text>
-          {children.map((c) => {
+          {shownChildren.map((c) => {
             const total = sizes.status === 'ready' ? sizes.value.get(c.id) : undefined;
             const onList =
               onListSeen.status === 'ready' ? (onListSeen.value.get(c.id) ?? 0) : undefined;
@@ -163,6 +193,25 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
               </Pressable>
             );
           })}
+          {shownChildren.length < children.length && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setUnfolded(true)}
+              style={styles.childRow}
+            >
+              <Text tone="action" weight="medium">
+                {t('places.allSubregions', { n: children.length })}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {regionId && sites.length > 0 && (
+        <View>
+          <Text weight="medium" style={styles.subhead}>
+            {t('places.sites')}
+          </Text>
+          <SiteRows rows={sites} />
         </View>
       )}
       {hasChecklist && (
@@ -189,7 +238,7 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
     <SafeAreaView style={styles.root} edges={regionId ? [] : ['top']}>
       {regionId && <Stack.Screen options={{ title }} />}
       <FlatList
-        data={hasChecklist ? shown : []}
+        data={shown}
         keyExtractor={(x) => x}
         ListHeaderComponent={header}
         ItemSeparatorComponent={Hairline}

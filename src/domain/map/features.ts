@@ -3,6 +3,7 @@ import { countableSpecies, type Sighting, type TaxonLookup } from '../lifelist/l
 export interface MappableSighting extends Sighting {
   lat: number | null;
   lon: number | null;
+  countryId: string | null;
 }
 
 export interface MapFilter {
@@ -10,6 +11,8 @@ export interface MapFilter {
   year: number | null;
   /** Only this species (subspecies roll up); null for all. */
   speciesId: string | null;
+  /** Only this country; null for the whole world. */
+  countryId: string | null;
 }
 
 export interface SightingPoint {
@@ -45,6 +48,7 @@ export function sightingPoints(
   for (const s of sightings) {
     const coordinates = position(s);
     if (!coordinates) continue;
+    if (filter.countryId != null && s.countryId !== filter.countryId) continue;
     if (filter.year != null && Number(s.observedAt.slice(0, 4)) !== filter.year) continue;
     const speciesId = countableSpecies(s, lookup);
     if (!speciesId) continue;

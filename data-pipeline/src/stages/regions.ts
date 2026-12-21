@@ -63,6 +63,9 @@ export async function runRegions(db: DatabaseSync): Promise<void> {
   );
 
   inTransaction(db, () => {
+    db.exec(`DELETE FROM region_geom;
+             DELETE FROM region WHERE level = 'admin2';
+             DELETE FROM region WHERE level = 'admin1';`);
     upsertSource(db, {
       id: SOURCE_ID,
       name: 'Natural Earth',
@@ -74,7 +77,7 @@ export async function runRegions(db: DatabaseSync): Promise<void> {
       insertRegion.run(c.id, 'continent', null, c.fr, c.en, null);
     insertRegion.run('WP', 'virtual', null, 'Paléarctique occidental', 'Western Palearctic', null);
 
-    const wpWithAdmin1 = new Set<string>();
+    const codes = new Set<string>();
     for (const f of countries.features) {
       const code = countryCode(f.properties);
       const continent = CONTINENTS[f.properties.CONTINENT];
@@ -83,24 +86,49 @@ export async function runRegions(db: DatabaseSync): Promise<void> {
       const en = f.properties.NAME_EN ?? f.properties.NAME;
       insertRegion.run(code, 'country', continent.id, f.properties.NAME_FR ?? en, en, bbox);
       insertGeom.run(code, geojson);
-      if (WP_COUNTRIES.has(code)) wpWithAdmin1.add(code);
+      codes.add(code);
     }
 
-    // Admin-1 only for Western Palearctic countries in phase 1 (bundle size).
     // Where every Natural Earth unit of a country names its region (FR, ES, IT), the units
-    // (départements, provincias, province) become admin2 under that region (admin1).
+    // (départements, provincias, province) become admin2 under that region (admin1). Elsewhere
+    // than in the Western Palearctic those regions are statistical (US "Northeast"): left out.
+    // The translated names sometimes repeat (Latvia: the planning region; "Washington" for D.C.):
+    // then the local name tells the units apart.
+    const uses = new Map<string, number>();
+    const countKey = (p: Admin1Props, lang: 'name_en' | 'name_fr') =>
+      `${lang}/${p.iso_a2}/${p[lang]}`;
+    for (const { properties: p } of admin1.features)
+      for (const lang of ['name_en', 'name_fr'] as const)
+        uses.set(countKey(p, lang), (uses.get(countKey(p, lang)) ?? 0) + 1);
+    const unitName = (p: Admin1Props, lang: 'name_en' | 'name_fr') =>
+      ((uses.get(countKey(p, lang)) ?? 0) > 1 ? p.name : p[lang]) ?? p.name;
+    // One id per region name: Latvia's units carry different codes, Ceuta and Melilla share one.
+    const regionIds = new Map<string, string>();
+    const fullRegionId = (country: string, region: string, code: string) => {
+      const key = `${country}/${region}`;
+      const id = regionIds.get(key);
+      if (id) return id;
+      const taken = new Set(regionIds.values());
+      const fresh = taken.has(`R-${code}`) ? `R-${code}.${region}` : `R-${code}`;
+      regionIds.set(key, fresh);
+      return fresh;
+    };
     const twoLevel = countriesWithFullRegions(admin1.features.map((f) => f.properties));
     for (const f of admin1.features) {
       const p = f.properties;
-      if (!wpWithAdmin1.has(p.iso_a2) || !p.iso_3166_2) continue;
-      const { geojson, bbox } = compact(f, 0.005);
-      const en = p.name_en ?? p.name ?? p.iso_3166_2;
-      if (twoLevel.has(p.iso_a2) && p.region_cod && p.region) {
-        const regionId = `R-${p.region_cod}`;
+      if (!codes.has(p.iso_a2) || !p.iso_3166_2) continue;
+      // A few slivers have no name at all.
+      const en = unitName(p, 'name_en');
+      if (!en) continue;
+      const fr = unitName(p, 'name_fr') ?? en;
+      const wp = WP_COUNTRIES.has(p.iso_a2);
+      const { geojson, bbox } = compact(f, wp ? 0.005 : 0.01);
+      if (wp && twoLevel.has(p.iso_a2) && p.region_cod && p.region) {
+        const regionId = fullRegionId(p.iso_a2, p.region, p.region_cod);
         insertRegion.run(regionId, 'admin1', p.iso_a2, p.region, p.region, null);
-        insertRegion.run(p.iso_3166_2, 'admin2', regionId, p.name_fr ?? en, en, bbox);
+        insertRegion.run(p.iso_3166_2, 'admin2', regionId, fr, en, bbox);
       } else {
-        insertRegion.run(p.iso_3166_2, 'admin1', p.iso_a2, p.name_fr ?? en, en, bbox);
+        insertRegion.run(p.iso_3166_2, 'admin1', p.iso_a2, fr, en, bbox);
       }
       insertGeom.run(p.iso_3166_2, geojson);
     }

@@ -1,5 +1,6 @@
 import { openReferenceDb, setMeta } from './lib/db.ts';
 import { runMedia } from './stages/media.ts';
+import { runPhotos } from './stages/photos.ts';
 import { runRegions } from './stages/regions.ts';
 import { runTaxonomy } from './stages/taxonomy.ts';
 import { runTraits } from './stages/traits.ts';
@@ -19,6 +20,7 @@ const STAGES: Record<string, Stage> = {
   traits: runTraits,
   wiki: runWiki,
   media: runMedia,
+  photos: runPhotos,
   voice: runVoice,
   build: runBuild,
 };

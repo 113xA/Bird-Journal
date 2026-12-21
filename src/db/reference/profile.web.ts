@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { shardOf } from '@/domain/data/shard';
 import type { Geometry } from '@/domain/geo/geo';
 
+import { remoteThumb } from './queries';
 import { toMedia, toSection, toTrait } from './rows';
 import type { Profile } from './types';
 import { REFERENCE_VERSION } from './version';
@@ -53,8 +54,13 @@ export async function loadGeometries(
   return new Map(ids.flatMap((id) => (file[id] ? [[id, file[id]] as const] : [])));
 }
 
-/** Thumbnails are static files on the web (only WP species have one). */
+/**
+ * The web core keeps a photo address only for species without a bundled thumbnail; the others
+ * (Western Palearctic) have a static file.
+ */
 export async function thumbUri(db: SQLiteDatabase, taxonId: string): Promise<string | null> {
+  const remote = await remoteThumb(db, taxonId);
+  if (remote) return remote;
   const r = await db.getFirstAsync<{ wp_status: string | null }>(
     'SELECT wp_status FROM taxon WHERE id = ?',
     [taxonId],

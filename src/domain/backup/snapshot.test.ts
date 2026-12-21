@@ -1,3 +1,5 @@
+import { unzipSync } from 'fflate';
+
 import { packArchive, unpackArchive } from './archive';
 import {
   BACKUP_VERSION,
@@ -100,6 +102,29 @@ describe('archive', () => {
       '2026-12-16T10:00:00.000Z',
     );
     expect(unpackArchive(packArchive(s))).toEqual({ ok: true, snapshot: s });
+  });
+
+  it('keeps photos as files in the ZIP and drops the ones without a file', () => {
+    const photo = (id: string, uri: string) => ({
+      id,
+      uri,
+      observationId: 'a',
+      width: 2,
+      height: 1,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    const kept = [
+      photo('p1', `data:image/jpeg;base64,${btoa('\xff\xd8\x00pic')}`),
+      photo('p2', ''),
+    ];
+    const s = makeSnapshot(
+      { ...emptyTables(), photo: [...kept, photo('p3', 'photos/p3.jpg')] },
+      '2026-12-16T10:00:00.000Z',
+    );
+    const zip = packArchive(s);
+    expect(Object.keys(unzipSync(zip)).sort()).toEqual(['journal.json', 'photos/p1.jpg']);
+    const back = unpackArchive(zip);
+    expect(back.ok && back.snapshot.tables.photo).toEqual(kept);
   });
 
   it('accepts bare JSON and rejects garbage', () => {

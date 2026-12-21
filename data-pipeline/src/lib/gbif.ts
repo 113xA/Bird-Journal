@@ -1,4 +1,5 @@
-export type Status = 'resident' | 'breeder' | 'winterer' | 'migrant' | 'vagrant';
+export type Status =
+  'resident' | 'breeder' | 'seasonal' | 'winterer' | 'migrant' | 'present' | 'vagrant';
 
 /** 12 monthly record counts, January first. */
 export type Monthly = number[];
@@ -31,18 +32,32 @@ export function relativePresence(species: Monthly, allBirds: Monthly): Monthly {
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const PRESENT = 0.25;
+/** Below this many records, the monthly pattern is mostly noise. */
+const MIN_FOR_SEASON = 40;
 
 /**
  * Status derived from GBIF records (an approximation, labeled as such in the app).
- * Vagrant: fewer records than max(25, 2 per million bird records in the region).
+ * Vagrant: fewer records than 25, or than 2 per million bird records in the region. Where few
+ * people report birds (under 500,000 records), the 25 shrinks in proportion, down to 2.
+ * Present: recorded too rarely to tell the season.
  * Otherwise by season of presence: winter = Dec–Jan, summer = June (avoids passage peaks).
+ * That reading only holds in the north (`boreal`): in the tropics and the south, December is also
+ * when boreal migrants visit, so a bird absent in one season is only called seasonal.
  */
-export function deriveStatus(total: number, regionTotal: number, presence: Monthly): Status {
-  if (total < Math.max(25, regionTotal * 2e-6)) return 'vagrant';
+export function deriveStatus(
+  total: number,
+  regionTotal: number,
+  presence: Monthly,
+  boreal = true,
+): Status {
+  const few = Math.min(25, Math.max(2, regionTotal / 20_000));
+  if (total < Math.max(few, regionTotal * 2e-6)) return 'vagrant';
+  if (total < MIN_FOR_SEASON) return 'present';
   const p = (months: number[]) => mean(months.map((m) => presence[m - 1] ?? 0));
   const winter = p([12, 1]);
   const summer = p([6]);
   if (winter >= PRESENT && summer >= PRESENT) return 'resident';
+  if (!boreal) return 'seasonal';
   if (summer >= PRESENT) return 'breeder';
   if (winter >= PRESENT) return 'winterer';
   return 'migrant';

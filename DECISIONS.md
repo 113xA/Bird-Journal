@@ -107,7 +107,7 @@ Log of product and technical decisions. Newest at the bottom of each section.
 
 ## Backup, 2026-12-16
 
-- Backup file: a ZIP holding `journal.json`, a versioned snapshot of every journal table. Photos will join the same ZIP when photos exist.
+- Backup file: a ZIP holding `journal.json`, a versioned snapshot of every journal table. Photos are files in the same ZIP.
 - Import merges and never deletes: missing rows are added; for sightings and sites the newer `updatedAt` wins, so soft deletes travel too. Settings and name mappings keep the local value on conflict. A backup from a newer app version is refused.
 - The same snapshot format will feed the Google Drive backup (appDataFolder), which waits for the owner's OAuth client.
 - Web: the app asks the browser for persistent storage when a sighting is saved or exported, and the Journal shows a reminder when changes are not exported (never exported, or last export older than 30 days with newer changes).
@@ -167,3 +167,24 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Named places with coordinates become sites (reused within 200 m).
 - Each import is a batch that can be undone; its file can then be imported again.
 - Export: a full CSV for spreadsheets (text that looks like a formula gets an apostrophe), and eBird's 19-column Record Format as incidental records, without uncertain sightings or ones that came from eBird. Faune-France takes no bulk upload from members, so there is no export for it.
+
+## World, 2026-12-16
+
+- Country checklists for 231 countries and territories come from GBIF counts, as in Europe. GBIF returns at most 1,000 values per request, so the stage pages through them.
+- Status needs data. Under 40 records for a species in a country the status is "not available", never guessed. The vagrant threshold scales with the country's number of records, so countries with few observers do not list nearly everything as a vagrant.
+- In the Western Palearctic list a species needs at least 200 records: below that, most are escapes or misplaced points. Countries have no such floor.
+- Regional lists below the country level are not built: a region shows what the user saw there, without a target.
+- Photos: Commons first, then iNaturalist (CC0, BY, BY-SA preferred, then non-commercial ones, marked as such; never no-derivatives).
+- No AI illustrations for now, against the original plan: a generated picture of a little-known species can show the wrong plumage and would break the "never invent facts" rule. Those species show a placeholder.
+- Voices stay limited to Western Palearctic species for now.
+- Range map: GBIF's own map tiles, online only. It shows records, including escapes and vagrants, and its caption says so.
+- All Wikipedia texts ship in the Android app (the database is 119 MB, about 32 MB compressed). The web loads them per species.
+- Natural Earth region names that repeat within a country use the local name; units without a name are left out.
+
+## Own photos, sites and editing, 2026-12-16
+
+- A photo is stored inside the journal as a JPEG of at most 1280 px, without its metadata. It follows every backup: the ZIP holds it as `photos/<id>.jpg`.
+- Removing a photo empties its row instead of deleting it, so restoring an old backup does not bring it back. Deleting a sighting empties its photos too.
+- A sighting can be edited or deleted from the species page. Species and position stay fixed: a wrong species is a new sighting.
+- Typing a name in "Site name" reuses the site of that name nearby, or creates it at the sighting's position.
+- Search first looks for exact word starts; only when nothing matches does it tolerate typing errors.

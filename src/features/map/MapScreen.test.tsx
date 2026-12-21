@@ -19,6 +19,13 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
+jest.mock('@/features/places/useRegionNames', () => ({
+  useRegionNames: () =>
+    new Map([
+      ['BE', 'Belgium'],
+      ['FR', 'France'],
+    ]),
+}));
 jest.mock('@/features/species/useTaxa', () => ({ useTaxa: () => new Map() }));
 
 const mockObs = (id: string, observedAt: string, lat: number | null, lon: number | null) => ({
@@ -27,6 +34,7 @@ const mockObs = (id: string, observedAt: string, lat: number | null, lon: number
   observedAt,
   lat,
   lon,
+  countryId: lon === 4.35 ? 'BE' : 'FR',
   certainty: 'certain' as const,
   isEscape: false,
   deletedAt: null,
@@ -61,5 +69,11 @@ describe('MapScreen', () => {
     last = mockMapProps.at(-1)!;
     expect(last.points.features.map((f) => f.id)).toEqual(['b']);
     expect(screen.getByText('1 sighting with a location')).toBeTruthy();
+  });
+
+  it('filters by country', async () => {
+    await render(<MapScreen />);
+    await fireEvent.press(screen.getByText('Belgium'));
+    expect(mockMapProps.at(-1)!.points.features.map((f) => f.id)).toEqual(['a']);
   });
 });

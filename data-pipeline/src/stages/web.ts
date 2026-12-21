@@ -15,7 +15,7 @@ export const CORE_DB = join(ROOT, 'assets', 'data', 'reference-core.db');
 const CORE_ALIASES = "('ebird_code', 'ioc')";
 
 /** Heavy tables the web core DB leaves out; they are served as JSON on demand. */
-const CORE_DROP = ['profile_section', 'trait', 'media', 'thumb', 'region_geom', 'range_cell'];
+const CORE_DROP = ['profile_section', 'trait', 'thumb', 'region_geom', 'range_cell'];
 
 type Row = Record<string, unknown>;
 
@@ -41,6 +41,11 @@ function buildCoreDb(db: DatabaseSync): void {
   rmSync(tmp, { force: true });
   db.prepare('VACUUM INTO ?').run(tmp);
   const core = new DatabaseSync(tmp);
+  // Lists need a photo address for species without a bundled thumbnail; credits stay in the shards.
+  core.exec(`
+    DELETE FROM media WHERE kind != 'image' OR role != 'hero' OR taxon_id IN (SELECT taxon_id FROM thumb);
+    UPDATE media SET author = NULL, license = '', license_url = NULL, source_url = '', extra = NULL;
+  `);
   for (const t of CORE_DROP) core.exec(`DELETE FROM ${t}`);
   core.exec(`DELETE FROM taxon_alias WHERE scheme NOT IN ${CORE_ALIASES}`);
   core.exec('PRAGMA journal_mode = DELETE');

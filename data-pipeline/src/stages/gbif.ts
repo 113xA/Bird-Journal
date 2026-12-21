@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { inTransaction, upsertSource } from '../lib/db.ts';
+import { inTransaction, setMeta, upsertSource } from '../lib/db.ts';
 import {
   buildNameIndex,
   deriveStatus,
@@ -25,6 +25,14 @@ const BASE =
   `https://api.gbif.org/v1/occurrence/search?occurrenceStatus=PRESENT&year=2000,${new Date().getFullYear()}` +
   `&taxonKey=${AVES}&facet=speciesKey&facetLimit=5000&limit=0`;
 
+/**
+ * Records a species needs to count for the Western Palearctic as a whole. Below this, its 547
+ * million records are mostly escapes and misplaced points. Countries keep every species.
+ */
+const WP_MIN_RECORDS = 200;
+/** GBIF never returns more facet values than this at once, whatever `facetLimit` says. */
+const FACET_PAGE = 1000;
+
 interface RegionCounts {
   total: Map<string, number>;
   monthly: Map<string, Monthly>;
@@ -33,26 +41,47 @@ interface RegionCounts {
 }
 
 async function regionCounts(filter: string): Promise<RegionCounts> {
-  const get = (extra: string) =>
-    cachedJson<FacetResponse>(`${BASE}&${filter}${extra}`, { delayMs: 200 });
+  const get = async (extra: string) => {
+    const url = `${BASE}&${filter}${extra}`;
+    const first = await cachedJson<FacetResponse>(url, { delayMs: 200 });
+    const counts = facetCounts(first);
+    for (let offset = FACET_PAGE; counts.size === offset; offset += FACET_PAGE) {
+      const next = await cachedJson<FacetResponse>(`${url}&facetOffset=${offset}`, {
+        delayMs: 200,
+      });
+      for (const [key, n] of facetCounts(next)) counts.set(key, n);
+    }
+    return { count: first.count, counts };
+  };
   const year = await get('');
   const monthly = new Map<string, Monthly>();
   const allMonthly: Monthly = [];
   for (let m = 1; m <= 12; m++) {
     const res = await get(`&month=${m}`);
     allMonthly.push(res.count);
-    for (const [key, count] of facetCounts(res)) {
+    for (const [key, count] of res.counts) {
       const months = monthly.get(key) ?? Array<number>(12).fill(0);
       months[m - 1] = count;
       monthly.set(key, months);
     }
   }
-  return { total: facetCounts(year), monthly, allTotal: year.count, allMonthly };
+  return { total: year.counts, monthly, allTotal: year.count, allMonthly };
 }
 
+/** GBIF's continents, by our region id. */
+const CONTINENTS: Record<string, string> = {
+  'C-EU': 'EUROPE',
+  'C-AS': 'ASIA',
+  'C-AF': 'AFRICA',
+  'C-NA': 'NORTH_AMERICA',
+  'C-SA': 'SOUTH_AMERICA',
+  'C-OC': 'OCEANIA',
+  'C-AN': 'ANTARCTICA',
+};
+
 /**
- * Country species lists, scarcity, monthly presence and derived status from GBIF record counts
- * (records since 2000) for Western Palearctic countries, the WP polygon and GBIF's Europe.
+ * Species lists, scarcity, monthly presence and derived status from GBIF record counts (records
+ * since 2000) for every country, every continent and the Western Palearctic polygon.
  */
 export async function runGbif(db: DatabaseSync): Promise<void> {
   const keyToTaxon = new Map(
@@ -65,9 +94,15 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
   );
   const regions = new Map<string, RegionCounts>([
     ['WP', await regionCounts(`geometry=${encodeURIComponent(WP_POLYGON)}`)],
-    ['C-EU', await regionCounts('continent=EUROPE')],
   ]);
-  const countries = [...WP_COUNTRIES].sort();
+  for (const [id, continent] of Object.entries(CONTINENTS)) {
+    regions.set(id, await regionCounts(`continent=${continent}`));
+  }
+  const countries = (
+    db.prepare(`SELECT id FROM region WHERE level = 'country' ORDER BY id`).all() as {
+      id: string;
+    }[]
+  ).map((r) => r.id);
   for (const [i, c] of countries.entries()) {
     regions.set(c, await regionCounts(`country=${c}`));
     process.stdout.write(`\r  ${i + 1} / ${countries.length} countries`);
@@ -75,6 +110,15 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
   process.stdout.write('\n');
   const resolved = await resolveByName(db, regions, keyToTaxon);
   console.log(`  ${resolved} GBIF species matched by name`);
+
+  // Where June is summer: north of the tropic, and all of the Western Palearctic.
+  const boreal = new Set(['WP', 'C-EU', ...WP_COUNTRIES]);
+  for (const r of db
+    .prepare(`SELECT id, bbox FROM region WHERE level = 'country' AND bbox IS NOT NULL`)
+    .all() as { id: string; bbox: string }[]) {
+    const [, south, , north] = JSON.parse(r.bbox) as [number, number, number, number];
+    if ((south + north) / 2 >= 23.5) boreal.add(r.id);
+  }
 
   const insertSpecies = db.prepare(
     `INSERT OR REPLACE INTO region_species (region_id, taxon_id, status, scarcity, source_id)
@@ -92,6 +136,7 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
       license: 'Aggregated counts of CC0, CC BY and CC BY-NC records',
       attribution: `GBIF.org (${new Date().getFullYear()}), GBIF Occurrence Search API, accessed ${new Date().toISOString().slice(0, 10)}.`,
     });
+    setMeta(db, 'wp_countries', JSON.stringify([...WP_COUNTRIES].sort()));
     db.exec(`DELETE FROM region_species WHERE source_id = 'gbif'; DELETE FROM presence_month;`);
     for (const [regionId, rc] of regions) {
       if (regionId === 'WP') {
@@ -101,11 +146,12 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
       const monthly = sumByTaxon(rc.monthly, keyToTaxon, (a, b) => a.map((v, i) => v + b[i]!));
       const scarcity = scarcityByRank(totals);
       for (const [taxonId, total] of totals) {
+        if (regionId === 'WP' && total < WP_MIN_RECORDS) continue;
         const presence = relativePresence(
           monthly.get(taxonId) ?? Array<number>(12).fill(0),
           rc.allMonthly,
         );
-        const status = deriveStatus(total, rc.allTotal, presence);
+        const status = deriveStatus(total, rc.allTotal, presence, boreal.has(regionId));
         insertSpecies.run(regionId, taxonId, status, scarcity.get(taxonId) ?? 1);
         insertPresence.run(taxonId, regionId, ...presence.map((v) => Math.round(v * 100)));
       }
@@ -157,13 +203,26 @@ async function resolveByName(
   for (const rc of regions.values())
     for (const key of rc.total.keys()) if (!keyToTaxon.has(key)) missing.add(key);
   let n = 0;
+  const byName: [string, string][] = [];
   for (const key of missing) {
     const sp = await cachedJson<GbifSpecies>(`https://api.gbif.org/v1/species/${key}`);
     const id = sp.canonicalName ? matchGbifName(sp.canonicalName, sp.family ?? null, idx) : null;
     if (id) {
       keyToTaxon.set(key, id);
+      byName.push([key, id]);
       n++;
     }
   }
+  // The range map needs one GBIF key per species: the one with the most records.
+  const records = (key: string) =>
+    Math.max(...[...regions.values()].map((rc) => rc.total.get(key) ?? 0));
+  const alias = db.prepare(
+    `INSERT INTO taxon_alias (taxon_id, scheme, value) SELECT ?1, 'gbif', ?2
+     WHERE NOT EXISTS (SELECT 1 FROM taxon_alias WHERE taxon_id = ?1 AND scheme = 'gbif')`,
+  );
+  byName.sort((a, b) => records(b[0]) - records(a[0]));
+  inTransaction(db, () => {
+    for (const [key, id] of byName) alias.run(id, key);
+  });
   return n;
 }

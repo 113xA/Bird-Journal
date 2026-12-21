@@ -52,7 +52,9 @@
     "increaseCount": "Increase count",
     "date": "Date (YYYY-MM-DD)",
     "time": "Time (HH:MM)",
-    "invalidDate": "Invalid date or time."
+    "invalidDate": "Invalid date or time.",
+    "saveChanges": "Save changes",
+    "site": "Site name (optional)"
   },
   "species": {
     "yourSightings_one": "Your sightings: {{count}}",
@@ -130,7 +132,15 @@
     "otherLang": {
       "fr": "Text available in French only.",
       "en": "Text available in English only."
-    }
+    },
+    "range": {
+      "title": "Range",
+      "offline": "Connect to the internet to see the map.",
+      "a11y": "World map of records: {{name}}",
+      "source": "Records since 2000, escapes and vagrants included, from GBIF. Base map © OpenStreetMap, © OpenMapTiles."
+    },
+    "openSighting": "Open the sighting of {{date}}",
+    "allSightings": "All your sightings"
   },
   "places": {
     "title": "Places",
@@ -140,9 +150,12 @@
     "seen": "Seen",
     "notSeen": "Not seen yet",
     "subregions": "Regions",
+    "allSubregions": "Show all {{n}} regions",
     "year": "Year",
     "allTime": "All time",
-    "subregionSeen": "{{seen}} / {{total}}"
+    "subregionSeen": "{{seen}} / {{total}}",
+    "worldSource": "World list: AviList v2026, without extinct species.",
+    "sites": "Your sites"
   },
   "months": [
     "January",
@@ -164,7 +177,9 @@
     "breeder": "Breeder",
     "winterer": "Winter visitor",
     "migrant": "Passage migrant",
-    "vagrant": "Vagrant"
+    "vagrant": "Vagrant",
+    "seasonal": "Present part of the year",
+    "present": "Recorded, status not available"
   },
   "sources": {
     "intro": "The app’s data comes from open sources. Every text, image and recording shows its author and license.",
@@ -232,7 +247,8 @@
       "stats": "Numbers",
       "rarities": "Rarities",
       "badges": "Badges"
-    }
+    },
+    "topSites": "Sites"
   },
   "map": {
     "allYears": "All years",
@@ -242,7 +258,8 @@
     "a11y_one": "Map of {{count}} sighting. The list is in the Journal tab.",
     "a11y_other": "Map of {{count}} sightings. The list is in the Journal tab.",
     "showOnMap": "Show on map",
-    "clearSpecies": "Remove filter: {{name}}"
+    "clearSpecies": "Remove filter: {{name}}",
+    "allCountries": "All countries"
   },
   "offlineMaps": {
     "title": "Offline maps",
@@ -276,7 +293,8 @@
         "migrant": "Passage migrant ({{country}})",
         "winterer": "Winter visitor ({{country}})",
         "breeder": "Breeds here ({{country}})",
-        "resident": "Resident ({{country}})"
+        "resident": "Resident ({{country}})",
+        "seasonal": "Present part of the year ({{country}})"
       },
       "iucn": {
         "NT": "Near threatened (IUCN)",
@@ -476,7 +494,8 @@
       "species_one": "{{count}} species",
       "species_other": "{{count}} species",
       "detail_one": "{{sightings}} sightings, {{count}} day in the field",
-      "detail_other": "{{sightings}} sightings, {{count}} days in the field"
+      "detail_other": "{{sightings}} sightings, {{count}} days in the field",
+      "first": "First bird: {{name}}, {{date}}"
     },
     "lifers": {
       "title_one": "new species for you",
@@ -493,6 +512,11 @@
       "best_other": "Top month: {{month}}, {{count}} species",
       "bestDay_one": "Best day: {{date}}, {{count}} species",
       "bestDay_other": "Best day: {{date}}, {{count}} species"
+    },
+    "family": {
+      "kicker": "Your favorite family",
+      "species_one": "species",
+      "species_other": "species"
     },
     "mostSeen": {
       "kicker": "Your companion of the year",
@@ -618,5 +642,23 @@
     "undoAsk_other": "Remove {{count}} sightings from your journal?",
     "undoConfirm": "Remove",
     "exportFailed": "The export failed. {{message}}"
+  },
+  "sighting": {
+    "title": "Sighting",
+    "notFound": "This sighting no longer exists.",
+    "failed": "Saving failed. Try again.",
+    "delete": "Delete sighting",
+    "deleteAsk": "Delete this sighting and its photos?",
+    "keep": "Keep it"
+  },
+  "photos": {
+    "take": "Take a photo",
+    "choose": "Add a photo",
+    "remove": "Remove",
+    "removeA11y": "Remove photo {{n}}",
+    "a11y": "Your photo {{n}}",
+    "mine": "Your photos",
+    "denied": "Allow the camera in your phone’s settings to take a photo.",
+    "failed": "This photo could not be read. Try another one."
   }
 }

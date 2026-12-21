@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +10,19 @@ import { locate } from '@/db/reference/locate';
 import { getRegion, subspeciesOf } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
 import type { RegionLevels } from '@/domain/geo/levels';
+import { siteAt } from '@/domain/sites/sites';
 import { isLifer, type TaxonRank } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
 import { requestPersistentStorage } from '@/features/backup/files';
-import { addObservation, localIso, observationsOf } from '@/features/journal/repo';
+import {
+  activeSites,
+  addObservation,
+  localIso,
+  observationsOf,
+  savePhotos,
+  siteFor,
+  softDelete,
+} from '@/features/journal/repo';
 import { toSighting, useLifeList } from '@/features/journal/useLifeList';
 import { displayNames } from '@/features/species/names';
 import { Ring } from '@/ui/Ring';
@@ -45,6 +55,8 @@ export function AddScreen() {
     null,
   );
   const { list } = useLifeList();
+  const { data: sites } = useLiveQuery(activeSites(journal));
+  const knownSite = fix ? siteAt(sites, fix) : null;
   const ring = done ? list.find((e) => e.speciesId === done.speciesId)?.ring : undefined;
 
   // Rounded so small GPS jitter does not re-run the lookup.
@@ -95,11 +107,17 @@ export function AddScreen() {
         lon: fix?.lon ?? null,
         accuracyM: fix?.accuracyM ?? null,
         ...savedLevels,
+        siteId: await siteFor(journal, d.siteName, fix),
         count: d.count,
         certainty: d.certainty,
         heardOnly: d.heardOnly,
         isEscape: d.isEscape,
         notes: d.notes.trim() || null,
+      });
+      // All or nothing, so a retry does not add the sighting twice.
+      await savePhotos(journal, id, d.photos).catch(async (e: unknown) => {
+        await softDelete(journal, id);
+        throw e;
       });
       // `previous` holds the species and all its subspecies, so every one must resolve.
       const ranks = new Map<string, TaxonRank>([
@@ -154,6 +172,7 @@ export function AddScreen() {
           taxon={taxon}
           location={location}
           placeName={placeName}
+          siteName={knownSite?.name ?? null}
           saving={saving}
           onSave={save}
         />

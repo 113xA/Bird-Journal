@@ -48,9 +48,25 @@ describe('deriveStatus', () => {
   });
 
   it('flags species with very few records as vagrants', () => {
-    expect(deriveStatus(24, 1_000, flat)).toBe('vagrant');
+    expect(deriveStatus(24, 1_000_000, flat)).toBe('vagrant');
     expect(deriveStatus(100, 54_000_000, flat)).toBe('vagrant');
     expect(deriveStatus(200, 54_000_000, flat)).toBe('resident');
+  });
+
+  it('expects fewer records where few people report birds', () => {
+    expect(deriveStatus(5, 60_000, flat)).toBe('present');
+    expect(deriveStatus(1, 100, flat)).toBe('vagrant');
+  });
+
+  it('does not guess a season from a handful of records', () => {
+    expect(deriveStatus(39, 1_000_000, summerOnly)).toBe('present');
+    expect(deriveStatus(40, 1_000_000, summerOnly)).toBe('breeder');
+  });
+
+  it('only reads breeding and wintering from the calendar in the north', () => {
+    expect(deriveStatus(10_000, 1_000_000, summerOnly, false)).toBe('seasonal');
+    expect(deriveStatus(10_000, 1_000_000, winterOnly, false)).toBe('seasonal');
+    expect(deriveStatus(10_000, 1_000_000, flat, false)).toBe('resident');
   });
 });
 

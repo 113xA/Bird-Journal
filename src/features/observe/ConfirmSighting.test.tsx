@@ -29,6 +29,7 @@ describe('ConfirmSighting', () => {
         taxon={robin}
         location={{ status: 'ready', fix: { lat: 48.85, lon: 2.35, accuracyM: 12 } }}
         placeName="Paris"
+        siteName={null}
         saving={false}
         onSave={onSave}
       />,
@@ -51,6 +52,7 @@ describe('ConfirmSighting', () => {
         taxon={robin}
         location={{ status: 'denied' }}
         placeName={null}
+        siteName={null}
         saving={false}
         onSave={jest.fn(async () => {})}
       />,
@@ -65,6 +67,7 @@ describe('ConfirmSighting', () => {
         taxon={robin}
         location={{ status: 'unavailable' }}
         placeName={null}
+        siteName={null}
         saving={false}
         onSave={onSave}
       />,

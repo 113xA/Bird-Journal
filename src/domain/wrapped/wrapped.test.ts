@@ -45,6 +45,7 @@ const rarityOf = (id: string) => {
   if (!x?.taxonId) return null;
   return { speciesId: x.taxonId, rarity: rarity(x.taxonId === 'wryneck' ? 70 : 5) };
 };
+const familyOf = (id: string) => (id === 'wryneck' ? 'Picidae' : 'Small birds');
 const badge = (id: string, at: string | null): BadgeStatus => ({
   id,
   group: 'life',
@@ -59,11 +60,18 @@ describe('wrapped', () => {
   });
 
   it('sums the year from the journal only', () => {
-    const w = buildWrapped(2026, sightings, lookup, rarityOf, [
-      badge('life-10', '2026-05-10T07:00'),
-      badge('life-50', '2025-01-01T08:00'),
-      badge('life-100', null),
-    ]);
+    const w = buildWrapped(
+      2026,
+      sightings,
+      lookup,
+      rarityOf,
+      [
+        badge('life-10', '2026-05-10T07:00'),
+        badge('life-50', '2025-01-01T08:00'),
+        badge('life-100', null),
+      ],
+      familyOf,
+    );
     expect(w).toMatchObject({
       year: 2026,
       species: 3,
@@ -73,6 +81,8 @@ describe('wrapped', () => {
         { speciesId: 'wren', at: '2026-01-03T09:00' },
         { speciesId: 'wryneck', at: '2026-05-10T07:00' },
       ],
+      firstBird: { speciesId: 'robin', at: '2026-01-03T08:00' },
+      topFamily: { familySci: 'Small birds', species: 2, speciesId: 'robin' },
       bestMonth: 4,
       bestDay: { date: '2026-01-03', species: 2 },
       mostSeen: { speciesId: 'robin', count: 2 },
@@ -85,10 +95,10 @@ describe('wrapped', () => {
   });
 
   it('is null for a year without countable sightings', () => {
-    expect(buildWrapped(2024, sightings, lookup, rarityOf, [])).toBeNull();
+    expect(buildWrapped(2024, sightings, lookup, rarityOf, [], familyOf)).toBeNull();
   });
 
   it('leaves out "most seen" when nothing was seen twice', () => {
-    expect(buildWrapped(2025, sightings, lookup, rarityOf, [])?.mostSeen).toBeNull();
+    expect(buildWrapped(2025, sightings, lookup, rarityOf, [], familyOf)?.mostSeen).toBeNull();
   });
 });

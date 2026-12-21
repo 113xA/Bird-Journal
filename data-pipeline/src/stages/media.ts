@@ -48,7 +48,18 @@ export async function runMedia(db: DatabaseSync): Promise<void> {
   process.stdout.write('\n');
 
   // Commons normalizes underscores to spaces in titles.
-  const imageFor = (file: string) => byFile.get(file) ?? byFile.get(file.replace(/_/g, ' '));
+  const freeImage = (file: string) => byFile.get(file) ?? byFile.get(file.replace(/_/g, ' '));
+  // One picture on several species cannot be right for all of them: a coin stands in for two doves.
+  // None of them gets it; `photos` then looks for one of each species.
+  const uses = new Map<string, number>();
+  for (const r of rows) {
+    const url = freeImage(r.file)?.sourceUrl;
+    if (url) uses.set(url, (uses.get(url) ?? 0) + 1);
+  }
+  const imageFor = (file: string) => {
+    const img = freeImage(file);
+    return img && uses.get(img.sourceUrl) === 1 ? img : undefined;
+  };
   const thumbs: [string, Buffer, string][] = [];
   for (const r of rows) {
     const img = imageFor(r.file);

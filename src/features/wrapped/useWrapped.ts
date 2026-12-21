@@ -7,7 +7,15 @@ import { useBadges } from '@/features/badges/useBadges';
 export function useWrapped(year: number) {
   const { badges, sightings, lookup, bySighting } = useBadges();
   const wrapped = useMemo(
-    () => buildWrapped(year, sightings, lookup, (id) => bySighting.get(id) ?? null, badges),
+    () =>
+      buildWrapped(
+        year,
+        sightings,
+        lookup,
+        (id) => bySighting.get(id) ?? null,
+        badges,
+        (id) => lookup(id)?.familySci ?? null,
+      ),
     [year, sightings, lookup, bySighting, badges],
   );
   const years = useMemo(() => wrappedYears(sightings, lookup), [sightings, lookup]);

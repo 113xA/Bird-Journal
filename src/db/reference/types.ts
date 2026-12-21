@@ -21,7 +21,8 @@ export interface Region {
   bbox: [number, number, number, number] | null;
 }
 
-export type ResidenceStatus = 'resident' | 'breeder' | 'winterer' | 'migrant' | 'vagrant';
+export type ResidenceStatus =
+  'resident' | 'breeder' | 'seasonal' | 'winterer' | 'migrant' | 'present' | 'vagrant';
 
 export interface ProfileSection {
   section: string;

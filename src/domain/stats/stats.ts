@@ -99,21 +99,32 @@ export function liferCurve(list: LifeListEntry[]): { month: string; total: numbe
   return points;
 }
 
-/** Countries by species seen, most first (ties by id for a stable order). */
+/** Distinct species per place, most first (ties by id for a stable order). */
+export function speciesPerPlace<T extends Sighting>(
+  sightings: T[],
+  lookup: TaxonLookup,
+  placeOf: (s: T) => string | null | undefined,
+): { id: string; species: number }[] {
+  const by = new Map<string, Set<string>>();
+  for (const { s, sp } of countable(sightings, lookup)) {
+    const id = placeOf(s);
+    if (!id) continue;
+    let set = by.get(id);
+    if (!set) by.set(id, (set = new Set()));
+    set.add(sp);
+  }
+  return [...by]
+    .map(([id, set]) => ({ id, species: set.size }))
+    .sort((a, b) => b.species - a.species || a.id.localeCompare(b.id));
+}
+
+/** Countries by species seen, most first. */
 export function topCountries(
   sightings: PlacedSighting[],
   lookup: TaxonLookup,
   limit = 10,
 ): CountryRow[] {
-  const by = new Map<string, Set<string>>();
-  for (const { s, sp } of countable(sightings, lookup)) {
-    if (!s.countryId) continue;
-    let set = by.get(s.countryId);
-    if (!set) by.set(s.countryId, (set = new Set()));
-    set.add(sp);
-  }
-  return [...by]
-    .map(([countryId, set]) => ({ countryId, species: set.size }))
-    .sort((a, b) => b.species - a.species || a.countryId.localeCompare(b.countryId))
-    .slice(0, limit);
+  return speciesPerPlace(sightings, lookup, (s) => s.countryId)
+    .slice(0, limit)
+    .map(({ id, species }) => ({ countryId: id, species }));
 }

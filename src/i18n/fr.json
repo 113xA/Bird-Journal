@@ -52,7 +52,9 @@
     "increaseCount": "Augmenter le nombre",
     "date": "Date (AAAA-MM-JJ)",
     "time": "Heure (HH:MM)",
-    "invalidDate": "Date ou heure non valide."
+    "invalidDate": "Date ou heure non valide.",
+    "saveChanges": "Enregistrer les modifications",
+    "site": "Nom du site (facultatif)"
   },
   "species": {
     "yourSightings_one": "Vos observations : {{count}}",
@@ -130,7 +132,15 @@
     "otherLang": {
       "fr": "Texte disponible en français seulement.",
       "en": "Texte disponible en anglais seulement."
-    }
+    },
+    "range": {
+      "title": "Répartition",
+      "offline": "Connectez-vous à Internet pour voir la carte.",
+      "a11y": "Carte du monde des signalements : {{name}}",
+      "source": "Signalements depuis 2000, échappés et égarés compris, d’après GBIF. Fond © OpenStreetMap, © OpenMapTiles."
+    },
+    "openSighting": "Ouvrir l’observation du {{date}}",
+    "allSightings": "Toutes vos observations"
   },
   "places": {
     "title": "Lieux",
@@ -140,9 +150,12 @@
     "seen": "Vues",
     "notSeen": "Pas encore vues",
     "subregions": "Régions",
+    "allSubregions": "Voir les {{n}} régions",
     "year": "Année",
     "allTime": "Depuis toujours",
-    "subregionSeen": "{{seen}} / {{total}}"
+    "subregionSeen": "{{seen}} / {{total}}",
+    "worldSource": "Liste mondiale : AviList v2026, sans les espèces éteintes.",
+    "sites": "Vos sites"
   },
   "months": [
     "janvier",
@@ -164,7 +177,9 @@
     "breeder": "Nicheur",
     "winterer": "Hivernant",
     "migrant": "De passage",
-    "vagrant": "Occasionnel"
+    "vagrant": "Occasionnel",
+    "seasonal": "Présent une partie de l’année",
+    "present": "Signalé, statut non disponible"
   },
   "sources": {
     "intro": "Les données de l’application viennent de sources ouvertes. Chaque texte, image et enregistrement indique son auteur et sa licence.",
@@ -232,7 +247,8 @@
       "stats": "Chiffres",
       "rarities": "Raretés",
       "badges": "Badges"
-    }
+    },
+    "topSites": "Sites"
   },
   "map": {
     "allYears": "Toutes les années",
@@ -242,7 +258,8 @@
     "a11y_one": "Carte de {{count}} observation. La liste est dans l’onglet Journal.",
     "a11y_other": "Carte de {{count}} observations. La liste est dans l’onglet Journal.",
     "showOnMap": "Voir sur la carte",
-    "clearSpecies": "Retirer le filtre : {{name}}"
+    "clearSpecies": "Retirer le filtre : {{name}}",
+    "allCountries": "Tous les pays"
   },
   "offlineMaps": {
     "title": "Cartes hors ligne",
@@ -276,7 +293,8 @@
         "migrant": "De passage ({{country}})",
         "winterer": "Hivernant ({{country}})",
         "breeder": "Nicheur ({{country}})",
-        "resident": "Sédentaire ({{country}})"
+        "resident": "Sédentaire ({{country}})",
+        "seasonal": "Présent une partie de l’année ({{country}})"
       },
       "iucn": {
         "NT": "Quasi menacé (UICN)",
@@ -476,7 +494,8 @@
       "species_one": "{{count}} espèce",
       "species_other": "{{count}} espèces",
       "detail_one": "{{sightings}} observations, {{count}} jour sur le terrain",
-      "detail_other": "{{sightings}} observations, {{count}} jours sur le terrain"
+      "detail_other": "{{sightings}} observations, {{count}} jours sur le terrain",
+      "first": "Premier oiseau : {{name}}, le {{date}}"
     },
     "lifers": {
       "title_one": "nouvelle espèce pour vous",
@@ -493,6 +512,11 @@
       "best_other": "Mois record : {{month}}, {{count}} espèces",
       "bestDay_one": "Meilleure journée : le {{date}}, {{count}} espèce",
       "bestDay_other": "Meilleure journée : le {{date}}, {{count}} espèces"
+    },
+    "family": {
+      "kicker": "Votre famille favorite",
+      "species_one": "espèce",
+      "species_other": "espèces"
     },
     "mostSeen": {
       "kicker": "Votre compagnon de l’année",
@@ -618,5 +642,23 @@
     "undoAsk_other": "Retirer {{count}} observations de votre journal ?",
     "undoConfirm": "Retirer",
     "exportFailed": "L’export a échoué. {{message}}"
+  },
+  "sighting": {
+    "title": "Observation",
+    "notFound": "Cette observation n’existe plus.",
+    "failed": "L’enregistrement a échoué. Réessayez.",
+    "delete": "Supprimer l’observation",
+    "deleteAsk": "Supprimer cette observation et ses photos ?",
+    "keep": "Garder"
+  },
+  "photos": {
+    "take": "Prendre une photo",
+    "choose": "Ajouter une photo",
+    "remove": "Retirer",
+    "removeA11y": "Retirer la photo {{n}}",
+    "a11y": "Votre photo {{n}}",
+    "mine": "Vos photos",
+    "denied": "Autorisez l’appareil photo dans les réglages du téléphone pour prendre une photo.",
+    "failed": "Cette photo n’a pas pu être lue. Essayez-en une autre."
   }
 }

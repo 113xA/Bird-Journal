@@ -8,13 +8,14 @@ interface ExtractResponse {
   query?: { pages: { title: string; extract?: string; revisions?: { revid: number }[] }[] };
 }
 
-/** Profile sections from French and English Wikipedia, for full-profile species. */
+/** Profile sections from French and English Wikipedia, for every species that has an article. */
 export async function runWiki(db: DatabaseSync): Promise<void> {
   const rows = db
     .prepare(
       `SELECT t.id, a.scheme lang, a.value title FROM taxon t
        JOIN taxon_alias a ON a.taxon_id = t.id AND a.scheme IN ('frwiki', 'enwiki')
-       WHERE t.profile_level = 'full' ORDER BY t.sort_order`,
+       -- Western Palearctic first, so an interrupted run has cached what matters most.
+       ORDER BY t.profile_level IS NULL, t.sort_order`,
     )
     .all() as { id: string; lang: 'frwiki' | 'enwiki'; title: string }[];
 

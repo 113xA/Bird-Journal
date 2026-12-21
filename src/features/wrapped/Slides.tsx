@@ -15,7 +15,7 @@ import { space } from '@/ui/tokens';
 import { GROUND, type Ground } from './palette';
 
 export type SlideKind =
-  'intro' | 'lifers' | 'rarest' | 'months' | 'mostSeen' | 'places' | 'badges' | 'card';
+  'intro' | 'lifers' | 'rarest' | 'months' | 'mostSeen' | 'family' | 'places' | 'badges' | 'card';
 
 export interface SlideContext {
   w: Wrapped;
@@ -33,6 +33,7 @@ export const GROUND_OF: Record<SlideKind, Ground> = {
   rarest: 'nuit',
   months: 'martinPecheur',
   mostSeen: 'heron',
+  family: 'nuit',
   places: 'martinPecheur',
   badges: 'loriot',
   card: 'heron',
@@ -45,6 +46,7 @@ export function slidesFor(w: Wrapped): SlideKind[] {
   if (w.rarest) out.push('rarest');
   out.push('months');
   if (w.mostSeen) out.push('mostSeen');
+  if (w.topFamily) out.push('family');
   if (w.countries) out.push('places');
   if (w.badges.length) out.push('badges');
   out.push('card');
@@ -103,6 +105,12 @@ export function Slide({ kind, c }: { kind: SlideKind; c: SlideContext }) {
           </Line>
           <Line color={g.soft} delay={600}>
             {t('wrapped.intro.detail', { sightings: w.sightings, days: w.days, count: w.days })}
+          </Line>
+          <Line color={g.soft} delay={800}>
+            {t('wrapped.intro.first', {
+              name: name(c, w.firstBird.speciesId).primary,
+              date: formatDay(w.firstBird.at, c.locale),
+            })}
           </Line>
         </View>
       );
@@ -250,6 +258,36 @@ export function Slide({ kind, c }: { kind: SlideKind; c: SlideContext }) {
           <Big color={g.ink}>{m.count}</Big>
           <Line color={g.soft} delay={600}>
             {t('wrapped.mostSeen.times', { count: m.count })}
+          </Line>
+        </View>
+      );
+    }
+    case 'family': {
+      const f = w.topFamily;
+      if (!f) return null;
+      // Only the English common names of families come with an open source (AviList).
+      const common = c.lang === 'en' ? c.taxon(f.speciesId)?.familyEn : null;
+      return (
+        <View style={styles.body}>
+          <Line color={g.soft} delay={0}>
+            {t('wrapped.family.kicker')}
+          </Line>
+          {common && (
+            <Line color={g.ink} size="title" delay={100}>
+              {common}
+            </Line>
+          )}
+          <Animated.View entering={FadeIn.delay(200).duration(500)}>
+            <Text
+              variant={common ? 'latin' : 'title'}
+              style={[styles.center, { color: common ? g.soft : g.ink }]}
+            >
+              {f.familySci}
+            </Text>
+          </Animated.View>
+          <Big color={g.ink}>{f.species}</Big>
+          <Line color={g.soft} delay={600}>
+            {t('wrapped.family.species', { count: f.species })}
           </Line>
         </View>
       );

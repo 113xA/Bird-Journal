@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { bounds, sightingPoints } from '@/domain/map/features';
+import { useRegionNames } from '@/features/places/useRegionNames';
 import { useLifeList } from '@/features/journal/useLifeList';
 import { displayNames } from '@/features/species/names';
 import { useTaxa } from '@/features/species/useTaxa';
@@ -22,13 +23,20 @@ export function MapScreen() {
   const params = useLocalSearchParams<{ species?: string }>();
   const speciesId = params.species ?? null;
   const [year, setYear] = useState<number | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const { observations, taxa, list } = useLifeList();
 
   const lookup = useMemo(() => (id: string) => taxa.get(id), [taxa]);
   const liferIds = useMemo(() => new Set(list.map((e) => e.first.id)), [list]);
+  const countryIds = useMemo(
+    () => [...new Set(observations.flatMap((o) => o.countryId ?? []))],
+    [observations],
+  );
+  // A picked country whose last sighting was deleted no longer filters.
+  const countryId = picked && countryIds.includes(picked) ? picked : null;
   const points = useMemo(
-    () => sightingPoints(observations, lookup, { year, speciesId }, liferIds),
-    [observations, lookup, year, speciesId, liferIds],
+    () => sightingPoints(observations, lookup, { year, speciesId, countryId }, liferIds),
+    [observations, lookup, year, speciesId, countryId, liferIds],
   );
   const frame = useMemo(() => bounds(points, 0.05), [points]);
   const years = useMemo(
@@ -36,6 +44,10 @@ export function MapScreen() {
       [...new Set(observations.map((o) => Number(o.observedAt.slice(0, 4))))].sort((a, b) => b - a),
     [observations],
   );
+  const countryNames = useRegionNames(countryIds);
+  const countries = countryIds
+    .map((id) => ({ id, name: countryNames.get(id) ?? id }))
+    .sort((a, b) => a.name.localeCompare(b.name, lang));
   const speciesTaxa = useTaxa(speciesId ? [speciesId] : []);
   const speciesTaxon = speciesId ? speciesTaxa.get(speciesId) : undefined;
   const speciesName = speciesTaxon ? displayNames(speciesTaxon, lang).primary : speciesId;
@@ -84,6 +96,18 @@ export function MapScreen() {
           {chip(t('map.allYears'), year == null, () => setYear(null), 'all')}
           {years.map((y) => chip(String(y), year === y, () => setYear(y), String(y)))}
         </ScrollView>
+        {countries.length > 1 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {chip(t('map.allCountries'), countryId == null, () => setPicked(null), 'world')}
+            {countries.map((c) =>
+              chip(c.name, countryId === c.id, () => setPicked(c.id), `country-${c.id}`),
+            )}
+          </ScrollView>
+        )}
         <Text variant="caption" accessibilityLiveRegion="polite">
           {t('map.count', { count: points.features.length })}
         </Text>

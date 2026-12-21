@@ -40,6 +40,11 @@ export default function RootLayout() {
         <Stack.Screen name="add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="species/[id]" options={{ headerShown: true, title: '' }} />
         <Stack.Screen name="region/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="site/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen
+          name="sighting/[id]"
+          options={{ headerShown: true, title: t('sighting.title') }}
+        />
         <Stack.Screen
           name="wrapped/[year]"
           options={{ presentation: 'fullScreenModal', animation: 'fade' }}

@@ -8,6 +8,8 @@ import { getRegion } from '@/db/reference/queries';
 import { byMonth, byYear, liferCurve, topCountries, totals } from '@/domain/stats/stats';
 import { useLifeList } from '@/features/journal/useLifeList';
 import { usePlacedSightings } from '@/features/places/usePlacedSightings';
+import { SiteRows } from '@/features/sites/SiteRows';
+import { useSites } from '@/features/sites/useSites';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -22,6 +24,7 @@ export function StatsView({ header }: { header: ReactNode }) {
   const theme = useTheme();
   const { list } = useLifeList();
   const { sightings, lookup } = usePlacedSightings();
+  const sites = useSites();
 
   const sum = useMemo(() => totals(sightings, lookup), [sightings, lookup]);
   const years = useMemo(() => byYear(sightings, list, lookup), [sightings, list, lookup]);
@@ -140,6 +143,12 @@ export function StatsView({ header }: { header: ReactNode }) {
               </Pressable>
             </View>
           ))}
+        </Section>
+      )}
+
+      {sites.length > 0 && (
+        <Section title={t('stats.topSites')}>
+          <SiteRows rows={sites.slice(0, 10)} />
         </Section>
       )}
     </ScrollView>
