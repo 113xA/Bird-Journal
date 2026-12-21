@@ -59,7 +59,7 @@ Each milestone ends with a dev build, green CI and a short note here.
 
 ## 7. World expansion (done, 2026-12-16)
 
-- 11,021 species with a short profile; 10,728 have a photo, 4,885 a French text (the others show
+- 11,021 species with a short profile; 10,720 have a photo, 4,885 a French text (the others show
   the English one, marked as such). Checklists for 231 countries and territories, 4,484
   administrative regions, rarity scores everywhere.
 - Gaps found when checking milestones 2 to 5 against the brief, now closed: own photos, editing and
@@ -69,5 +69,5 @@ Each milestone ends with a dev build, green CI and a short note here.
 - Checked in the browser: world, Colombia, Libya, Slovenia and Liège lists, misspelled search, a
   sighting with photo and site (add, edit, delete), range map, recap.
 - Not checked on a phone: camera and photo library, and the larger database on Android.
-- Left: 293 species without a photo, voices outside the Western Palearctic, 679 species in no
+- Left: 301 species without a photo, voices outside the Western Palearctic, 679 species in no
   country list (no recent GBIF record).

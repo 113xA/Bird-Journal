@@ -18,6 +18,7 @@ import {
 } from '@/features/journal/repo';
 import { ConfirmSighting, type SightingDraft } from '@/features/observe/ConfirmSighting';
 import type { LocationState } from '@/features/observe/useLocation';
+import { MIN_BOTTOM } from '@/ui/bottomInset';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
@@ -98,7 +99,7 @@ export function SightingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={['bottom']}>
+    <SafeAreaView style={styles.root} edges={{ bottom: 'maximum' }}>
       {failed && (
         <Text accessibilityRole="alert" style={styles.pad}>
           {t('sighting.failed')}
@@ -152,7 +153,7 @@ export function SightingScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, paddingBottom: MIN_BOTTOM },
   pad: { padding: space.m },
   ask: { gap: space.s },
   row: { flexDirection: 'row', gap: space.s },

@@ -175,6 +175,7 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - In the Western Palearctic list a species needs at least 200 records: below that, most are escapes or misplaced points. Countries have no such floor.
 - Regional lists below the country level are not built: a region shows what the user saw there, without a target.
 - Photos: Commons first, then iNaturalist (CC0, BY, BY-SA preferred, then non-commercial ones, marked as such; never no-derivatives).
+- A Commons picture that Wikidata gives to several species is used for none of them: it cannot be right for all (one was a coin).
 - No AI illustrations for now, against the original plan: a generated picture of a little-known species can show the wrong plumage and would break the "never invent facts" rule. Those species show a placeholder.
 - Voices stay limited to Western Palearctic species for now.
 - Range map: GBIF's own map tiles, online only. It shows records, including escapes and vagrants, and its caption says so.
@@ -188,3 +189,5 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - A sighting can be edited or deleted from the species page. Species and position stay fixed: a wrong species is a new sighting.
 - Typing a name in "Site name" reuses the site of that name nearby, or creates it at the sighting's position.
 - Search first looks for exact word starts; only when nothing matches does it tolerate typing errors.
+- New direction (2026-12-21): the main page becomes the list of all birds, ticked and counted. One rarity score per bird (how uncommon, plus distance from home). See `docs/PLAN_V2.md`.
+- Android keeps at least 24 dp free at the bottom: a Samsung phone reported no space for its gesture bar.

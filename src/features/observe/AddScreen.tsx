@@ -25,6 +25,7 @@ import {
 } from '@/features/journal/repo';
 import { toSighting, useLifeList } from '@/features/journal/useLifeList';
 import { displayNames } from '@/features/species/names';
+import { MIN_BOTTOM } from '@/ui/bottomInset';
 import { Ring } from '@/ui/Ring';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
@@ -161,7 +162,7 @@ export function AddScreen() {
     );
   }
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={{ top: 'additive', bottom: 'maximum' }}>
       {taxon && saveFailed && (
         <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.error}>
           {t('add.saveFailed')}
@@ -186,7 +187,7 @@ export function AddScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, paddingBottom: MIN_BOTTOM },
   done: { flex: 1, padding: space.l, gap: space.m, justifyContent: 'center' },
   error: { paddingHorizontal: space.m, paddingTop: space.m },
 });

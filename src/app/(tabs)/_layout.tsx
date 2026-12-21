@@ -2,7 +2,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { type ColorValue, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { bottomInset } from '@/ui/bottomInset';
 import { fonts, useTheme } from '@/ui/theme';
 
 type IconName = keyof typeof MaterialIcons.glyphMap;
@@ -15,8 +17,10 @@ function TabIcon({ name, color, size }: { name: IconName; color: ColorValue; siz
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
+      safeAreaInsets={{ bottom: bottomInset(insets.bottom) }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.action,

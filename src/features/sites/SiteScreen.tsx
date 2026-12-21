@@ -13,6 +13,7 @@ import { toSighting, useLifeList } from '@/features/journal/useLifeList';
 import { formatDay } from '@/features/places/formatDay';
 import { displayNames } from '@/features/species/names';
 import { Thumb } from '@/features/species/Thumb';
+import { MIN_BOTTOM } from '@/ui/bottomInset';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { minTouchTarget, space } from '@/ui/tokens';
@@ -39,7 +40,7 @@ export function SiteScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={['bottom']}>
+    <SafeAreaView style={styles.root} edges={{ bottom: 'maximum' }}>
       <Stack.Screen options={{ title: site?.name ?? '' }} />
       <FlatList
         data={list}
@@ -88,7 +89,7 @@ export function SiteScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, paddingBottom: MIN_BOTTOM },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
