@@ -65,7 +65,9 @@ function BadgeRow({ badge, isNew }: { badge: BadgeStatus; isNew: boolean }) {
   const name = t(`badges.items.${badge.id}.name`, { count: badge.target });
   const desc = t(`badges.items.${badge.id}.desc`, { count: badge.target });
   const status = badge.earned
-    ? t('badges.earnedOn', { date: formatDay(badge.earned.at, i18n.language) })
+    ? badge.earned.at
+      ? t('badges.earnedOn', { date: formatDay(badge.earned.at, i18n.language) })
+      : formatDay('', i18n.language)
     : badge.target > 1
       ? t('badges.progress', { current: badge.current, target: badge.target })
       : t('badges.locked');

@@ -10,9 +10,6 @@ declare global {
   }
 }
 
-/** The page does not wait longer than this for the sky. */
-const PATIENCE_MS = 4000;
-
 let script: Promise<CreateSky> | null = null;
 /** The scene is a separate file (`npm run scene:build`), so the app itself stays small. */
 function loadScene(): Promise<CreateSky> {
@@ -34,16 +31,9 @@ function loadScene(): Promise<CreateSky> {
 /** Phones and tablets get the plain page until milestone 11 tunes the scene for them. */
 const suited = () => innerWidth > 860 && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-export type SkyPhase =
-  /** The page waits for the sky: nothing on the glass yet. */
-  | 'opening'
-  /** No 3D sky, or not yet: a painted one. */
-  | 'plain'
-  | 'open';
-
 /**
- * Runs the 3D sky on the two canvases once `ready` (the list is there to read). The page shows
- * itself without the sky when that takes too long or is not possible.
+ * Runs the 3D sky on the two canvases once `ready` (the list is there to read). The page shows a
+ * painted sky until `open`, and keeps it where the 3D one is not possible.
  */
 export function useSky(
   ready: boolean,
@@ -52,7 +42,7 @@ export function useSky(
   events: Omit<SkyEvents, 'onOpened'>,
 ) {
   const skyRef = useRef<SkyScene | null>(null);
-  const [phase, setPhase] = useState<SkyPhase>(() => (suited() ? 'opening' : 'plain'));
+  const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const latest = useRef(events);
   useEffect(() => {
@@ -62,12 +52,11 @@ export function useSky(
   useEffect(() => {
     if (!ready || !suited()) return;
     let live = true;
-    const late = setTimeout(() => setPhase((p) => (p === 'opening' ? 'plain' : p)), PATIENCE_MS);
     loadScene()
       .then((create) => {
         if (!live || !back.current || !front.current) return;
         const sky = create(back.current, front.current, {
-          onOpened: () => setPhase('open'),
+          onOpened: () => setOpen(true),
           onTheme: (dark) => latest.current.onTheme(dark),
           onVisitors: (at) => latest.current.onVisitors(at),
           onFeather: (at) => latest.current.onFeather(at),
@@ -77,15 +66,15 @@ export function useSky(
         setRunning(true);
       })
       // No WebGL, or no connection: the plain page has everything.
-      .catch(() => live && setPhase('plain'));
+      .catch(() => undefined);
     return () => {
       live = false;
-      clearTimeout(late);
       skyRef.current?.dispose();
       skyRef.current = null;
       setRunning(false);
+      setOpen(false);
     };
   }, [ready, back, front]);
 
-  return { skyRef, phase, running };
+  return { skyRef, open, running };
 }

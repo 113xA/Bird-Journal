@@ -57,7 +57,8 @@ export function BirdsScreen() {
   const [view, setView] = useState<View>('photos');
   const [query, setQuery] = useState('');
   const [fresh, setFresh] = useState<string | null>(null);
-  const [dark, setDark] = useState(false);
+  // Guessed from the clock until the scene knows where the sun is.
+  const [dark, setDark] = useState(() => new Date().getHours() % 19 < 7);
   const [ticking, setTicking] = useState<Pick | null>(null);
   const [removing, setRemoving] = useState<Pick | null>(null);
   const [met, setMet] = useState<{ visitor: number; at: Spot } | null>(null);
@@ -72,7 +73,11 @@ export function BirdsScreen() {
   const visitors = useRef<(HTMLButtonElement | null)[]>([]);
   const plume = useRef<HTMLButtonElement>(null);
 
-  const { skyRef, phase, running } = useSky(birds != null, back, front, {
+  const {
+    skyRef,
+    open: sky3d,
+    running,
+  } = useSky(birds != null, back, front, {
     onTheme: setDark,
     onVisitors: (at) => {
       at.forEach((spot, i) => {
@@ -175,7 +180,10 @@ export function BirdsScreen() {
     setRemoving(null);
   };
 
-  const details = (id: string) => router.push({ pathname: '/add', params: { taxon: id } });
+  const details = (id: string) => {
+    setTicking(null); // a modal card would stay on top of the next page
+    router.push({ pathname: '/add', params: { taxon: id } });
+  };
 
   const catchFeather = () => {
     skyRef.current?.catchFeather();
@@ -202,8 +210,8 @@ export function BirdsScreen() {
   );
   const placeId = choice === 'here' ? list.countryId : isCountry ? choice : null;
 
-  const open = birds != null && phase !== 'opening';
-  const classes = ['sky-page', open && 'open', dark && 'dark', phase === 'plain' && 'plain'];
+  const open = birds != null;
+  const classes = ['sky-page', open && 'open', dark && 'dark', !sky3d && 'plain'];
 
   return (
     <div
@@ -213,7 +221,7 @@ export function BirdsScreen() {
         setMet(null);
         // A click on the open sky lets go a pinch of seeds.
         const onSky = !(e.target as Element).closest('.pane, .card, .toast, .met, button, nav');
-        if (phase === 'open' && onSky) skyRef.current?.scatter({ x: e.clientX, y: e.clientY });
+        if (sky3d && onSky) skyRef.current?.scatter({ x: e.clientX, y: e.clientY });
       }}
     >
       <canvas ref={back} className="sky" aria-hidden />

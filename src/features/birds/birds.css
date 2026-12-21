@@ -759,6 +759,9 @@
   &.plain.dark {
     background: linear-gradient(#0a1424, #1d3048 60%, #35475c);
   }
+  .pane {
+    transition: background-color 1.4s;
+  }
   &.plain .pane {
     background: var(--sheet);
     backdrop-filter: blur(26px) saturate(1.4);
@@ -769,7 +772,7 @@
   }
   .sky,
   .air {
-    transition: opacity 0.9s;
+    transition: opacity 1.4s;
   }
   .sky {
     touch-action: manipulation;

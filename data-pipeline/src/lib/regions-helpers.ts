@@ -1,4 +1,4 @@
-import type { MultiPolygon, Polygon } from 'geojson';
+import type { Feature, MultiPolygon, Polygon, Position } from 'geojson';
 
 export type Geom = Polygon | MultiPolygon;
 export interface CountryProps {
@@ -35,4 +35,36 @@ export function countriesWithFullRegions(
     if (!u.region || !u.region_cod) partial.add(u.iso_a2);
   }
   return new Set([...seen].filter((c) => !partial.has(c)));
+}
+
+const parts = (g: Geom): Position[][][] => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
+const spread = (g: Geom) => {
+  const xy = parts(g).flatMap((p) => p[0] ?? []);
+  const size = (axis: 0 | 1) => {
+    let [min, max] = [Infinity, -Infinity];
+    for (const p of xy) [min, max] = [Math.min(min, p[axis] ?? min), Math.max(max, p[axis] ?? max)];
+    return max - min;
+  };
+  return size(0) * size(1);
+};
+
+/**
+ * One feature per country code. Natural Earth gives some codes twice: Australia with Ashmore and
+ * Cartier Islands, Kazakhstan with Baikonur. The largest names the country, the outline has all.
+ */
+export function mergeCountries(
+  features: readonly Feature<Geom, CountryProps>[],
+): [code: string, feature: Feature<Geom, CountryProps>][] {
+  const byCode = new Map<string, Feature<Geom, CountryProps>[]>();
+  for (const f of features) {
+    const code = countryCode(f.properties);
+    if (code) byCode.set(code, [...(byCode.get(code) ?? []), f]);
+  }
+  return [...byCode].map(([code, same]) => {
+    const [main, ...rest] = same.sort((a, b) => spread(b.geometry) - spread(a.geometry));
+    if (!main) throw new Error(`No feature for ${code}`);
+    if (rest.length === 0) return [code, main];
+    const coordinates = [main, ...rest].flatMap((f) => parts(f.geometry));
+    return [code, { ...main, geometry: { type: 'MultiPolygon', coordinates } }];
+  });
 }

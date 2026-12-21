@@ -9,7 +9,7 @@ import { cachedJson } from '../lib/http.ts';
 import {
   type Admin1Props,
   countriesWithFullRegions,
-  countryCode,
+  mergeCountries,
   type CountryProps,
   type Geom,
 } from '../lib/regions-helpers.ts';
@@ -78,10 +78,9 @@ export async function runRegions(db: DatabaseSync): Promise<void> {
     insertRegion.run('WP', 'virtual', null, 'Paléarctique occidental', 'Western Palearctic', null);
 
     const codes = new Set<string>();
-    for (const f of countries.features) {
-      const code = countryCode(f.properties);
+    for (const [code, f] of mergeCountries(countries.features)) {
       const continent = CONTINENTS[f.properties.CONTINENT];
-      if (!code || !continent) continue;
+      if (!continent) continue;
       const { geojson, bbox } = compact(f, 0.01);
       const en = f.properties.NAME_EN ?? f.properties.NAME;
       insertRegion.run(code, 'country', continent.id, f.properties.NAME_FR ?? en, en, bbox);
