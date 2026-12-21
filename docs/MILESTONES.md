@@ -89,4 +89,5 @@ Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and 
 - [x] Tests: the list and its filters, the tick flow and undo, the rarity score, and the counts
       in stats, life list, badges and recap.
 - [x] Maestro flow `.maestro/tick-bird.yaml`, written, not run (needs a device).
-- [ ] Deployment to the web (`npm run deploy:web`) and a check on a phone.
+- [x] Deployment to the web (`npm run deploy:web`).
+- [ ] A check on a phone, and the frame rate on a visible window.
