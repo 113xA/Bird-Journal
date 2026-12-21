@@ -1,48 +1,69 @@
 import type { TaxonRank } from '../lifelist/lifelist';
-import { type CountryChecklist, rarestSpecies, rarityIn } from './rarity';
+import { type CountryChecklist, type CountryEntry, rarestSpecies, rarityIn } from './rarity';
+import { rarityLevel, rarityScore } from './score';
 
+const entry = (rarity: number | null, more: Partial<CountryEntry> = {}): CountryEntry => ({
+  status: 'resident',
+  scarcity: (rarity ?? 0) / 100,
+  rarity,
+  atHome: true,
+  homeId: null,
+  homeKm: null,
+  ...more,
+});
+const away = (homeId: string, homeKm: number) => ({ atHome: false, homeId, homeKm });
 const be: CountryChecklist = new Map([
-  ['robin', { status: 'resident', scarcity: 0 }],
-  ['wryneck', { status: 'migrant', scarcity: 0.6 }],
-  ['odd', { status: null, scarcity: 0.5 }],
+  ['robin', entry(0)],
+  ['wryneck', entry(42, { status: 'migrant' })],
+  ['great-grey-owl', entry(66, { status: 'vagrant', scarcity: 0.5, ...away('SE', 677) })],
+  ['flamingo', entry(66, { status: 'migrant', scarcity: 0.66, ...away('FR', 0) })],
+  ['homeless', entry(null)],
 ]);
 
+describe('rarityScore', () => {
+  it('is the scarcity in the country when the species lives there', () => {
+    expect(rarityScore(0.21, null)).toBe(21);
+  });
+
+  it('climbs with the distance to the nearest home, up to 4,000 km', () => {
+    expect(rarityScore(null, { km: 0, scarcity: 0 })).toBe(0);
+    expect(rarityScore(null, { km: 677, scarcity: 0.42 })).toBe(66);
+    expect(rarityScore(null, { km: 3885, scarcity: 0 })).toBe(99);
+    expect(rarityScore(null, { km: 9000, scarcity: 0 })).toBe(100);
+  });
+
+  it('never falls below the scarcity in the country itself', () => {
+    expect(rarityScore(0.9, { km: 100, scarcity: 0.1 })).toBe(90);
+  });
+
+  it('is not available when nothing is known', () => {
+    expect(rarityScore(null, undefined)).toBeNull();
+  });
+
+  it('has five levels', () => {
+    expect([0, 19, 20, 40, 60, 80, 100].map(rarityLevel)).toEqual([
+      'common',
+      'common',
+      'uncommon',
+      'rare',
+      'veryRare',
+      'exceptional',
+      'exceptional',
+    ]);
+  });
+});
+
 describe('rarityIn', () => {
-  it('weights scarcity 50%, status 30%, IUCN 20%', () => {
-    expect(rarityIn('robin', 'LC', be)).toMatchObject({ score: 0, status: 'resident' });
-    // 0.5*60 + 0.3*40 + 0.2*0 = 42
-    expect(rarityIn('wryneck', 'LC', be)).toMatchObject({ score: 42, factor: 'scarcity' });
-    // 0.5*60 + 0.3*40 + 0.2*50 = 52
-    expect(rarityIn('wryneck', 'VU', be)?.score).toBe(52);
+  it('says whether scarcity or distance sets the score', () => {
+    expect(rarityIn('wryneck', be)).toMatchObject({ score: 42, reason: 'scarcity' });
+    expect(rarityIn('great-grey-owl', be)).toMatchObject({ reason: 'distance', homeId: 'SE' });
+    expect(rarityIn('flamingo', be)).toMatchObject({ score: 66, reason: 'scarcity' });
   });
 
-  it('treats a species with no record in the country as the scarcest vagrant', () => {
-    expect(rarityIn('stray', 'LC', be)).toMatchObject({
-      score: 80,
-      status: 'vagrant',
-      scarcity: 1,
-      factor: 'scarcity',
-    });
-  });
-
-  it('shares out the IUCN weight when the category is missing or data deficient', () => {
-    // (0.5*60 + 0.3*40) / 0.8 = 52.5 -> 53
-    expect(rarityIn('wryneck', null, be)?.score).toBe(53);
-    expect(rarityIn('wryneck', 'DD', be)?.score).toBe(53);
-  });
-
-  it('uses a middle status when the species is recorded without one', () => {
-    expect(rarityIn('odd', 'LC', be)?.status).toBe('breeder');
-  });
-
-  it('is not available without a checklist', () => {
-    expect(rarityIn('robin', 'LC', null)).toBeNull();
-    expect(rarityIn('robin', 'LC', new Map())).toBeNull();
-  });
-
-  it('names IUCN as the factor when it adds the most', () => {
-    const r = rarityIn('robin', 'CR', be);
-    expect(r).toMatchObject({ score: 20, factor: 'iucn' });
+  it('is not available without a checklist, an entry or a home', () => {
+    expect(rarityIn('robin', null)).toBeNull();
+    expect(rarityIn('stray', be)).toBeNull();
+    expect(rarityIn('homeless', be)).toBeNull();
   });
 });
 
@@ -56,7 +77,7 @@ describe('rarestSpecies', () => {
   const base = { certainty: 'certain' as const, isEscape: false, deletedAt: null };
 
   it('ranks species by their rarest sighting and rolls subspecies up', () => {
-    const fr: CountryChecklist = new Map([['wryneck', { status: 'resident', scarcity: 0 }]]);
+    const fr: CountryChecklist = new Map([['wryneck', entry(0)]]);
     const rows = rarestSpecies(
       [
         { ...base, id: 'a', taxonId: 'robin', observedAt: '2026-01-01T08:00', countryId: 'BE' },
@@ -79,7 +100,6 @@ describe('rarestSpecies', () => {
         },
       ],
       lookup,
-      () => 'LC',
       new Map([
         ['BE', be],
         ['FR', fr],

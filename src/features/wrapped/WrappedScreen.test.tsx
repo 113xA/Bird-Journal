@@ -18,7 +18,7 @@ const mockWrapped: Wrapped = {
   topFamily: null,
   rarest: {
     speciesId: 'wryneck',
-    rarity: { score: 80, factor: 'scarcity', status: 'vagrant', scarcity: 1, iucn: null },
+    rarity: { score: 80, reason: 'scarcity', status: 'vagrant', homeId: null, homeKm: null },
     countryId: 'BE',
     at: '2026-05-10T07:00',
   },
@@ -79,7 +79,7 @@ describe('Wrapped', () => {
     await next();
     expect(screen.getByText(/^La première : Torcol fourmilier/)).toBeTruthy();
     await next();
-    expect(screen.getByText('Rareté 80 : Aucune donnée récente (Belgique)')).toBeTruthy();
+    expect(screen.getByText('Rareté 80 : Presque jamais observé (Belgique)')).toBeTruthy();
     await next();
     expect(screen.getByText('Mois record : mai, 3 espèces')).toBeTruthy();
     await next();

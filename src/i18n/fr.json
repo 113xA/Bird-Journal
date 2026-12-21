@@ -280,36 +280,29 @@
   "rarity": {
     "intro": "Vos espèces, classées par leur observation la plus rare, de 0 à 100.",
     "how": "Comment c’est calculé",
-    "formula": "Pour chaque observation, dans le pays où elle a eu lieu : 50 % rareté des données (rang de l’espèce parmi les observations GBIF depuis 2000), 30 % statut dans le pays (nicheur, hivernant, migrateur, erratique), 20 % catégorie UICN mondiale. Une espèce sans donnée dans le pays compte comme erratique. Statuts dérivés des données GBIF.",
+    "formula": "Un seul score, fait de deux choses : l’espèce est-elle peu observée dans le pays (son rang parmi les données GBIF depuis 2000), et à quelle distance se trouve le pays le plus proche où elle vit. L’une des deux suffit à la rendre rare. À partir de 4 000 km, le score est au maximum. Un pays compte comme lieu de vie quand l’espèce y représente une part normale des données d’oiseaux.",
     "empty": "Aucune observation avec un pays connu pour l’instant.",
     "thisCountry": "ce pays",
     "score": "Rareté {{score}}",
     "rowA11y": "{{name}}, rareté {{score}} sur 100. {{why}}. {{when}}",
     "why": {
-      "scarcity": "Peu observé ({{country}})",
-      "unrecorded": "Aucune donnée récente ({{country}})",
-      "status": {
-        "vagrant": "Erratique ({{country}})",
-        "migrant": "De passage ({{country}})",
-        "winterer": "Hivernant ({{country}})",
-        "breeder": "Nicheur ({{country}})",
-        "resident": "Sédentaire ({{country}})",
-        "seasonal": "Présent une partie de l’année ({{country}})"
-      },
-      "iucn": {
-        "NT": "Quasi menacé (UICN)",
-        "VU": "Vulnérable (UICN)",
-        "EN": "En danger (UICN)",
-        "CR": "En danger critique (UICN)",
-        "EW": "Éteint à l’état sauvage (UICN)",
-        "EX": "Éteint (UICN)",
-        "LC": "Préoccupation mineure (UICN)",
-        "other": "Statut UICN"
-      },
       "common": "Souvent observé ({{country}})",
-      "uncommon": "Assez peu observé ({{country}})"
+      "uncommon": "Assez peu observé ({{country}})",
+      "rare": "Peu observé ({{country}})",
+      "veryRare": "Très peu observé ({{country}})",
+      "exceptional": "Presque jamais observé ({{country}})",
+      "distance": "Vit à {{km}} km de là, au plus près : {{home}}",
+      "nextDoor": "Vit dans un pays voisin : {{home}}"
     },
-    "scoreWhy": "Rareté {{score}} : {{why}}"
+    "scoreWhy": "Rareté {{score}} : {{why}}",
+    "locale": "fr-BE",
+    "levels": {
+      "common": "Commun",
+      "uncommon": "Peu commun",
+      "rare": "Rare",
+      "veryRare": "Très rare",
+      "exceptional": "Exceptionnel"
+    }
   },
   "goals": {
     "heading": "Objectifs",

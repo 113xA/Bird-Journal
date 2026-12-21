@@ -35,10 +35,10 @@ const sightings = [
 ];
 const rarity = (score: number) => ({
   score,
-  factor: 'scarcity' as const,
+  reason: 'scarcity' as const,
   status: 'vagrant' as const,
-  scarcity: 1,
-  iucn: null,
+  homeId: null,
+  homeKm: null,
 });
 const rarityOf = (id: string) => {
   const x = sightings.find((y) => y.id === id);

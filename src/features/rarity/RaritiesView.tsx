@@ -19,11 +19,11 @@ export function RaritiesView({ header }: { header: ReactNode }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const { rare, lookup, loading } = useRarity();
-  const countryIds = useMemo(
-    () => rare.flatMap((r) => (r.sighting.countryId ? [r.sighting.countryId] : [])),
+  const placeIds = useMemo(
+    () => rare.flatMap((r) => [r.sighting.countryId, r.rarity.homeId].flatMap((p) => p ?? [])),
     [rare],
   );
-  const countries = useRegionNames(countryIds);
+  const places = useRegionNames(placeIds);
   const [explain, setExplain] = useState(false);
 
   const top = (
@@ -61,8 +61,8 @@ export function RaritiesView({ header }: { header: ReactNode }) {
   const row = ({ item }: { item: RareSpecies }) => {
     const taxon = lookup(item.speciesId);
     const name = taxon ? displayNames(taxon, lang).primary : item.speciesId;
-    const country = item.sighting.countryId ? countries.get(item.sighting.countryId) : undefined;
-    const why = whyLine(item.rarity, country, t);
+    const country = places.get(item.sighting.countryId ?? '');
+    const why = whyLine(item.rarity, country, places.get(item.rarity.homeId ?? ''), t);
     const when = formatDay(item.sighting.observedAt, i18n.language);
     return (
       <Pressable

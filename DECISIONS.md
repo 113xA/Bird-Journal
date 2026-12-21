@@ -20,10 +20,12 @@ Log of product and technical decisions. Newest at the bottom of each section.
 
 ## Rarity
 
-- Score 0–100 per sighting, computed offline in the pipeline: 50% regional scarcity (GBIF occurrence share in the country/region), 30% local occurrence status (breeder / migrant / winterer / vagrant), 20% IUCN category.
-- A species ranks by its rarest sighting. The "why" line names the dominant factor.
-- 2026-12-16: the score is computed in the app from the pipeline's per-country data (scarcity, status) and the species' IUCN category, so tuning it needs no data rebuild. Country level only: GBIF statuses exist for countries, Europe and WP, not admin regions.
-- Points: status resident 0, breeder 15, winterer 30, migrant 40, vagrant 100; IUCN LC 0, NT 25, VU 50, EN 75, CR/EW/EX 100. DD or missing IUCN: its 20% is shared out over the other two. A species with no record in the country scores as scarcity 1 and vagrant. No checklist for the country: rarity "not available" (no score).
+- One score, 0–100 (2026-12-21, replaces the 50/30/20 mix of scarcity, status and IUCN): how rarely the species is recorded in the country, or how far the nearest country is where it lives, whichever is higher. Formula in `src/domain/rarity/score.ts`, shared by the pipeline (which stores it per country) and the app. Levels every 20 points: common, uncommon, rare, very rare, exceptional.
+- Home: a species lives in a country when its share of the bird records there is at least 1/100 of its share in its best country with a million records or more, and at least 1/1000 of its best country with 10,000 or more; never on fewer than 5 records. One threshold on all countries failed: a trip to one marsh in Chad made the Black Stork a stranger in Belgium. A plain count failed too: 395 records of lost American Robins in Britain.
+- Distance: outline to outline between countries, on a 0.2° grid. Under 25 km counts as neighbors (0 km). Parts more than 2,000 km from a country's main land are left out: French Guiana is not in France's records.
+- A sighting is rated where it happened, so its score does not change later. A species never recorded in that country is rated by distance alone. The World list rates each species in the country where it is the least scarce.
+- A species ranks by its rarest sighting. IUCN status is shown on its own, no longer part of the score.
+- Checked for Belgium: Wood Pigeon 0, Canada Goose 1, Short-eared Owl 21, Snowy Owl 40, Great Grey Owl 66, Blue Jay 98, American Robin 98.
 
 ## Content
 
@@ -60,6 +62,7 @@ Log of product and technical decisions. Newest at the bottom of each section.
 ## Design
 
 - See `docs/DESIGN.md`.
+- 2026-12-21: Feather look dropped at the user's request. Replaced by a photorealistic 3D sky and liquid glass windows. The glass is drawn in the 3D scene, because browser glass effects do not bend edges in every browser. See `docs/PLAN_V2.md`.
 
 ## Data sources (checked 2026-12-12)
 

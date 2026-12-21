@@ -31,7 +31,9 @@ export function WrappedScreen() {
   useEffect(() => warmUpShare(), []);
 
   const countryIds = w
-    ? [w.topCountry?.countryId, w.rarest?.countryId].flatMap((x) => (x ? [x] : []))
+    ? [w.topCountry?.countryId, w.rarest?.countryId, w.rarest?.rarity.homeId].flatMap((x) =>
+        x ? [x] : [],
+      )
     : [];
   const countries = useRegionNames(countryIds);
   const rarestId = w?.rarest?.speciesId ?? null;

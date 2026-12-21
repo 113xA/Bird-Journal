@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { smallPhotoUrl } from '@/domain/data/photoUrl';
+import { rarityScore } from '@/domain/rarity/score';
 import { fuzzyMatch, type SearchTerm } from '@/domain/search/fuzzy';
 import { normalizeName } from '@/domain/search/normalize';
 
@@ -166,18 +167,59 @@ export interface ChecklistEntry {
   taxonId: string;
   status: ResidenceStatus;
   scarcity: number;
+  /** 0–100, or null when no home country is known (src/domain/rarity). */
+  rarity: number | null;
+  atHome: boolean;
+  /** Nearest country where the species lives, when it does not live in this region. */
+  homeId: string | null;
+  homeKm: number | null;
 }
 
 export async function checklist(db: SQLiteDatabase, regionId: string): Promise<ChecklistEntry[]> {
   const rows = await db.getAllAsync<Raw>(
-    'SELECT taxon_id, status, scarcity FROM region_species WHERE region_id = ?',
+    'SELECT taxon_id, status, scarcity, rarity, home_id, home_km FROM region_species WHERE region_id = ?',
     [regionId],
   );
   return rows.map((r) => ({
     taxonId: String(r.taxon_id),
     status: String(r.status) as ResidenceStatus,
     scarcity: Number(r.scarcity),
+    rarity: r.rarity == null ? null : Number(r.rarity),
+    atHome: r.home_id === regionId,
+    homeId: r.home_id == null || r.home_id === regionId ? null : String(r.home_id),
+    homeKm: r.home_id == null || r.home_id === regionId ? null : Number(r.home_km),
   }));
+}
+
+/**
+ * Checklist entries for species never recorded in a country: a first for it, rated by the
+ * distance to the nearest country where the species lives.
+ */
+export async function strays(
+  db: SQLiteDatabase,
+  countryId: string,
+  taxonIds: string[],
+): Promise<ChecklistEntry[]> {
+  const out: ChecklistEntry[] = [];
+  for (const taxonId of taxonIds) {
+    const home = await db.getFirstAsync<{ id: string; km: number; scarcity: number }>(
+      `SELECT d.to_id id, d.km, rs.scarcity FROM region_distance d
+       JOIN region_species rs ON rs.region_id = d.to_id AND rs.taxon_id = ?
+       WHERE d.from_id = ? AND rs.home_id = rs.region_id
+       ORDER BY d.km, rs.scarcity LIMIT 1`,
+      [taxonId, countryId],
+    );
+    out.push({
+      taxonId,
+      status: 'vagrant',
+      scarcity: 1,
+      rarity: home ? rarityScore(null, home) : null,
+      atHome: false,
+      homeId: home?.id ?? null,
+      homeKm: home?.km ?? null,
+    });
+  }
+  return out;
 }
 
 export async function sources(db: SQLiteDatabase): Promise<Source[]> {
@@ -217,13 +259,24 @@ export async function wpCountryIds(db: SQLiteDatabase): Promise<Set<string>> {
   return new Set(r ? (JSON.parse(r.value) as string[]) : []);
 }
 
-/** Every living species: the checklist of the whole world. Extinct ones can no longer be seen. */
+/**
+ * Every living species: the checklist of the whole world, each rated in the country where it is
+ * the least scarce. Extinct ones can no longer be seen.
+ */
 export async function worldChecklist(db: SQLiteDatabase): Promise<ChecklistEntry[]> {
   const rows = await db.getAllAsync<Raw>(
-    `SELECT id FROM taxon WHERE rank = 'species' AND COALESCE(iucn, '') NOT IN ('EX', 'EW')
+    `SELECT id, home_id, home_rarity FROM taxon WHERE rank = 'species' AND COALESCE(iucn, '') NOT IN ('EX', 'EW')
      ORDER BY sort_order`,
   );
-  return rows.map((r) => ({ taxonId: String(r.id), status: 'resident', scarcity: 0 }));
+  return rows.map((r) => ({
+    taxonId: String(r.id),
+    status: 'resident',
+    scarcity: Number(r.home_rarity ?? 0) / 100,
+    rarity: r.home_rarity == null ? null : Number(r.home_rarity),
+    atHome: true,
+    homeId: r.home_id == null ? null : String(r.home_id),
+    homeKm: null,
+  }));
 }
 
 /** Checklist sizes (vagrants optional) for several regions at once. */

@@ -7,7 +7,11 @@ import { RaritiesView } from './RaritiesView';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (p: unknown) => mockPush(p) } }));
 jest.mock('@/features/places/useRegionNames', () => ({
-  useRegionNames: () => new Map([['BE', 'Belgique']]),
+  useRegionNames: () =>
+    new Map([
+      ['BE', 'Belgique'],
+      ['SE', 'Suède'],
+    ]),
 }));
 const mockTaxa: Record<string, { sci: string; nameFr: string; nameEn: string }> = {
   wryneck: { sci: 'Jynx torquilla', nameFr: 'Torcol fourmilier', nameEn: 'Eurasian Wryneck' },
@@ -30,12 +34,12 @@ jest.mock('./useRarity', () => ({
       {
         speciesId: 'wryneck',
         sighting: sighting('wryneck'),
-        rarity: { score: 80, factor: 'scarcity', status: 'vagrant', scarcity: 1, iucn: 'LC' },
+        rarity: { score: 80, reason: 'distance', status: 'vagrant', homeId: 'SE', homeKm: 1677 },
       },
       {
         speciesId: 'robin',
         sighting: sighting('robin'),
-        rarity: { score: 0, factor: 'scarcity', status: 'resident', scarcity: 0, iucn: 'LC' },
+        rarity: { score: 0, reason: 'scarcity', status: 'resident', homeId: null, homeKm: null },
       },
     ],
   }),
@@ -49,7 +53,7 @@ describe('RaritiesView', () => {
     const names = screen.getAllByText(/Torcol|Rougegorge/).map((n) => n.props.children);
     expect(names).toEqual(['Torcol fourmilier', 'Rougegorge familier']);
     expect(screen.getByText('80')).toBeTruthy();
-    expect(screen.getByText('Aucune donnée récente (Belgique)')).toBeTruthy();
+    expect(screen.getByText(/^Vit à 1.677 km de là, au plus près : Suède$/)).toBeTruthy();
     expect(screen.getByText('Souvent observé (Belgique)')).toBeTruthy();
   });
 
@@ -57,8 +61,8 @@ describe('RaritiesView', () => {
     await render(<RaritiesView header={null} />);
     await fireEvent.press(screen.getByLabelText(/^Torcol fourmilier, rareté 80/));
     expect(mockPush).toHaveBeenCalledWith('/species/wryneck');
-    expect(screen.queryByText(/50 % rareté des données/)).toBeNull();
+    expect(screen.queryByText(/Un seul score/)).toBeNull();
     await fireEvent.press(screen.getByText('Comment c’est calculé'));
-    expect(screen.getByText(/50 % rareté des données/)).toBeTruthy();
+    expect(screen.getByText(/Un seul score/)).toBeTruthy();
   });
 });

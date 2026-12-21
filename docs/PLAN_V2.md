@@ -16,39 +16,43 @@ For you and a few friends. No accounts, no app store. Tuned for a computer brows
 | Counter        | Species only.                                                                                             |
 | Rarity         | One single score: how uncommon the bird is, plus how far it is from home.                                 |
 | Opens on       | Where you are now.                                                                                        |
-| Look           | Iridescent feathers, realistic 3D birds, animated all the time.                                           |
+| Look           | Photorealistic 3D sky, liquid glass windows, realistic 3D birds, animated all the time.                   |
 | Unseen birds   | Dim, light up when ticked.                                                                                |
 | Sound          | Yes, off by default.                                                                                      |
 | First delivery | A visual prototype.                                                                                       |
 
-## The idea: color made of light
+## The idea: a sky you climb
 
-The blue of a kingfisher and the green of a hummingbird are not pigment. They are light bouncing off layers in the feather, so they change with the angle. The app works the same way: it is dark and quiet until light touches it. **Color is earned: a bird you have seen has color, a bird you have not seen waits in the dark.**
+The sky is a photorealistic 3D scene: atmosphere, volumetric clouds, sun rays, moon and stars. It follows the real time of day where you are. Rarity is height: common birds live near the ground, rare ones fly above the clouds, and exceptional ones sit where the sky darkens into space.
 
 **Your flock.** The birds flying across the screen are your count. Every species you tick adds one bird to the flock. A new user has a single bird; at 200 species, 200 birds turn together. Above 300 the flock stays at 300 to keep it smooth, and the number carries on.
 
-This borrows igloo.inc's level of finish (one living scene, light as material, everything reacts), not its ice, layout or graphics.
+**Feathers.** None fall at random. Now and then one falls from a passing bird. Clicking it opens an unseen bird that is common or uncommon in Belgium.
+
+**Perching birds.** One to three birds perch on the window edges and leave when the pointer comes close.
+
+This borrows igloo.inc's level of finish (one living scene, everything reacts), not its ice, layout or graphics.
 
 ### Moments
 
-1. **Opening.** Dark. Light slides over feathers, a hummingbird becomes visible, and the count appears. Under 3 seconds, once per visit, any click skips it.
-2. **Ticking a bird.** Light sweeps across its photo and the colors come up. A bird lifts out of the row and joins the flock. The number rolls over.
-3. **Changing region.** The flock banks and flies off, the light changes direction, and the new list settles in.
-4. **Scrolling and pointing.** The flock leans with the scroll. The sheen on rows follows the pointer.
+1. **Opening.** The sky fades in at the current time of day, the glass windows slide in, and the count appears. Under 3 seconds, once per visit, any click skips it.
+2. **Ticking a bird.** A ripple runs through the glass, the photo lights up, and a bird takes off to join the flock. The count rolls up.
+3. **Changing region.** The new list settles into the glass. The sky stays where it is.
+4. **Scrolling and pointing.** Scrolling climbs the sky (see The climb). The flock leans with the scroll. Perched birds leave when the pointer comes close.
 5. **Opening a bird.** Its photo grows into the species page without a cut.
 6. **Milestones** (50, 100, a full family, a badge). The whole flock passes close to the camera.
 
-### Rarity as sheen
+### Rarity as height
 
-Each level has the sheen of a real bird, and always its name in text, so color is never the only sign.
+Each level has its own height in the sky, and always its name in text, so height is never the only sign.
 
-| Level       | Sheen                              |
-| ----------- | ---------------------------------- |
-| Common      | Slate, almost matte (jackdaw)      |
-| Uncommon    | Bottle green (mallard)             |
-| Rare        | Electric blue (kingfisher)         |
-| Very rare   | Violet to green (starling)         |
-| Exceptional | Full spectrum (hummingbird throat) |
+| Level       | Height in the sky              |
+| ----------- | ------------------------------ |
+| Common      | Near the ground                |
+| Uncommon    | Low, near the treetops         |
+| Rare        | Above the clouds               |
+| Very rare   | High, above the clouds         |
+| Exceptional | Where the sky darkens to space |
 
 ### One rarity score
 
@@ -78,22 +82,22 @@ Either one is enough to make a bird rare. Tried on today's data, for Belgium:
 
 ```
 +--------------------------------------------------------------+
-|  [flock flying behind everything]                            |
+|  [sky, clouds and flock behind the two glass windows]         |
 |                                                              |
-|   214                         Belgium v                      |
-|   of 725 species              Here  Neighbors  Europe  World |
-|                                                              |
-|   Common 98/112   Uncommon 71/140   Rare 33/180  ...         |
-|   Search a bird        All | Seen | Not seen      Sort v     |
-|--------------------------------------------------------------|
-|  (photo, color)  European Robin       Common          [ x ]  |
-|  (photo, dim)    Bluethroat           Uncommon        [   ]  |
-|  (photo, dim)    Wallcreeper          Exceptional     [   ]  |
+|  LEFT GLASS                    RIGHT GLASS                   |
+|  214 of 725 species            Search a bird                 |
+|  Here Neighbors Europe World   All | Seen | Not seen        |
+|  Common 98/112                 Sort v                        |
+|  Uncommon 71/140               ----------------------------- |
+|  Rare 33/180                   (photo, color) European Robin |
+|  Very rare / Exceptional ...   (photo, dim)   Bluethroat     |
 +--------------------------------------------------------------+
 ```
 
 The numbers above are examples, except 725, which is today's Belgian list (246 of them vagrants).
 
+- **Windows:** two liquid glass windows. Left: count, place, the five rarities. Right: search, filters, birds. The glass edges bend the sky; the center is blurred and tinted so text stays readable by day and by night.
+- **The climb:** scrolling the list climbs the sky in rarity order. Picking a rarity flies to its height. Sorted by name or family, the height stays still.
 - **Region:** Here (your country), Neighbors, your continent, World, or any country. A bird that does not live there shows its nearest home country and how far that is.
 - **Rarity:** the five levels, each with its own count. One tap filters the list.
 - **Sort:** family order, name, rarity.
@@ -114,6 +118,7 @@ The numbers above are examples, except 725, which is today's Belgian list (246 o
 | Whole app inside the 3D scene, as igloo.inc | 11,021 rows of text in 3D: poor search, zoom, screen reader and battery behavior. |
 
 - The scene loads after the list is usable, and never blocks it.
+- The glass is drawn in the 3D scene, not with browser glass effects, because those do not bend edges in every browser. The text stays ordinary HTML above it.
 - "Animated all the time" holds as long as the device keeps up. The app measures its own frame rate and lowers flock size, resolution and effects step by step. It pauses when the page is hidden, and follows the system's reduced-motion setting.
 - Targets: 60 images per second on a computer while scrolling the world list; scene download under 4 MB; text contrast at least 4.5:1 over the moving background.
 - Home countries, distances and rarity are computed in the data pipeline and shipped with the data.
@@ -132,7 +137,7 @@ The hummingbird was viewed online and looks right. The kingfisher has not been j
 
 Each one ends with a link to try, passing checks, and a short note.
 
-**8. Visual prototype.** The main page on a private preview address, on a computer. Real birds and photos, the opening, the flock, the sheen, a region change and the tick. Ticks are not saved. The live app does not change.
+**8. Visual prototype.** The main page on a private preview address, on a computer. The sky and glass windows, the climb, real birds and photos, the flock, falling feathers, perched birds, a region change and the tick. A slider tries any time of day (prototype only). Ticks are not saved. The live app does not change.
 _Done when you say the look is right, or what to change._
 
 **9. The working list.** The new rarity score, filters, counts, tick card, past dates, undo. Becomes the main page of the live app, with the look approved in 8.

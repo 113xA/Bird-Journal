@@ -280,36 +280,29 @@
   "rarity": {
     "intro": "Your species, ranked by their rarest sighting, from 0 to 100.",
     "how": "How it is calculated",
-    "formula": "For each sighting, in the country where it happened: 50% scarcity of records (the species’ rank among GBIF records since 2000), 30% status in the country (breeder, winterer, migrant, vagrant), 20% global IUCN category. A species with no records in the country counts as a vagrant. Statuses derived from GBIF records.",
+    "formula": "One score, made of two things: how rarely the species is recorded in the country (its rank among GBIF records since 2000), and how far away the nearest country is where it lives. Either one is enough to make it rare. From 4,000 km on, the score is at its highest. A country counts as home when the species makes up a normal share of the bird records there.",
     "empty": "No sightings with a known country yet.",
     "thisCountry": "this country",
     "score": "Rarity {{score}}",
     "rowA11y": "{{name}}, rarity {{score}} out of 100. {{why}}. {{when}}",
     "why": {
-      "scarcity": "Rarely recorded ({{country}})",
-      "unrecorded": "No recent records ({{country}})",
-      "status": {
-        "vagrant": "Vagrant ({{country}})",
-        "migrant": "Passage migrant ({{country}})",
-        "winterer": "Winter visitor ({{country}})",
-        "breeder": "Breeds here ({{country}})",
-        "resident": "Resident ({{country}})",
-        "seasonal": "Present part of the year ({{country}})"
-      },
-      "iucn": {
-        "NT": "Near threatened (IUCN)",
-        "VU": "Vulnerable (IUCN)",
-        "EN": "Endangered (IUCN)",
-        "CR": "Critically endangered (IUCN)",
-        "EW": "Extinct in the wild (IUCN)",
-        "EX": "Extinct (IUCN)",
-        "LC": "Least concern (IUCN)",
-        "other": "IUCN status"
-      },
       "common": "Often recorded ({{country}})",
-      "uncommon": "Fairly scarce ({{country}})"
+      "uncommon": "Fairly scarce ({{country}})",
+      "rare": "Rarely recorded ({{country}})",
+      "veryRare": "Very rarely recorded ({{country}})",
+      "exceptional": "Almost never recorded ({{country}})",
+      "distance": "Nearest home {{km}} km away: {{home}}",
+      "nextDoor": "Lives in a neighboring country: {{home}}"
     },
-    "scoreWhy": "Rarity {{score}}: {{why}}"
+    "scoreWhy": "Rarity {{score}}: {{why}}",
+    "locale": "en-GB",
+    "levels": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "veryRare": "Very rare",
+      "exceptional": "Exceptional"
+    }
   },
   "goals": {
     "heading": "Goals",

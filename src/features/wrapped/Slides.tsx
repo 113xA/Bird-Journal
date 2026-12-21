@@ -188,7 +188,7 @@ export function Slide({ kind, c }: { kind: SlideKind; c: SlideContext }) {
           <Line color={g.ink} delay={700}>
             {t('rarity.scoreWhy', {
               score: r.rarity.score,
-              why: whyLine(r.rarity, c.country(r.countryId), t),
+              why: whyLine(r.rarity, c.country(r.countryId), c.country(r.rarity.homeId), t),
             })}
           </Line>
         </View>

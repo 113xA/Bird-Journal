@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS taxon (
   id TEXT PRIMARY KEY, rank TEXT NOT NULL, parent_id TEXT,
   sci TEXT NOT NULL, name_fr TEXT, name_en TEXT,
   order_sci TEXT, family_sci TEXT, family_fr TEXT, family_en TEXT,
-  sort_order INTEGER NOT NULL, iucn TEXT, wp_status TEXT, profile_level TEXT
+  sort_order INTEGER NOT NULL, iucn TEXT, wp_status TEXT, profile_level TEXT,
+  home_id TEXT, home_rarity INTEGER
 );
 CREATE INDEX IF NOT EXISTS taxon_sci ON taxon (sci);
 CREATE TABLE IF NOT EXISTS taxon_alias (
@@ -43,7 +44,11 @@ CREATE TABLE IF NOT EXISTS region (
 CREATE TABLE IF NOT EXISTS region_geom (region_id TEXT PRIMARY KEY, geojson TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS region_species (
   region_id TEXT NOT NULL, taxon_id TEXT NOT NULL, status TEXT, scarcity REAL,
-  source_id TEXT NOT NULL, PRIMARY KEY (region_id, taxon_id)
+  source_id TEXT NOT NULL, rarity INTEGER, home_id TEXT, home_km INTEGER,
+  PRIMARY KEY (region_id, taxon_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS region_distance (
+  from_id TEXT NOT NULL, to_id TEXT NOT NULL, km INTEGER NOT NULL, PRIMARY KEY (from_id, to_id)
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS presence_month (
   taxon_id TEXT NOT NULL, region_id TEXT NOT NULL,
@@ -57,3 +62,12 @@ CREATE TABLE IF NOT EXISTS range_cell (
   PRIMARY KEY (taxon_id, cell)
 ) WITHOUT ROWID;
 `;
+
+/** Columns added after the first build: an existing reference.db gets them on opening. */
+export const ADDED_COLUMNS: [table: string, column: string, type: string][] = [
+  ['taxon', 'home_id', 'TEXT'],
+  ['taxon', 'home_rarity', 'INTEGER'],
+  ['region_species', 'rarity', 'INTEGER'],
+  ['region_species', 'home_id', 'TEXT'],
+  ['region_species', 'home_km', 'INTEGER'],
+];

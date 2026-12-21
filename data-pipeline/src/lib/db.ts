@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { REFERENCE_SCHEMA } from '../schema.ts';
+import { ADDED_COLUMNS, REFERENCE_SCHEMA } from '../schema.ts';
 
 export const PIPELINE_ROOT = join(import.meta.dirname, '..', '..');
 export const OUT_DB = join(PIPELINE_ROOT, 'out', 'reference.db');
@@ -13,6 +13,10 @@ export function openReferenceDb(path = OUT_DB): DatabaseSync {
   // Stages may run side by side: wait for the other's write instead of failing.
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 60000;');
   db.exec(REFERENCE_SCHEMA);
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const has = db.prepare(`SELECT 1 FROM pragma_table_info(?) WHERE name = ?`).get(table, column);
+    if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
   return db;
 }
 

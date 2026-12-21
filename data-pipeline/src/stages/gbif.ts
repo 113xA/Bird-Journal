@@ -13,6 +13,9 @@ import {
   sumByTaxon,
 } from '../lib/gbif.ts';
 import { cachedJson } from '../lib/http.ts';
+import { homeCountries } from '../lib/homes.ts';
+import { rarityScore } from '../../../src/domain/rarity/score.ts';
+import { storeDistances } from './distances.ts';
 import { WP_COUNTRIES } from './regions.ts';
 
 const AVES = 212;
@@ -121,13 +124,52 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
   }
 
   const insertSpecies = db.prepare(
-    `INSERT OR REPLACE INTO region_species (region_id, taxon_id, status, scarcity, source_id)
-     VALUES (?, ?, ?, ?, 'gbif')`,
+    `INSERT OR REPLACE INTO region_species (region_id, taxon_id, status, scarcity, source_id, rarity, home_id, home_km)
+     VALUES (?, ?, ?, ?, 'gbif', ?, ?, ?)`,
   );
   const insertPresence = db.prepare(
     `INSERT OR REPLACE INTO presence_month VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   let unmatchedRecords = 0;
+  const totalsOf = new Map(
+    [...regions].map(([id, rc]) => [id, sumByTaxon(rc.total, keyToTaxon, (a, b) => a + b)]),
+  );
+  const scarcityOf = new Map([...totalsOf].map(([id, t]) => [id, scarcityByRank(t)]));
+  const homes = homeCountries(
+    new Map(
+      countries.map((c) => [c, { all: regions.get(c)!.allTotal, species: totalsOf.get(c)! }]),
+    ),
+  );
+  const distances = storeDistances(db, countries);
+  /** Countries a region is made of: itself, or a continent's. */
+  const members = new Map<string, string[]>(countries.map((c) => [c, [c]]));
+  members.set(
+    'WP',
+    countries.filter((c) => WP_COUNTRIES.has(c)),
+  );
+  for (const id of Object.keys(CONTINENTS)) {
+    const rows = db
+      .prepare(`SELECT id FROM region WHERE level = 'country' AND parent_id = ?`)
+      .all(id) as { id: string }[];
+    members.set(
+      id,
+      rows.map((r) => r.id),
+    );
+  }
+  /** Where a species of a region is at home: there (km 0, its own id) or in the nearest country. */
+  const nearestHome = (regionId: string, taxonId: string): { id: string; km: number } | null => {
+    const at = homes.get(taxonId);
+    if (!at) return null;
+    let best: { id: string; km: number } | null = null;
+    for (const from of members.get(regionId) ?? []) {
+      if (at.has(from)) return { id: regionId, km: 0 };
+      for (const to of at) {
+        const km = distances.get(from)?.get(to);
+        if (km != null && (!best || km < best.km)) best = { id: to, km };
+      }
+    }
+    return best;
+  };
   inTransaction(db, () => {
     upsertSource(db, {
       id: 'gbif',
@@ -142,9 +184,9 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
       if (regionId === 'WP') {
         for (const [key, n] of rc.total) if (!keyToTaxon.has(key)) unmatchedRecords += n;
       }
-      const totals = sumByTaxon(rc.total, keyToTaxon, (a, b) => a + b);
+      const totals = totalsOf.get(regionId)!;
       const monthly = sumByTaxon(rc.monthly, keyToTaxon, (a, b) => a.map((v, i) => v + b[i]!));
-      const scarcity = scarcityByRank(totals);
+      const scarcity = scarcityOf.get(regionId)!;
       for (const [taxonId, total] of totals) {
         if (regionId === 'WP' && total < WP_MIN_RECORDS) continue;
         const presence = relativePresence(
@@ -152,9 +194,32 @@ export async function runGbif(db: DatabaseSync): Promise<void> {
           rc.allMonthly,
         );
         const status = deriveStatus(total, rc.allTotal, presence, boreal.has(regionId));
-        insertSpecies.run(regionId, taxonId, status, scarcity.get(taxonId) ?? 1);
+        const here = scarcity.get(taxonId) ?? 1;
+        const home = nearestHome(regionId, taxonId);
+        const away =
+          home && home.id !== regionId
+            ? { km: home.km, scarcity: scarcityOf.get(home.id)!.get(taxonId) ?? 1 }
+            : null;
+        insertSpecies.run(
+          regionId,
+          taxonId,
+          status,
+          here,
+          rarityScore(here, away),
+          home?.id ?? null,
+          home?.km ?? null,
+        );
         insertPresence.run(taxonId, regionId, ...presence.map((v) => Math.round(v * 100)));
       }
+    }
+    db.exec(`UPDATE taxon SET home_id = NULL, home_rarity = NULL`);
+    const setHome = db.prepare(`UPDATE taxon SET home_id = ?, home_rarity = ? WHERE id = ?`);
+    for (const [taxonId, at] of homes) {
+      // The home where it is the least scarce: the World list scores each species there.
+      const [id, scarcity] = [...at]
+        .map((c) => [c, scarcityOf.get(c)!.get(taxonId) ?? 1] as const)
+        .reduce((a, b) => (b[1] < a[1] ? b : a));
+      setHome.run(id, rarityScore(scarcity, null), taxonId);
     }
     db.exec(`
       UPDATE taxon SET wp_status = NULL, profile_level = NULL;

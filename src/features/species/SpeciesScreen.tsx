@@ -65,8 +65,8 @@ export function SpeciesScreen() {
   const { list } = useLifeList();
   const ring = list.find((e) => e.speciesId === id)?.ring;
   const rarest = useRarity().rare.find((r) => r.speciesId === id);
-  const rarestCountry = useRegionNames(
-    rarest?.sighting.countryId ? [rarest.sighting.countryId] : [],
+  const rarestPlaces = useRegionNames(
+    [rarest?.sighting.countryId, rarest?.rarity.homeId].flatMap((r) => (r ? [r] : [])),
   );
   const [open, setOpen] = useState<Set<string>>(() => new Set(['identification']));
 
@@ -146,9 +146,8 @@ export function SpeciesScreen() {
                 score: rarest.rarity.score,
                 why: whyLine(
                   rarest.rarity,
-                  rarest.sighting.countryId
-                    ? rarestCountry.get(rarest.sighting.countryId)
-                    : undefined,
+                  rarestPlaces.get(rarest.sighting.countryId ?? ''),
+                  rarestPlaces.get(rarest.rarity.homeId ?? ''),
                   t,
                 ),
               })}
