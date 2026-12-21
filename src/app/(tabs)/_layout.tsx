@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { type ColorValue, Pressable, StyleSheet, View } from 'react-native';
+import { type ColorValue, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { bottomInset } from '@/ui/bottomInset';
@@ -18,6 +18,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const bar = { backgroundColor: theme.surface, borderTopColor: theme.hairline };
   return (
     <Tabs
       safeAreaInsets={{ bottom: bottomInset(insets.bottom) }}
@@ -25,7 +26,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.action,
         tabBarInactiveTintColor: theme.secondary,
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline },
+        tabBarStyle: bar,
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
         sceneStyle: { backgroundColor: theme.surface },
       }}
@@ -33,13 +34,18 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t('tabs.journal'),
-          tabBarIcon: (p) => <TabIcon name="menu-book" {...p} />,
+          title: t('tabs.birds'),
+          tabBarIcon: (p) => <TabIcon name="checklist" {...p} />,
+          // On the web the list fills the window and has its own way to the other pages.
+          tabBarStyle: Platform.OS === 'web' ? { display: 'none' } : bar,
         }}
       />
       <Tabs.Screen
-        name="places"
-        options={{ title: t('tabs.places'), tabBarIcon: (p) => <TabIcon name="place" {...p} /> }}
+        name="journal"
+        options={{
+          title: t('tabs.journal'),
+          tabBarIcon: (p) => <TabIcon name="menu-book" {...p} />,
+        }}
       />
       <Tabs.Screen
         name="add-placeholder"
@@ -68,6 +74,8 @@ export default function TabsLayout() {
         name="stats"
         options={{ title: t('tabs.stats'), tabBarIcon: (p) => <TabIcon name="insights" {...p} /> }}
       />
+      {/* Reached from the bird list, behind the name of the place. */}
+      <Tabs.Screen name="places" options={{ title: t('tabs.places'), href: null }} />
     </Tabs>
   );
 }

@@ -54,16 +54,13 @@ export async function loadGeometries(
   return new Map(ids.flatMap((id) => (file[id] ? [[id, file[id]] as const] : [])));
 }
 
-/**
- * The web core keeps a photo address only for species without a bundled thumbnail; the others
- * (Western Palearctic) have a static file.
- */
+/** Species with a thumbnail file use it (Western Palearctic); the others, their photo's address. */
 export async function thumbUri(db: SQLiteDatabase, taxonId: string): Promise<string | null> {
-  const remote = await remoteThumb(db, taxonId);
-  if (remote) return remote;
-  const r = await db.getFirstAsync<{ wp_status: string | null }>(
-    'SELECT wp_status FROM taxon WHERE id = ?',
+  const file = await db.getFirstAsync(
+    `SELECT 1 FROM media WHERE taxon_id = ? AND thumb_asset IS NOT NULL`,
     [taxonId],
   );
-  return r?.wp_status ? `/data/thumbs/${taxonId}.jpg?v=${REFERENCE_VERSION}` : null;
+  return file
+    ? `/data/thumbs/${taxonId}.jpg?v=${REFERENCE_VERSION}`
+    : await remoteThumb(db, taxonId);
 }

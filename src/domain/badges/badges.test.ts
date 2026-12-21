@@ -92,3 +92,31 @@ describe('evaluateBadges', () => {
     expect(byId(evaluateBadges(split, ctx)).get('every-month')?.current).toBe(6);
   });
 });
+
+describe('undated sightings', () => {
+  const sp = (i: number) => `sp${i}`;
+  const undated = (i: number): BadgeSighting => ({
+    id: `u${i}`,
+    observedAt: '',
+    speciesId: sp(i),
+    orderSci: null,
+    familySci: null,
+    iucn: null,
+    continentId: null,
+    countryId: null,
+    siteId: null,
+    rarity: null,
+    vagrant: false,
+  });
+
+  test('undated sightings count for all-time badges only', () => {
+    const list = Array.from({ length: 10 }, (_, i) => undated(i));
+    const b = byId(evaluateBadges(list, ctx));
+    expect(b.get('life-10')?.current).toBe(10);
+    expect(b.get('life-10')?.earned?.observationId).toBe('u9');
+    expect(b.get('year-100')?.current).toBe(0);
+    expect(b.get('every-month')?.current).toBe(0);
+    expect(b.get('day-10')?.current).toBe(0);
+    expect(b.get('day-10')?.earned).toBeNull();
+  });
+});

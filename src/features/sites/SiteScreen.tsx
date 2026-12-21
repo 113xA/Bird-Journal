@@ -6,7 +6,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal } from '@/db/DataProvider';
-import { lifeList } from '@/domain/lifelist/lifelist';
+import { isDated, lifeList } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
 import { activeSites } from '@/features/journal/repo';
 import { toSighting, useLifeList } from '@/features/journal/useLifeList';
@@ -30,7 +30,9 @@ export function SiteScreen() {
   const [year, setYear] = useState<string | null>(null);
 
   const here = useMemo(() => observations.filter((o) => o.siteId === id), [observations, id]);
-  const years = [...new Set(here.map((o) => o.observedAt.slice(0, 4)))].sort().reverse();
+  const years = [...new Set(here.filter(isDated).map((o) => o.observedAt.slice(0, 4)))]
+    .sort()
+    .reverse();
   const list = useMemo(
     () =>
       lifeList(here.filter((o) => !year || o.observedAt.startsWith(year)).map(toSighting), (x) =>

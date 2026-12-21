@@ -78,11 +78,12 @@
     "lint": "expo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p data-pipeline",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p data-pipeline && tsc --noEmit -p scene",
     "test": "jest",
     "pipeline": "tsx data-pipeline/src/cli.ts",
     "db:generate": "drizzle-kit generate",
-    "deploy:web": "tsx scripts/fetch-maps.ts && expo export -p web && tsx scripts/vercel-output.ts && npx --yes vercel@latest deploy --prebuilt --prod",
+    "scene:build": "npm --prefix scene install --no-audit --no-fund && npm --prefix scene run build",
+    "deploy:web": "tsx scripts/fetch-maps.ts && npm run scene:build && expo export -p web && tsx scripts/vercel-output.ts && npx --yes vercel@latest deploy --prebuilt --prod",
     "postinstall": "tsx scripts/copy-map-worker.ts",
     "maps:fetch": "tsx scripts/fetch-maps.ts"
   },
@@ -92,7 +93,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/data-pipeline/cache/",
-      "/data-pipeline/out/"
+      "/data-pipeline/out/",
+      "/scene/"
     ],
     "setupFiles": [
       "<rootDir>/jest.setup.js"

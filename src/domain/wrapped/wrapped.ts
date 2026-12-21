@@ -1,6 +1,6 @@
 import type { BadgeStatus } from '../badges/badges';
 import type { PlacedSighting } from '../catalog/progress';
-import { countableSpecies, lifeList, type TaxonLookup } from '../lifelist/lifelist';
+import { countableSpecies, isDated, lifeList, type TaxonLookup } from '../lifelist/lifelist';
 import type { Rarity } from '../rarity/rarity';
 
 export interface WrappedRarest {
@@ -41,10 +41,11 @@ export type RarityOf = (sightingId: string) => { speciesId: string; rarity: Rari
 
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
 
-/** Years with at least one countable sighting, latest first. */
+/** Years with at least one dated countable sighting, latest first. Undated sightings belong to no year. */
 export function wrappedYears(sightings: PlacedSighting[], lookup: TaxonLookup): number[] {
   const years = new Set<number>();
-  for (const s of sightings) if (countableSpecies(s, lookup)) years.add(yearOf(s.observedAt));
+  for (const s of sightings)
+    if (isDated(s) && countableSpecies(s, lookup)) years.add(yearOf(s.observedAt));
   return [...years].sort((a, b) => b - a);
 }
 
@@ -64,7 +65,7 @@ export function buildWrapped(
   familyOf: FamilyOf,
 ): Wrapped | null {
   const rows = sightings
-    .filter((s) => yearOf(s.observedAt) === year)
+    .filter((s) => isDated(s) && yearOf(s.observedAt) === year)
     .flatMap((s) => {
       const sp = countableSpecies(s, lookup);
       return sp ? [{ s, sp }] : [];
@@ -98,8 +99,9 @@ export function buildWrapped(
       };
   }
 
+  // An undated first sighting is never a lifer of a year: the species is not new in any dated year.
   const lifers = lifeList(sightings, lookup)
-    .filter((e) => yearOf(e.first.observedAt) === year)
+    .filter((e) => isDated(e.first) && yearOf(e.first.observedAt) === year)
     .map((e) => ({ speciesId: e.speciesId, at: e.first.observedAt }));
 
   const monthCounts = months.map((m) => m.size);

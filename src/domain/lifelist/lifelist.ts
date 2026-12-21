@@ -14,6 +14,17 @@ export interface TaxonRank {
   parentId: string | null;
 }
 
+/**
+ * `observedAt` of a sighting whose date was not remembered: seen in the past, date unknown.
+ * It sorts before every dated sighting. Never shown, never used to make up a date.
+ */
+export const UNDATED = '';
+
+/** True when the sighting has a known date (not {@link UNDATED}). */
+export function isDated(s: { observedAt: string }): boolean {
+  return s.observedAt !== UNDATED;
+}
+
 export type TaxonLookup = (taxonId: string) => TaxonRank | undefined;
 
 /** Species a sighting counts for: subspecies roll up to their species. */

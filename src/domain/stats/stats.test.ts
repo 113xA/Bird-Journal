@@ -68,3 +68,37 @@ describe('stats', () => {
     expect(liferCurve([])).toEqual([]);
   });
 });
+
+describe('undated sightings', () => {
+  test('totals count an undated species but not its day', () => {
+    const sightings = [s('robin', '2025-03-01T08:00:00+01:00'), s('wren', '')];
+    expect(totals(sightings, lookup)).toEqual({ species: 2, sightings: 2, countries: 1, days: 1 });
+  });
+
+  test('byYear drops undated sightings and their lifers', () => {
+    const sightings = [s('robin', '2025-03-01T08:00:00+01:00'), s('wren', '')];
+    expect(byYear(sightings, lifeList(sightings, lookup), lookup)).toEqual([
+      { year: 2025, species: 1, lifers: 1, sightings: 1 },
+    ]);
+  });
+
+  test('a species seen only undated has no year row', () => {
+    const sightings = [s('wren', '')];
+    expect(byYear(sightings, lifeList(sightings, lookup), lookup)).toEqual([]);
+  });
+
+  test('liferCurve has no point for undated species but counts them in the total', () => {
+    const sightings = [
+      s('wren', ''),
+      s('robin', '2025-03-01T08:00:00+01:00'),
+      s('tit', '2025-03-20T08:00:00+01:00'),
+    ];
+    expect(liferCurve(lifeList(sightings, lookup))).toEqual([{ month: '2025-03', total: 3 }]);
+  });
+
+  test('byMonth ignores undated sightings', () => {
+    const sightings = [s('wren', ''), s('robin', '2025-03-01T08:00:00+01:00')];
+    expect(byMonth(sightings, 2025, lookup)[2]).toBe(1);
+    expect(byMonth(sightings, 2025, lookup).reduce((a, b) => a + b, 0)).toBe(1);
+  });
+});

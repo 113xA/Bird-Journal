@@ -4,7 +4,8 @@
     "places": "Lieux",
     "add": "Ajouter",
     "map": "Carte",
-    "stats": "Bilan"
+    "stats": "Bilan",
+    "birds": "Oiseaux"
   },
   "common": {
     "notAvailable": "Non disponible",
@@ -16,6 +17,90 @@
     "sources": "Sources et licences",
     "comingSoon": "Arrive au jalon {{n}}.",
     "derivedFromGbif": "Listes déduites des données GBIF."
+  },
+  "birds": {
+    "title": "Oiseaux",
+    "loading": "Le ciel arrive…",
+    "neighbors": "Pays voisins",
+    "world": "Monde",
+    "otherCountry": "Autre pays…",
+    "lists": "Listes",
+    "of_one": "sur {{total}} espèce",
+    "of_other": "sur {{total}} espèces",
+    "places": "Provinces et lieux",
+    "search": "Chercher un oiseau",
+    "results_one": "{{n}} oiseau",
+    "results_other": "{{n}} oiseaux",
+    "showLabel": "Oiseaux à afficher",
+    "show": {
+      "all": "Tous",
+      "seen": "Vus",
+      "missing": "Pas encore vus"
+    },
+    "viewLabel": "Présentation",
+    "view": {
+      "photos": "Photos",
+      "lines": "Liste"
+    },
+    "sortLabel": "Trier",
+    "sort": {
+      "common": "Du plus commun au plus rare",
+      "rarity": "Du plus rare au plus commun",
+      "family": "Par famille",
+      "name": "Par nom"
+    },
+    "none": "Aucun oiseau ne correspond.",
+    "clear": "Effacer les filtres",
+    "unrated": "Rareté non disponible",
+    "away": "Vit au plus près : {{home}}, à {{km}} km",
+    "nextDoor": "Vit dans un pays voisin : {{home}}",
+    "tick": "Cocher {{name}}",
+    "untick": "Décocher {{name}}",
+    "seenCount": "{{name}}, vu {{count}} fois",
+    "open": "Ouvrir la fiche",
+    "card": {
+      "when": {
+        "now": "Maintenant",
+        "day": "Un autre jour",
+        "unknown": "Je ne sais plus"
+      },
+      "whenLabel": "Quand",
+      "day": "Jour",
+      "placeHere": "À votre position actuelle",
+      "noPlace": "Position inconnue : l’oiseau sera coché sans lieu.",
+      "undated": "Compte dans votre total, pas dans les chiffres par année.",
+      "country": "Pays",
+      "noCountry": "Non précisé",
+      "count": "Combien",
+      "less": "Un de moins",
+      "more": "Un de plus",
+      "heard": "Seulement entendu",
+      "confirm": "Confirmer",
+      "details": "Plus de détails",
+      "cancel": "Annuler",
+      "failed": "L’oiseau n’a pas pu être enregistré. Réessayez."
+    },
+    "remove": {
+      "title": "Retirer {{name}} de votre liste ?",
+      "body": "L’observation du {{day}} sera supprimée.",
+      "bodyUndated": "L’observation sera supprimée.",
+      "confirm": "Retirer",
+      "failed": "L’observation n’a pas pu être supprimée. Réessayez."
+    },
+    "added": "{{name}} est dans votre liste",
+    "removed": "{{name}} n’est plus dans votre liste",
+    "undo": "Annuler",
+    "visitor": {
+      "seen": "Déjà dans votre liste",
+      "missing": "Pas encore vu. {{level}}",
+      "seeds": "Lui donner des graines",
+      "saw": "Je l’ai vu"
+    },
+    "feather": {
+      "catch": "Attraper la plume",
+      "title": "Cette plume vous mène à"
+    },
+    "close": "Fermer"
   },
   "journal": {
     "title": "Journal",
@@ -53,6 +138,7 @@
     "date": "Date (AAAA-MM-JJ)",
     "time": "Heure (HH:MM)",
     "invalidDate": "Date ou heure non valide.",
+    "undated": "Sans date. Laissez vide, ou écrivez le jour si vous le retrouvez.",
     "saveChanges": "Enregistrer les modifications",
     "site": "Nom du site (facultatif)"
   },

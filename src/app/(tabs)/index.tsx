@@ -1,3 +1,3 @@
-import { JournalScreen } from '@/features/journal/JournalScreen';
+import { BirdsScreen } from '@/features/birds/BirdsScreen';
 
-export default JournalScreen;
+export default BirdsScreen;

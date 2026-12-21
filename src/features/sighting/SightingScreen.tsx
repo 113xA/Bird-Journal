@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import { getRegion, getTaxon } from '@/db/reference/queries';
+import { isDated, UNDATED } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
 import {
   activeSites,
@@ -80,7 +81,7 @@ export function SightingScreen() {
       // An imported "present" without a number stays that way unless the count was changed.
       const count = o.count == null && d.count === 1 ? null : d.count;
       await updateObservation(journal, id, {
-        observedAt: editedAt(o.observedAt, d.observedAt),
+        observedAt: d.observedAt ? editedAt(o.observedAt, d.observedAt) : UNDATED,
         count,
         ...(count != null && { countPresent: false }),
         certainty: d.certainty,
@@ -111,7 +112,7 @@ export function SightingScreen() {
         placeName={place ? (lang === 'fr' ? place.nameFr : place.nameEn) : null}
         siteName={site?.name ?? null}
         initial={{
-          observedAt: wallClock(o.observedAt),
+          observedAt: isDated(o) ? wallClock(o.observedAt) : null,
           count: o.count ?? 1,
           certainty: o.certainty,
           heardOnly: o.heardOnly,

@@ -1,5 +1,6 @@
 import type { BadgeStatus } from '../badges/badges';
 import type { PlacedSighting } from '../catalog/progress';
+import type { TaxonRank } from '../lifelist/lifelist';
 import { buildWrapped, wrappedYears } from './wrapped';
 
 const lookup = () => ({ rank: 'species', parentId: null });
@@ -100,5 +101,49 @@ describe('wrapped', () => {
 
   it('leaves out "most seen" when nothing was seen twice', () => {
     expect(buildWrapped(2025, sightings, lookup, rarityOf, [], familyOf)?.mostSeen).toBeNull();
+  });
+});
+
+describe('undated sightings', () => {
+  const taxa: Record<string, TaxonRank> = {
+    robin: { rank: 'species', parentId: null },
+    wren: { rank: 'species', parentId: null },
+  };
+  const lookupTaxa = (id: string) => taxa[id];
+  const p = (id: string, taxonId: string, observedAt: string) =>
+    ({
+      id,
+      taxonId,
+      observedAt,
+      certainty: 'certain',
+      isEscape: false,
+      deletedAt: null,
+      countryId: 'FR',
+      continentId: null,
+      admin1Id: null,
+      admin2Id: null,
+    }) satisfies PlacedSighting;
+  const noRarity = () => null;
+  const noFamily = () => null;
+
+  test('years never contain 0 or NaN', () => {
+    expect(
+      wrappedYears([p('a', 'robin', ''), p('b', 'robin', '2025-03-01T08:00+01:00')], lookupTaxa),
+    ).toEqual([2025]);
+    expect(wrappedYears([p('a', 'wren', '')], lookupTaxa)).toEqual([]);
+  });
+
+  test('a species seen undated is not a lifer of a later year', () => {
+    const sightings = [p('a', 'wren', ''), p('b', 'wren', '2025-03-01T08:00+01:00')];
+    const w = buildWrapped(2025, sightings, lookupTaxa, noRarity, [], noFamily);
+    expect(w?.lifers).toEqual([]);
+    expect(w?.species).toBe(1);
+    expect(w?.sightings).toBe(1);
+  });
+
+  test('a year with only undated sightings has no wrapped', () => {
+    expect(
+      buildWrapped(2025, [p('a', 'robin', '')], lookupTaxa, noRarity, [], noFamily),
+    ).toBeNull();
   });
 });

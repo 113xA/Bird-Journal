@@ -11,13 +11,15 @@ import { displayNames } from '@/features/species/names';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
+import { formatDay } from '@/features/places/formatDay';
 import { minTouchTarget, space, typeScale } from '@/ui/tokens';
 
 import { dateField, parseLocal, timeField } from './time';
 import { fixOf, type LocationState } from './useLocation';
 
 export interface SightingDraft {
-  observedAt: Date;
+  /** Null only for a sighting that has no date and was not given one. */
+  observedAt: Date | null;
   count: number;
   certainty: Certainty;
   heardOnly: boolean;
@@ -59,9 +61,9 @@ export function ConfirmSighting({
   const lang = i18n.language as Lang;
   const theme = useTheme();
   const names = displayNames(taxon, lang);
-  const [now] = useState(() => initial?.observedAt ?? new Date());
-  const [date, setDate] = useState(dateField(now));
-  const [time, setTime] = useState(timeField(now));
+  const [start] = useState(() => (initial ? initial.observedAt : new Date()));
+  const [date, setDate] = useState(start ? dateField(start) : '');
+  const [time, setTime] = useState(start ? timeField(start) : '');
   const [count, setCount] = useState(initial?.count ?? 1);
   const [certainty, setCertainty] = useState<Certainty>(initial?.certainty ?? 'certain');
   const [heardOnly, setHeardOnly] = useState(initial?.heardOnly ?? false);
@@ -71,7 +73,10 @@ export function ConfirmSighting({
   const [typedSite, setTypedSite] = useState<string | null>(initial?.siteName ?? null);
   const [photos, setPhotos] = useState<PhotoDraft[]>(initial?.photos ?? []);
   const [details, setDetails] = useState(initial != null);
-  const when = parseLocal(date, time);
+  // A day without an hour is taken at noon when the sighting had no date at all.
+  const when = parseLocal(date, time || (start ? '' : '12:00'));
+  const undated = start == null && date.trim() === '' && time.trim() === '';
+  const valid = when != null || undated;
   const fix = fixOf(location);
 
   const locationLine =
@@ -108,9 +113,11 @@ export function ConfirmSighting({
         </View>
         <Text variant="secondary">{locationLine}</Text>
         <Text variant="secondary">
-          {!initial && date === dateField(now) && time === timeField(now)
-            ? t('add.now')
-            : `${date} ${time}`}
+          {undated
+            ? formatDay('', i18n.language)
+            : !initial && start && date === dateField(start) && time === timeField(start)
+              ? t('add.now')
+              : `${date} ${time}`}
         </Text>
 
         <View style={styles.stepper}>
@@ -170,7 +177,8 @@ export function ConfirmSighting({
                 keyboardType={dateKeyboard}
               />
             </View>
-            {!when && (
+            {undated && <Text variant="secondary">{t('add.undated')}</Text>}
+            {!valid && (
               <Text accessibilityLiveRegion="polite" accessibilityRole="alert">
                 {t('add.invalidDate')}
               </Text>
@@ -237,9 +245,9 @@ export function ConfirmSighting({
       </ScrollView>
       <Pressable
         accessibilityRole="button"
-        disabled={!when || saving}
+        disabled={!valid || saving}
         onPress={() =>
-          when &&
+          valid &&
           void onSave({
             observedAt: when,
             count,
@@ -251,7 +259,10 @@ export function ConfirmSighting({
             photos,
           })
         }
-        style={[styles.save, { backgroundColor: theme.action, opacity: !when || saving ? 0.5 : 1 }]}
+        style={[
+          styles.save,
+          { backgroundColor: theme.action, opacity: !valid || saving ? 0.5 : 1 },
+        ]}
       >
         <Text tone="onAction" weight="bold">
           {t(initial ? 'add.saveChanges' : 'add.saveSighting')}

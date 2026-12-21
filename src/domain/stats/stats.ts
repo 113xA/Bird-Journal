@@ -1,5 +1,6 @@
 import {
   countableSpecies,
+  isDated,
   type LifeListEntry,
   type Sighting,
   type TaxonLookup,
@@ -48,7 +49,7 @@ export function totals(sightings: PlacedSighting[], lookup: TaxonLookup): Totals
     species: new Set(rows.map((r) => r.sp)).size,
     sightings: rows.length,
     countries: new Set(rows.flatMap((r) => (r.s.countryId ? [r.s.countryId] : []))).size,
-    days: new Set(rows.map((r) => day(r.s.observedAt))).size,
+    days: new Set(rows.filter((r) => isDated(r.s)).map((r) => day(r.s.observedAt))).size,
   };
 }
 
@@ -61,11 +62,12 @@ export function byYear(sightings: Sighting[], list: LifeListEntry[], lookup: Tax
     return r;
   };
   for (const { s, sp } of countable(sightings, lookup)) {
+    if (!isDated(s)) continue;
     const r = row(yearOf(s.observedAt));
     r.species.add(sp);
     r.sightings++;
   }
-  for (const e of list) row(yearOf(e.first.observedAt)).lifers++;
+  for (const e of list) if (isDated(e.first)) row(yearOf(e.first.observedAt)).lifers++;
   return [...years]
     .map(([year, r]): YearRow => ({
       year,
@@ -80,17 +82,21 @@ export function byYear(sightings: Sighting[], list: LifeListEntry[], lookup: Tax
 export function byMonth(sightings: Sighting[], year: number, lookup: TaxonLookup): number[] {
   const months = Array.from({ length: 12 }, () => new Set<string>());
   for (const { s, sp } of countable(sightings, lookup)) {
-    if (yearOf(s.observedAt) !== year) continue;
+    if (!isDated(s) || yearOf(s.observedAt) !== year) continue;
     months[Number(s.observedAt.slice(5, 7)) - 1]?.add(sp);
   }
   return months.map((m) => m.size);
 }
 
-/** Life list size after each month that added a species: the cumulative lifer curve. */
+/**
+ * Life list size after each month that added a species: the cumulative lifer curve.
+ * Undated species have no point but count in the running total, so the first dated point includes them.
+ */
 export function liferCurve(list: LifeListEntry[]): { month: string; total: number }[] {
   const points: { month: string; total: number }[] = [];
   const sorted = [...list].sort((a, b) => a.ring - b.ring);
   sorted.forEach((e, i) => {
+    if (!isDated(e.first)) return;
     const month = e.first.observedAt.slice(0, 7);
     const last = points.at(-1);
     if (last?.month === month) last.total = i + 1;

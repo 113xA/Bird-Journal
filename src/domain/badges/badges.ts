@@ -1,3 +1,4 @@
+import { isDated } from '../lifelist/lifelist';
 import { THREATENED } from '../rarity/rarity';
 
 /** A countable sighting with what the badges need, already resolved to its species. */
@@ -117,7 +118,11 @@ export function evaluateBadges(sightings: BadgeSighting[], ctx: BadgeContext): B
     defs.map((d) => [d.id, { ...d, current: 0, earned: null }]),
   );
   const tally = new Tally();
-  const ordered = [...sightings].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
+  // Undated sightings are replayed last so that dated badges are earned on their real dates.
+  const ordered = [...sightings].sort(
+    (a, b) =>
+      (isDated(a) ? 0 : 1) - (isDated(b) ? 0 : 1) || a.observedAt.localeCompare(b.observedAt),
+  );
 
   const bump = (id: string, value: number, s: BadgeSighting) => {
     const b = status.get(id);
@@ -132,9 +137,11 @@ export function evaluateBadges(sightings: BadgeSighting[], ctx: BadgeContext): B
     const year = s.observedAt.slice(0, 4);
     const life = tally.add('life', sp);
     for (const n of [10, 50, 100, 250, 500, 1000]) bump(`life-${n}`, life, s);
-    const inYear = tally.add(`year:${year}`, sp);
-    bump('year-100', inYear, s);
-    bump('year-200', inYear, s);
+    if (isDated(s)) {
+      const inYear = tally.add(`year:${year}`, sp);
+      bump('year-100', inYear, s);
+      bump('year-200', inYear, s);
+    }
     if (s.countryId) {
       const inCountry = tally.add(`country:${s.countryId}`, sp);
       for (const n of [50, 100, 200]) bump(`country-${n}`, inCountry, s);
@@ -155,10 +162,12 @@ export function evaluateBadges(sightings: BadgeSighting[], ctx: BadgeContext): B
     // An imported sighting may have a date and no time.
     const hour = s.observedAt.slice(11, 13);
     if (hour !== '' && Number(hour) < 6) bump('early-bird', 1, s);
-    bump('every-month', tally.add(`months:${year}`, s.observedAt.slice(5, 7)), s);
-    const inDay = tally.add(`day:${day}`, sp);
-    bump('day-10', inDay, s);
-    bump('day-50', inDay, s);
+    if (isDated(s)) {
+      bump('every-month', tally.add(`months:${year}`, s.observedAt.slice(5, 7)), s);
+      const inDay = tally.add(`day:${day}`, sp);
+      bump('day-10', inDay, s);
+      bump('day-50', inDay, s);
+    }
     if (s.vagrant) bump('first-vagrant', 1, s);
     if (s.rarity != null && s.rarity >= 80) bump('rarity-80', 1, s);
     if (s.iucn && THREATENED.has(s.iucn)) bump('threatened', 1, s);

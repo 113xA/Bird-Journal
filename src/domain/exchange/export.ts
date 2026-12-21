@@ -1,3 +1,4 @@
+import { isDated } from '../lifelist/lifelist';
 import { csvLine } from './csv';
 
 export interface ExportRow {
@@ -90,11 +91,13 @@ const plain = (s: string | null, max: number) =>
     .slice(0, max);
 
 /**
- * eBird's "Record Format" (19 columns, no header; eBird appendix A). Only certain sightings with a
- * species go in, as incidental records; those that came from eBird stay out.
+ * eBird's "Record Format" (19 columns, no header; eBird appendix A). Only dated, certain sightings
+ * with a species go in, as incidental records; those that came from eBird stay out.
  */
 export function ebirdCsv(rows: ExportRow[]): { files: string[]; rows: number; leftOut: number } {
-  const kept = rows.filter((r) => r.sci && r.certainty === 'certain' && r.origin !== 'ebird');
+  const kept = rows.filter(
+    (r) => isDated(r) && r.sci && r.certainty === 'certain' && r.origin !== 'ebird',
+  );
   const lines = kept.map((r) => {
     const [genus, species] = r.sci!.split(' ');
     const [y, m, d] = r.observedAt.slice(0, 10).split('-');

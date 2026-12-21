@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { isDated } from '@/domain/lifelist/lifelist';
 import { bounds, sightingPoints } from '@/domain/map/features';
 import { useRegionNames } from '@/features/places/useRegionNames';
 import { useLifeList } from '@/features/journal/useLifeList';
@@ -41,7 +42,9 @@ export function MapScreen() {
   const frame = useMemo(() => bounds(points, 0.05), [points]);
   const years = useMemo(
     () =>
-      [...new Set(observations.map((o) => Number(o.observedAt.slice(0, 4))))].sort((a, b) => b - a),
+      [...new Set(observations.filter(isDated).map((o) => Number(o.observedAt.slice(0, 4))))].sort(
+        (a, b) => b - a,
+      ),
     [observations],
   );
   const countryNames = useRegionNames(countryIds);

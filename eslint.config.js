@@ -19,6 +19,8 @@ module.exports = defineConfig([
       'data-pipeline/cache/*',
       'data-pipeline/out/*',
       'public/data/*',
+      'public/scene/*',
+      'scene/*',
       'src/db/journal/migrations/*',
     ],
   },

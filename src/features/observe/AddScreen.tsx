@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import { locate } from '@/db/reference/locate';
-import { getRegion, subspeciesOf } from '@/db/reference/queries';
+import { getRegion, getTaxon, subspeciesOf } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
 import type { RegionLevels } from '@/domain/geo/levels';
 import { siteAt } from '@/domain/sites/sites';
@@ -50,6 +50,16 @@ export function AddScreen() {
   const location = useCurrentLocation();
   const fix = fixOf(location);
   const [taxon, setTaxon] = useState<TaxonSummary | null>(null);
+  // "More details" in the bird list opens this form with the species chosen.
+  const params = useLocalSearchParams<{ taxon?: string }>();
+  useEffect(() => {
+    if (!params.taxon) return;
+    let live = true;
+    void getTaxon(ref, params.taxon).then((found) => live && found && setTaxon(found));
+    return () => {
+      live = false;
+    };
+  }, [ref, params.taxon]);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [done, setDone] = useState<{ name: string; lifer: boolean; speciesId: string } | null>(
@@ -92,7 +102,7 @@ export function AddScreen() {
       const subspecies = await subspeciesOf(ref, speciesId);
       const related = [speciesId, ...subspecies.map((s) => s.id)];
       const previous = (await observationsOf(journal, related)).map(toSighting);
-      const observedAt = localIso(d.observedAt);
+      const observedAt = localIso(d.observedAt ?? new Date());
       // Region ids must come from the fix being saved: `regions` is only reused when it
       // settled for this fix's rounded key (useAsync reads as loading otherwise).
       const savedLevels = !fix

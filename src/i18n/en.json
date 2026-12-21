@@ -4,7 +4,8 @@
     "places": "Places",
     "add": "Add",
     "map": "Map",
-    "stats": "Summary"
+    "stats": "Summary",
+    "birds": "Birds"
   },
   "common": {
     "notAvailable": "Not available",
@@ -16,6 +17,90 @@
     "sources": "Sources and licenses",
     "comingSoon": "Arrives in milestone {{n}}.",
     "derivedFromGbif": "Lists derived from GBIF records."
+  },
+  "birds": {
+    "title": "Birds",
+    "loading": "The sky is on its way…",
+    "neighbors": "Neighboring countries",
+    "world": "World",
+    "otherCountry": "Another country…",
+    "lists": "Lists",
+    "of_one": "of {{total}} species",
+    "of_other": "of {{total}} species",
+    "places": "Regions and places",
+    "search": "Search a bird",
+    "results_one": "{{n}} bird",
+    "results_other": "{{n}} birds",
+    "showLabel": "Birds to show",
+    "show": {
+      "all": "All",
+      "seen": "Seen",
+      "missing": "Not yet"
+    },
+    "viewLabel": "Layout",
+    "view": {
+      "photos": "Photos",
+      "lines": "List"
+    },
+    "sortLabel": "Sort",
+    "sort": {
+      "common": "Most common first",
+      "rarity": "Rarest first",
+      "family": "By family",
+      "name": "By name"
+    },
+    "none": "No bird matches.",
+    "clear": "Clear the filters",
+    "unrated": "Rarity not available",
+    "away": "Nearest home: {{home}}, {{km}} km away",
+    "nextDoor": "Lives in a neighboring country: {{home}}",
+    "tick": "Tick {{name}}",
+    "untick": "Untick {{name}}",
+    "seenCount": "{{name}}, seen {{count}} times",
+    "open": "Open its page",
+    "card": {
+      "when": {
+        "now": "Now",
+        "day": "Another day",
+        "unknown": "I don’t remember"
+      },
+      "whenLabel": "When",
+      "day": "Day",
+      "placeHere": "At your current position",
+      "noPlace": "Position unknown: the bird will be ticked without a place.",
+      "undated": "Counts in your total, not in yearly figures.",
+      "country": "Country",
+      "noCountry": "Not given",
+      "count": "How many",
+      "less": "One less",
+      "more": "One more",
+      "heard": "Heard only",
+      "confirm": "Confirm",
+      "details": "More details",
+      "cancel": "Cancel",
+      "failed": "The bird could not be saved. Try again."
+    },
+    "remove": {
+      "title": "Remove {{name}} from your list?",
+      "body": "The sighting of {{day}} will be deleted.",
+      "bodyUndated": "The sighting will be deleted.",
+      "confirm": "Remove",
+      "failed": "The sighting could not be deleted. Try again."
+    },
+    "added": "{{name}} is on your list",
+    "removed": "{{name}} is no longer on your list",
+    "undo": "Undo",
+    "visitor": {
+      "seen": "Already on your list",
+      "missing": "Not seen yet. {{level}}",
+      "seeds": "Give it seeds",
+      "saw": "I’ve seen it"
+    },
+    "feather": {
+      "catch": "Catch the feather",
+      "title": "This feather leads to"
+    },
+    "close": "Close"
   },
   "journal": {
     "title": "Journal",
@@ -53,6 +138,7 @@
     "date": "Date (YYYY-MM-DD)",
     "time": "Time (HH:MM)",
     "invalidDate": "Invalid date or time.",
+    "undated": "No date. Leave it empty, or enter the day if you find it.",
     "saveChanges": "Save changes",
     "site": "Site name (optional)"
   },

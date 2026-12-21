@@ -1,4 +1,12 @@
-import { isLifer, lifeList, type Sighting, speciesOf, type TaxonLookup } from './lifelist';
+import {
+  isDated,
+  isLifer,
+  lifeList,
+  type Sighting,
+  speciesOf,
+  type TaxonLookup,
+  UNDATED,
+} from './lifelist';
 
 const taxa: Record<string, { rank: string; parentId: string | null }> = {
   pica_pica: { rank: 'species', parentId: null },
@@ -75,5 +83,24 @@ describe('isLifer', () => {
       s('4', 'pica_pica', '01-03', { deletedAt: '2026-01-04' }),
     ];
     expect(isLifer(candidate, others, lookup)).toBe(true);
+  });
+});
+
+describe('undated sightings', () => {
+  const undated = (id: string, taxonId: string) => s(id, taxonId, '01-01', { observedAt: UNDATED });
+
+  test('isDated is false only for the undated marker', () => {
+    expect(UNDATED).toBe('');
+    expect(isDated({ observedAt: '' })).toBe(false);
+    expect(isDated({ observedAt: '2026-05-01T08:00+02:00' })).toBe(true);
+  });
+
+  test('an undated sighting sorts before every dated one in the life list', () => {
+    const list = lifeList([s('a', 'pica_pica', '03-01'), undated('b', 'corvus_corone')], lookup);
+    expect(list.map((e) => [e.speciesId, e.first.id])).toEqual([
+      ['corvus_corone', 'b'],
+      ['pica_pica', 'a'],
+    ]);
+    expect(list[0]?.first.observedAt).toBe('');
   });
 });

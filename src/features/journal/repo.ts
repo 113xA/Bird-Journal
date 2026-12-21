@@ -144,4 +144,12 @@ export async function softDelete(db: JournalDb, id: string): Promise<void> {
     .where(eq(observation.id, id));
 }
 
+/** Undoes a delete. */
+export async function restore(db: JournalDb, id: string): Promise<void> {
+  await db
+    .update(observation)
+    .set({ deletedAt: null, updatedAt: new Date().toISOString() })
+    .where(eq(observation.id, id));
+}
+
 export type { Observation };

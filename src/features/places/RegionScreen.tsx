@@ -16,6 +16,7 @@ import {
 } from '@/db/reference/queries';
 import type { Region } from '@/db/reference/types';
 import { progress, seenPairs, speciesSeenByRegion, speciesSeenIn } from '@/domain/catalog/progress';
+import { isDated } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
 import type { Observation } from '@/features/journal/repo';
 import { SiteRows } from '@/features/sites/SiteRows';
@@ -91,7 +92,9 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
   const taxa = useTaxa(shown);
   const years = useMemo(
     () =>
-      [...new Set(observations.map((o) => Number(o.observedAt.slice(0, 4))))].sort((a, b) => b - a),
+      [...new Set(observations.filter(isDated).map((o) => Number(o.observedAt.slice(0, 4))))].sort(
+        (a, b) => b - a,
+      ),
     [observations],
   );
   const name = (r: Region) => (lang === 'fr' ? r.nameFr : r.nameEn);

@@ -41,10 +41,12 @@ function buildCoreDb(db: DatabaseSync): void {
   rmSync(tmp, { force: true });
   db.prepare('VACUUM INTO ?').run(tmp);
   const core = new DatabaseSync(tmp);
-  // Lists need a photo address for species without a bundled thumbnail; credits stay in the shards.
+  // The bird list shows one photo per species, with its author and license; the rest stays in the
+  // shards. thumb_asset marks species that also have a thumbnail file (offline lists).
   core.exec(`
-    DELETE FROM media WHERE kind != 'image' OR role != 'hero' OR taxon_id IN (SELECT taxon_id FROM thumb);
-    UPDATE media SET author = NULL, license = '', license_url = NULL, source_url = '', extra = NULL;
+    DELETE FROM media WHERE kind != 'image' OR role != 'hero';
+    UPDATE media SET license_url = NULL, source_url = '', extra = NULL,
+      thumb_asset = CASE WHEN taxon_id IN (SELECT taxon_id FROM thumb) THEN '1' END;
   `);
   for (const t of CORE_DROP) core.exec(`DELETE FROM ${t}`);
   core.exec(`DELETE FROM taxon_alias WHERE scheme NOT IN ${CORE_ALIASES}`);

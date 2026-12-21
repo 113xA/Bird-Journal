@@ -1,0 +1,518 @@
+import {
+  AerialPerspectiveEffect,
+  getECIToECEFRotationMatrix,
+  getMoonDirectionECEF,
+  getSunDirectionECEF,
+  getSunLightColor,
+  PrecomputedTexturesGenerator,
+  type PrecomputedTextures,
+  StarsGeometry,
+  StarsMaterial,
+} from '@takram/three-atmosphere';
+import {
+  CLOUD_SHAPE_DETAIL_TEXTURE_SIZE,
+  CLOUD_SHAPE_TEXTURE_SIZE,
+  CloudsEffect,
+} from '@takram/three-clouds';
+import {
+  ArrayBufferLoader,
+  DataTextureLoader,
+  DEFAULT_STBN_URL,
+  Ellipsoid,
+  Geodetic,
+  parseUint8Array,
+  radians,
+  STBNLoader,
+} from '@takram/three-geospatial';
+import {
+  BloomEffect,
+  Effect,
+  EffectAttribute,
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+  ToneMappingEffect,
+  ToneMappingMode,
+} from 'postprocessing';
+import * as THREE from 'three';
+
+import { Land } from './ground';
+
+const { clamp, lerp, smoothstep, radToDeg } = THREE.MathUtils;
+
+/** Until the page says where you are: Belgium. */
+const PLACE = { lat: 50.5, lon: 4.6 };
+const FAR = 4e5;
+
+/** Sun altitude in degrees, then how much light the eye lets in. Real daylight falls a millionfold by night. */
+const EXPOSURE: [number, number][] = [
+  [-9, 260],
+  [-6, 130],
+  [-3, 46],
+  [0, 19],
+  [4, 11],
+  [12, 8.5],
+  [60, 8],
+];
+
+function between(table: [number, number][], x: number): number {
+  const first = table[0],
+    last = table[table.length - 1];
+  if (!first || !last) return 0;
+  if (x <= first[0]) return first[1];
+  for (let i = 1; i < table.length; i++) {
+    const a = table[i - 1],
+      b = table[i];
+    if (a && b && x <= b[0])
+      return Math.exp(lerp(Math.log(a[1]), Math.log(b[1]), (x - a[0]) / (b[0] - a[0])));
+  }
+  return last[1];
+}
+
+/**
+ * What the eye adds: exposure, the sun's disc and the rays it sends through gaps in the clouds, a
+ * ceiling on glare, and the blue, nearly colorless sight of night.
+ */
+class Eye extends Effect {
+  readonly at = new THREE.Vector4(0, 0, 0, 0);
+  readonly sun = new THREE.Color();
+  constructor() {
+    super(
+      'Eye',
+      `uniform float exposure, night, disc, skyline, air;
+      uniform vec4 at; // sun on screen: uv, radius, 1 when in front of us
+      uniform vec3 sun;
+      uniform sampler2D cloudMap, birdMap;
+      float open(vec2 p) { return smoothstep(skyline - 0.004, skyline + 0.012, p.y) * (1.0 - smoothstep(0.0, 0.97, texture2D(cloudMap, clamp(p, 0.001, 0.999)).a)); }
+      void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+        vec4 birds = texture2D(birdMap, uv);
+        vec3 c = max(inputColor.rgb, 0.0) * exposure;
+        vec2 ratio = vec2(aspect, 1.0);
+        vec2 away = (at.xy - uv) * ratio;
+        float dist = length(away);
+        if (at.w > 0.0) {
+          float haze = 0.0;
+          float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          vec2 stepUv = (at.xy - uv) / 28.0;
+          for (int i = 0; i < 28; i++) {
+            vec2 p = uv + stepUv * (float(i) + jitter);
+            float near = length((at.xy - p) * ratio);
+            haze += open(p) * exp(-near * 7.0);
+          }
+          float shaft = haze / 28.0 * exp(-dist * 1.9) * at.w;
+          c += sun * shaft * mix(2.1, 0.4, night) * air;
+          if (depth >= 1.0) {
+            float seen = open(at.xy) * 0.35 + open(uv) * 0.65;
+            c += sun * 90.0 * disc * seen * seen * smoothstep(at.z, at.z * 0.72, dist);
+          }
+        }
+        c = c * (1.0 - birds.a) + birds.rgb * exposure;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c *= min(1.0, 60.0 / max(l, 1e-4));
+        vec3 dark = mix(vec3(l), c, 0.35) * vec3(0.50, 0.74, 1.28);
+        // Warm lamps keep their color.
+        dark = mix(dark, c, smoothstep(0.25, 0.8, (c.r - c.b) / max(c.r, 1e-4)));
+        outputColor = vec4(mix(c, dark, night), 1.0);
+      }`,
+      {
+        attributes: EffectAttribute.DEPTH,
+        uniforms: new Map<string, THREE.Uniform>([
+          ['exposure', new THREE.Uniform(10)],
+          ['night', new THREE.Uniform(0)],
+          ['disc', new THREE.Uniform(1)],
+          ['skyline', new THREE.Uniform(0)],
+          ['air', new THREE.Uniform(1)],
+          ['cloudMap', new THREE.Uniform(null)],
+          ['birdMap', new THREE.Uniform(null)],
+        ]),
+      },
+    );
+    this.uniforms.set('at', new THREE.Uniform(this.at));
+    this.uniforms.set('sun', new THREE.Uniform(this.sun));
+  }
+  put(name: string, value: unknown): void {
+    const u = this.uniforms.get(name);
+    if (u) u.value = value;
+  }
+}
+
+/** Haze that takes its color from the sky just above the horizon, so far land melts into the light it stands in. */
+class Fog extends Effect {
+  constructor() {
+    super(
+      'Fog',
+      `uniform sampler2D birdMap; uniform float skyline, density;
+      void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+        outputColor = inputColor;
+        if (depth > 0.9999999 || density < 0.003) return;
+        float far = -getViewZ(depth);
+        float amount = 1.0 - exp(-pow(far * density / 5200.0, 1.45));
+        amount = min(amount, 0.985) * (1.0 - texture2D(birdMap, uv).a);
+        if (amount < 0.004) return;
+        vec3 sum = vec3(0.0); float n = 0.0001;
+        for (int y = 0; y < 3; y++) for (int x = -2; x <= 2; x++) {
+          vec2 at = vec2(clamp(uv.x + float(x) * 0.022, 0.002, 0.998), clamp(skyline + 0.012 + float(y * y) * 0.016, 0.002, 0.998));
+          float sky = step(0.9999, readDepth(at));
+          sum += min(texture2D(inputBuffer, at).rgb, vec3(1.4)) * sky; n += sky;
+        }
+        outputColor.rgb = mix(inputColor.rgb, n > 0.5 ? sum / n : inputColor.rgb, amount);
+      }`,
+      {
+        attributes: EffectAttribute.DEPTH,
+        uniforms: new Map<string, THREE.Uniform>([
+          ['birdMap', new THREE.Uniform(null)],
+          ['skyline', new THREE.Uniform(0)],
+          ['density', new THREE.Uniform(1)],
+        ]),
+      },
+    );
+  }
+
+  put(name: string, value: unknown): void {
+    const u = this.uniforms.get(name);
+    if (u) u.value = value;
+  }
+}
+
+/** A little more depth and color than the neutral film curve gives. */
+class Grade extends Effect {
+  constructor() {
+    super(
+      'Grade',
+      `void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+      vec3 c = inputColor.rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = max(mix(vec3(l), c, 1.32), 0.0);
+      c = mix(c, c * c * (3.0 - 2.0 * min(c, 1.0)), 0.32) * 1.10;
+      outputColor = vec4(c, 1.0);
+    }`,
+    );
+  }
+}
+
+/** A physically based sky: atmosphere, ray-marched clouds, sun rays, the real sun, moon and stars. */
+export class Sky {
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(52, 1, 40, FAR);
+  /** Birds are drawn apart, with smooth edges, and laid over the finished clouds. */
+  readonly air = new THREE.Scene();
+  /** Birds fly with the viewer, so they have an eye of their own that never moves. */
+  readonly airEye = new THREE.PerspectiveCamera(52, 1, 0.5, 400);
+  private readonly birds = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    samples: 4,
+  });
+  readonly composer: EffectComposer;
+  readonly clouds: CloudsEffect;
+  /** Toward the light that rules now, in scene axes, and its color as seen from the camera. */
+  readonly light = new THREE.Vector3(0, 1, 0);
+  readonly lightColor = new THREE.Color(1, 1, 1);
+  /** 0 by day, 1 by night. */
+  night = 0;
+  /** Meters above the ground, and how far the view looks up, in radians. */
+  altitude = 400;
+  pitch = 0.2;
+  /** Where the sun or moon stands across the view, 0 to 1. */
+  lightAt = 0.34;
+  sunAltitude = 0;
+  ready = false;
+  private readonly aerial: AerialPerspectiveEffect;
+  private readonly eye = new Eye();
+  private readonly fog = new Fog();
+  private readonly toECEF = new THREE.Matrix4();
+  private readonly fromECEF = new THREE.Matrix4();
+  private readonly origin = new THREE.Vector3();
+  private readonly land: Land;
+  private readonly moon: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private stars: THREE.Points<StarsGeometry, StarsMaterial> | null = null;
+  private textures: PrecomputedTextures | null = null;
+  private atmosphere: PrecomputedTexturesGenerator | null = null;
+  private heading: number | null = null;
+  private exposure = 10;
+  private level: CloudsEffect['qualityPreset'] | null = null;
+
+  constructor(private readonly renderer: THREE.WebGLRenderer) {
+    renderer.toneMapping = THREE.NoToneMapping;
+    this.clouds = new CloudsEffect(this.camera);
+    this.clouds.coverage = 0.29;
+    // Cumulus a little higher than the default, so there is open air under them.
+    const [low, middle] = this.clouds.cloudLayers;
+    if (low && middle) {
+      low.altitude = 1200;
+      middle.altitude = 1450;
+    }
+    this.clouds.localWeatherVelocity.set(0.00042, 0.00006);
+    this.clouds.shapeDetailVelocity.set(0.0004, 0, 0);
+    this.aerial = new AerialPerspectiveEffect(this.camera, {
+      sky: true,
+      sun: false,
+      moon: false,
+      ground: true,
+    });
+    this.setPlace(PLACE.lat, PLACE.lon);
+    this.clouds.events.addEventListener('change', this.link);
+
+    this.moon = this.makeMoon();
+    this.land = new Land(renderer);
+    this.scene.add(this.moon, this.land.group);
+    this.quality = 'high';
+    this.composer = new EffectComposer(renderer, {
+      frameBufferType: THREE.HalfFloatType,
+      multisampling: 4,
+    });
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(new EffectPass(this.camera, this.clouds, this.aerial, this.eye));
+    const bloom = new BloomEffect({
+      mipmapBlur: true,
+      luminanceThreshold: 1.1,
+      luminanceSmoothing: 0.9,
+      intensity: 0.5,
+      radius: 0.78,
+    });
+    this.composer.addPass(
+      new EffectPass(
+        this.camera,
+        this.fog,
+        bloom,
+        new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
+        new Grade(),
+      ),
+    );
+    this.eye.put('birdMap', this.birds.texture);
+    this.fog.put('birdMap', this.birds.texture);
+    void this.load();
+  }
+
+  /** Stands the scene somewhere on Earth: the sun, the moon and the stars follow. */
+  setPlace(lat: number, lon: number): void {
+    new Geodetic(radians(lon), radians(lat)).toECEF(this.origin);
+    Ellipsoid.WGS84.getNorthUpEastFrame(this.origin, this.toECEF);
+    this.fromECEF.copy(this.toECEF).invert();
+    this.clouds.worldToECEFMatrix.copy(this.toECEF);
+    this.aerial.worldToECEFMatrix.copy(this.toECEF);
+    this.stars?.material.worldToECEFMatrix.copy(this.toECEF);
+    this.heading = null;
+  }
+
+  set quality(q: CloudsEffect['qualityPreset']) {
+    if (q === this.level) return;
+    this.level = q;
+    this.clouds.qualityPreset = q;
+    // Half resolution, smoothed over time: sharper than the built-in quarter-resolution upscaling.
+    this.clouds.temporalUpscale = false;
+    this.clouds.resolutionScale = 0.5;
+    this.clouds.clouds.minTransmittance = 1e-3;
+  }
+
+  private readonly link = () => {
+    this.aerial.overlay = this.clouds.atmosphereOverlay;
+    this.eye.put('cloudMap', this.clouds.atmosphereOverlay?.map ?? null);
+    this.aerial.shadow = this.clouds.atmosphereShadow;
+    this.aerial.shadowLength = this.clouds.atmosphereShadowLength;
+  };
+
+  private async load(): Promise<void> {
+    const manager = new THREE.LoadingManager();
+    const done = new Promise<void>((ok) => {
+      manager.onLoad = ok;
+    });
+    const volume = (url: string, size: number) =>
+      new DataTextureLoader(
+        THREE.Data3DTexture,
+        parseUint8Array,
+        {
+          width: size,
+          height: size,
+          depth: size,
+          format: THREE.RedFormat,
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          wrapS: THREE.RepeatWrapping,
+          wrapT: THREE.RepeatWrapping,
+          wrapR: THREE.RepeatWrapping,
+          colorSpace: THREE.NoColorSpace,
+        },
+        manager,
+      ).load(url);
+    // Gzipped by the build: servers do not compress .bin files by themselves.
+    const unzip = async (url: string) => {
+      const zipped = (await fetch(url)).body?.pipeThrough(new DecompressionStream('gzip'));
+      return URL.createObjectURL(await new Response(zipped).blob());
+    };
+    const shape = unzip('/scene/sky/shape.z');
+    const flat = (url: string) => {
+      const t = new THREE.TextureLoader(manager).load(url);
+      t.minFilter = THREE.LinearMipMapLinearFilter;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = THREE.NoColorSpace;
+      return t;
+    };
+    // Computed here in a moment, instead of an 8 MB download.
+    this.atmosphere = new PrecomputedTexturesGenerator(this.renderer);
+    const textures = await this.atmosphere.update();
+    // The noise comes from the library's own address: without it (offline), plain noise does.
+    const stbn: THREE.Data3DTexture = new STBNLoader(manager).load(
+      DEFAULT_STBN_URL,
+      undefined,
+      undefined,
+      () => {
+        const noise = new Uint8Array(128 * 128 * 64).map(() => Math.random() * 256);
+        stbn.image = { data: noise, width: 128, height: 128, depth: 64 };
+        stbn.format = THREE.RedFormat;
+        stbn.wrapS = stbn.wrapT = stbn.wrapR = THREE.RepeatWrapping;
+        stbn.needsUpdate = true;
+      },
+    );
+    Object.assign(this.clouds, textures, {
+      localWeatherTexture: flat('/scene/sky/local_weather.png'),
+      turbulenceTexture: flat('/scene/sky/turbulence.png'),
+      shapeTexture: volume(await shape, CLOUD_SHAPE_TEXTURE_SIZE),
+      shapeDetailTexture: volume('/scene/sky/shape_detail.bin', CLOUD_SHAPE_DETAIL_TEXTURE_SIZE),
+      stbnTexture: stbn,
+    });
+    Object.assign(this.aerial, textures, { stbnTexture: stbn });
+    const stars = await new ArrayBufferLoader(manager).loadAsync('/scene/sky/stars.bin');
+    const material = new StarsMaterial({
+      ...textures,
+      background: true,
+      pointSize: 2.2,
+      intensity: 1,
+    });
+    material.worldToECEFMatrix.copy(this.toECEF);
+    this.stars = new THREE.Points(new StarsGeometry(stars), material);
+    this.stars.frustumCulled = false;
+    this.scene.add(this.stars);
+    await done;
+    this.textures = textures;
+    this.ready = true;
+  }
+
+  setSize(w: number, h: number): void {
+    this.composer.setSize(w, h, false);
+    const px = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.birds.setSize(px.x, px.y);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.airEye.aspect = w / h;
+    this.airEye.updateProjectionMatrix();
+  }
+
+  /** Puts the sun, moon and stars where they are at that moment. */
+  setTime(date: Date): void {
+    const sun = getSunDirectionECEF(date).transformDirection(this.fromECEF);
+    const moon = getMoonDirectionECEF(date, new THREE.Vector3(), this.origin).transformDirection(
+      this.fromECEF,
+    );
+    const sunAlt = radToDeg(Math.asin(sun.y));
+    const moonAlt = radToDeg(Math.asin(moon.y));
+    this.sunAltitude = sunAlt;
+    this.night = smoothstep(-sunAlt, 7, 10.5);
+    const byMoon = sunAlt < -9;
+    // By night the moon plays the sun's part, through a much darker lens.
+    this.light.copy(byMoon ? moon : sun);
+    if (byMoon && moonAlt < 8) this.light.setY(Math.sin(radians(8))).normalize();
+    this.exposure = byMoon
+      ? 0.95 * smoothstep(-sunAlt, 9, 13)
+      : between(EXPOSURE, sunAlt) * (1 - smoothstep(-sunAlt, 6.5, 9));
+    const dir = this.light.clone().transformDirection(this.toECEF);
+    this.clouds.sunDirection.copy(dir);
+    this.aerial.sunDirection.copy(dir);
+    this.eye.put('disc', byMoon ? 0 : 1);
+    this.moon.visible = moonAlt > -1;
+    this.moon.position.copy(moon).multiplyScalar(FAR * 0.8);
+    this.moon.lookAt(0, 0, 0);
+    this.moon.scale.setScalar(FAR * 0.8 * Math.tan(radians(0.5)) * 2);
+    this.moon.material.uniforms.uSun?.value.copy(sun);
+    this.moon.material.uniforms.uPower?.value.setScalar(lerp(0.02, 9, this.night));
+    if (this.stars) {
+      this.stars.setRotationFromMatrix(
+        getECIToECEFRotationMatrix(date).premultiply(this.fromECEF.clone().setPosition(0, 0, 0)),
+      );
+      this.stars.material.sunDirection.copy(dir);
+      this.stars.material.intensity = lerp(1, 160, this.night);
+      this.stars.visible = sunAlt < -3 || this.altitude > 25000;
+    }
+    // The view keeps the light a little left of center, between the two windows.
+    const target =
+      Math.atan2(this.light.z, this.light.x) +
+      Math.atan(
+        (0.5 - this.lightAt) * 2 * this.camera.aspect * Math.tan(radians(this.camera.fov / 2)),
+      );
+    if (this.heading == null) this.heading = target;
+    const turn = Math.atan2(Math.sin(target - this.heading), Math.cos(target - this.heading));
+    this.heading += turn * 0.06;
+  }
+
+  render(dt: number, sway: THREE.Vector2): void {
+    const h = (this.heading ?? 0) + sway.x * 0.035;
+    const p = this.pitch - sway.y * 0.02;
+    this.camera.position.set(0, this.altitude, 0);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(
+      Math.cos(h) * Math.cos(p),
+      this.altitude + Math.sin(p),
+      Math.sin(h) * Math.cos(p),
+    );
+    this.camera.updateMatrixWorld();
+    if (this.textures)
+      getSunLightColor(
+        this.textures.transmittanceTexture,
+        this.camera.position.clone().applyMatrix4(this.toECEF),
+        this.clouds.sunDirection,
+        this.lightColor,
+      );
+    this.land.update(dt, this.camera, this.heading ?? 0, this.light, this.lightColor, this.night);
+    this.eye.put('exposure', clamp(this.exposure, 0.02, 400));
+    this.eye.put('night', this.night);
+    const on = this.light
+      .clone()
+      .multiplyScalar(1e5)
+      .add(this.camera.position)
+      .project(this.camera);
+    const dip = -Math.acos(Math.min(1, 6371000 / (6371000 + this.altitude)));
+    const skyline = 0.5 + Math.tan(dip - p) / Math.tan(radians(this.camera.fov / 2)) / 2;
+    this.eye.put('skyline', skyline);
+    this.fog.put('skyline', skyline);
+    this.fog.put('density', Math.exp(-this.altitude / 1700));
+    // Rays need air to show in, and it thins out with height.
+    this.eye.put('air', Math.exp(-this.altitude / 6500));
+    const ahead = this.light.dot(this.camera.getWorldDirection(new THREE.Vector3()));
+    this.eye.at.set(on.x / 2 + 0.5, on.y / 2 + 0.5, 0.0062, smoothstep(ahead, 0.05, 0.4));
+    const c = this.lightColor,
+      peak = Math.max(c.r, c.g, c.b, 1e-4);
+    this.eye.sun.setRGB(c.r / peak, c.g / peak, c.b / peak);
+    this.renderer.setRenderTarget(this.birds);
+    this.renderer.setClearColor(0, 0);
+    this.renderer.clear();
+    this.renderer.render(this.air, this.airEye);
+    this.renderer.setRenderTarget(null);
+    this.composer.render(dt);
+  }
+
+  private makeMoon() {
+    const material = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      uniforms: { uSun: { value: new THREE.Vector3() }, uPower: { value: new THREE.Vector3() } },
+      vertexShader: `out vec2 vP; out mat3 vM;
+        void main() { vP = position.xy * 2.0; vM = mat3(modelMatrix); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `precision highp float; in vec2 vP; in mat3 vM; uniform vec3 uSun, uPower; out vec4 c;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
+        void main() {
+          float r = dot(vP, vP); if (r > 1.0) discard;
+          vec3 k = vec3(vP, sqrt(1.0 - r));
+          vec3 N = normalize(vM[0]) * k.x + normalize(vM[1]) * k.y + normalize(vM[2]) * k.z;
+          float seas = n(vP * 2.1 + 3.0) * 0.6 + n(vP * 4.7) * 0.3 + n(vP * 13.0) * 0.1;
+          float albedo = mix(0.55, 1.0, smoothstep(0.38, 0.62, seas));
+          c = vec4(uPower * albedo * smoothstep(-0.04, 0.25, dot(N, uSun)) * vec3(1.0, 0.96, 0.88), 1.0);
+        }`,
+    });
+    return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+  }
+
+  dispose(): void {
+    this.composer.dispose();
+    this.atmosphere?.dispose();
+  }
+}

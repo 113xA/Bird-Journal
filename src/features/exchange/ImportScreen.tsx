@@ -144,7 +144,11 @@ export function ImportScreen() {
           <Text variant="title" accessibilityRole="header" accessibilityLiveRegion="polite">
             {t('exchange.done', { count: state.count })}
           </Text>
-          <Button label={t('exchange.seeJournal')} onPress={() => router.dismissTo('/')} primary />
+          <Button
+            label={t('exchange.seeJournal')}
+            onPress={() => router.dismissTo('/journal')}
+            primary
+          />
           <Button label={t('exchange.pickOther')} onPress={() => setState({ kind: 'start' })} />
         </>
       )}

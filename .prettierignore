@@ -7,3 +7,5 @@ data-pipeline/out
 package-lock.json
 public/data
 src/db/journal/migrations
+public/scene
+scene/package-lock.json

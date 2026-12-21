@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { isDated } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
 import { displayNames } from '@/features/species/names';
+import { formatDay } from '@/features/places/formatDay';
 import { Thumb } from '@/features/species/Thumb';
 import { useBackupDue } from '@/features/backup/useBackupDue';
 import { Hairline } from '@/ui/Hairline';
@@ -27,7 +29,9 @@ export function JournalScreen() {
 
   const years = useMemo(
     () =>
-      [...new Set(observations.map((o) => Number(o.observedAt.slice(0, 4))))].sort((a, b) => b - a),
+      [...new Set(observations.filter(isDated).map((o) => Number(o.observedAt.slice(0, 4))))].sort(
+        (a, b) => b - a,
+      ),
     [observations],
   );
   const rows = useMemo(() => [...list].reverse(), [list]); // newest species first
@@ -107,7 +111,9 @@ export function JournalScreen() {
                 </Text>
                 {obs && (
                   <Text variant="caption">
-                    {dateFmt.format(new Date(`${obs.observedAt.slice(0, 10)}T12:00:00`))}
+                    {isDated(obs)
+                      ? dateFmt.format(new Date(`${obs.observedAt.slice(0, 10)}T12:00:00`))
+                      : formatDay(obs.observedAt, lang)}
                   </Text>
                 )}
               </View>

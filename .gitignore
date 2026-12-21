@@ -63,3 +63,6 @@ public/maps/
 # Personal exports used to check the import formats
 data-pipeline/manual/*.csv
 data-pipeline/manual/*.txt
+
+# 3D sky, built by `npm run scene:build`
+public/scene/

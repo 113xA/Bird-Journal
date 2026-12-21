@@ -10,5 +10,5 @@
     "types": ["jest"]
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "data-pipeline"]
+  "exclude": ["node_modules", "data-pipeline", "scene"]
 }
