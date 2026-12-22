@@ -8,6 +8,7 @@ const noSleep = () => Promise.resolve();
 describe('retryWhileLocked', () => {
   it('recognises the OPFS lock error only', () => {
     expect(isLockedError(locked)).toBe(true);
+    expect(isLockedError(new Error('The object is in an invalid state.'))).toBe(true); // Safari
     expect(isLockedError(new Error('null function'))).toBe(false);
   });
 

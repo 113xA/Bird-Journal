@@ -2,9 +2,11 @@
  * Web only in practice: an OPFS file can have one sync access handle at a time. Right after a
  * full-page navigation (the Google sign-in redirect), or while another tab hands the journal over
  * (`src/web/oneTab.web.ts`), the previous page's SQLite worker may still hold it for a moment, so opening fails with "Access Handles cannot be created...".
+ * Safari reports the same lock as an InvalidStateError, "The object is in an invalid state."
  * Waiting and trying again is enough.
  */
-const LOCKED = /access handles? cannot be created|NoModificationAllowedError/i;
+const LOCKED =
+  /access handles? cannot be created|NoModificationAllowedError|InvalidStateError|object is in an invalid state/i;
 
 export function isLockedError(e: unknown): boolean {
   return LOCKED.test(e instanceof Error ? `${e.name} ${e.message}` : String(e));
