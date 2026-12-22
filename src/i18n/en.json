@@ -742,5 +742,48 @@
     "mine": "Your photos",
     "denied": "Allow the camera in your phone’s settings to take a photo.",
     "failed": "This photo could not be read. Try another one."
+  },
+  "dev": {
+    "version": "Bird Journal {{version}}",
+    "open": "Dev",
+    "fold": "Fold",
+    "stats": "{{fps}} fps · longest frame {{longest}} ms\n{{mode}} · cost {{cost}} ms per megapixel · {{width}} × {{height}}\n{{chip}}",
+    "noStats": "No figures from the sky yet.",
+    "time": "Time",
+    "now": "Now",
+    "hourBack": "−1 h",
+    "hourOn": "+1 h",
+    "dawn": "Dawn",
+    "noon": "Noon",
+    "dusk": "Dusk",
+    "midnight": "Midnight",
+    "run": "Run",
+    "monthBack": "−1 month",
+    "monthOn": "+1 month",
+    "weather": "Weather",
+    "sky": {
+      "real": "Real",
+      "fair": "Fair",
+      "cloudy": "Cloudy",
+      "rain": "Rain",
+      "snow": "Snow",
+      "fog": "Fog",
+      "storm": "Storm"
+    },
+    "height": "Height",
+    "drawing": "Drawing",
+    "mode": {
+      "auto": "Auto",
+      "picture": "Picture",
+      "live": "Live"
+    },
+    "actions": "Actions",
+    "play": {
+      "feather": "Feather",
+      "lightning": "Lightning",
+      "redraw": "Redraw"
+    },
+    "forget": "Forget sky settings",
+    "off": "Developer mode off"
   }
 }

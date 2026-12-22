@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
+import Constants from 'expo-constants';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -30,6 +31,8 @@ import {
   unlinkDrive,
 } from '@/features/backup/googleAuth';
 import { applyMerge, DEVICE_KEYS, readTables } from '@/features/backup/repo';
+import { countTap, getDevMode } from '@/features/dev/devMode';
+import { useSetDevMode } from '@/features/dev/persist';
 import { ExchangeSection } from '@/features/exchange/ExchangeSection';
 import { OfflineMapsSection } from '@/features/map/offline/OfflineMapsSection';
 import { Button } from '@/ui/Button';
@@ -64,6 +67,14 @@ export function SettingsScreen() {
     db.select().from(setting).where(eq(setting.key, LAST_EXPORT_KEY)),
   );
   const lastExport = last[0]?.value;
+  const setDevMode = useSetDevMode();
+  const taps = useRef<number[]>([]);
+  /** Ten quick taps on the version switch developer mode on, or off. */
+  const tapVersion = () => {
+    const next = countTap(taps.current, Date.now());
+    taps.current = next.taps;
+    if (next.toggle) setDevMode(!getDevMode().on);
+  };
 
   const run = (task: () => Promise<State>) => {
     setState({ kind: 'busy' });
@@ -207,6 +218,11 @@ export function SettingsScreen() {
         >
           <Text weight="medium" tone="action">
             {t('common.sources')}
+          </Text>
+        </Pressable>
+        <Pressable onPress={tapVersion} style={styles.row}>
+          <Text variant="caption">
+            {t('dev.version', { version: Constants.expoConfig?.version ?? '' })}
           </Text>
         </Pressable>
       </View>

@@ -742,5 +742,48 @@
     "mine": "Vos photos",
     "denied": "Autorisez l’appareil photo dans les réglages du téléphone pour prendre une photo.",
     "failed": "Cette photo n’a pas pu être lue. Essayez-en une autre."
+  },
+  "dev": {
+    "version": "Bird Journal {{version}}",
+    "open": "Dev",
+    "fold": "Replier",
+    "stats": "{{fps}} i/s · image la plus longue {{longest}} ms\n{{mode}} · coût {{cost}} ms par mégapixel · {{width}} × {{height}}\n{{chip}}",
+    "noStats": "Pas encore de chiffres du ciel.",
+    "time": "Heure",
+    "now": "Maintenant",
+    "hourBack": "−1 h",
+    "hourOn": "+1 h",
+    "dawn": "Aube",
+    "noon": "Midi",
+    "dusk": "Crépuscule",
+    "midnight": "Minuit",
+    "run": "Défiler",
+    "monthBack": "−1 mois",
+    "monthOn": "+1 mois",
+    "weather": "Météo",
+    "sky": {
+      "real": "Réelle",
+      "fair": "Beau",
+      "cloudy": "Nuageux",
+      "rain": "Pluie",
+      "snow": "Neige",
+      "fog": "Brouillard",
+      "storm": "Orage"
+    },
+    "height": "Hauteur",
+    "drawing": "Dessin",
+    "mode": {
+      "auto": "Auto",
+      "picture": "Image",
+      "live": "En direct"
+    },
+    "actions": "Actions",
+    "play": {
+      "feather": "Plume",
+      "lightning": "Éclair",
+      "redraw": "Redessiner"
+    },
+    "forget": "Oublier les réglages du ciel",
+    "off": "Quitter le mode développeur"
   }
 }
