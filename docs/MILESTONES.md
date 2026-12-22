@@ -92,3 +92,14 @@ Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and 
 - [x] Deployment to the web (`npm run deploy:web`).
 - [x] Real weather in the sky, a loading screen, the last sky shown at once, cleaner light at sunset, feathers for the selected list (2026-12-22).
 - [ ] A check on a phone, and the frame rate on a visible window.
+
+## 10. The look everywhere (built, 2026-12-22)
+
+- [x] One sky for the whole web app (`src/shell`): it no longer reloads from page to page, the
+      glass flows to the windows of the next page, and birds stay on the edges.
+- [x] New look: species, journal, map, summary, rarities, badges and goals, places, sites, add,
+      one sighting, import, settings, sources, recap. Day and night.
+- [x] The photo grows from the list into the species page. The sky climbs to the rarity of the bird.
+- [x] The recap climbs from the trees to space. The shared image has the new colors.
+- [x] New palette, type and components on the phones too (not seen on a device yet).
+- [ ] The page of one site was not looked at with data.

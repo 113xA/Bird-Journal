@@ -2,7 +2,7 @@
 
 Status: the direction is set in `docs/PLAN_V2.md` (approved 2026-12-21). This file describes that direction and keeps the parts of the earlier design that still apply.
 
-Milestone 9 (the working list) gives the main page its new look. Milestone 10 moves the species page, journal, map, summary, badges and recap to the new look. Until then, those screens keep the earlier design below, and the parts marked "until milestone 10" describe them.
+Milestone 9 gave the main page this look, milestone 10 every other page. The phone app has the new colors, type and components; its full design is milestone 11.
 
 ## Subject, audience, job
 
@@ -66,7 +66,7 @@ The levels come from one rarity score from 0 to 100, which mixes how uncommon a 
 - **Past birds:** the card also offers another date, or "I don't remember when". Such a tick counts in the total but not in yearly figures. No date is made up.
 - **Unticking** asks first. A bird with several sightings opens them instead.
 - **Navigation:** Birds, Journal, Add, Map, Summary. Places opens from the region name on the Birds page.
-- Opening a bird makes its photo grow into the species page without a cut (milestone 10).
+- Opening a bird makes its photo grow into the species page without a cut. The sky climbs to the height of its rarity at the same time.
 
 ### Birds in the sky
 
@@ -74,23 +74,23 @@ The birds are realistic 3D models, all under CC BY licenses with their authors c
 
 ## Color
 
-Until milestone 10, the other screens use this palette. The main page's sky and glass are drawn by the 3D scene and do not use it.
+The colors come from the sky: ink and paper for text, one sky blue for actions, loriot for what is new.
 
-| Name           | Light     | Dark                       | Role                                                                                                          |
-| -------------- | --------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Héron          | `#ECEFEC` | `#172126` (Nuit de marais) | Surface. Cool heron grey, not warm cream.                                                                     |
-| Choucas        | `#1E2528` | `#ECEFEC`                  | Ink: text, icons. Jackdaw slate.                                                                              |
-| Roseau         | `#5E6455` | `#A3AB98`                  | Secondary text, hairlines, inactive icons. Dry-reed green-grey.                                               |
-| Martin-pêcheur | `#0B6B88` | `#4FB3D1`                  | The only action color: buttons, links, map pins, progress. Kingfisher back.                                   |
-| Loriot         | `#E2B007` | `#E2B007`                  | Reserved for "new for you": lifer ring, new-species marks, Wrapped highlights. Golden oriole. Never for text. |
+| Name   | Light      | Dark      | Role                                                      |
+| ------ | ---------- | --------- | --------------------------------------------------------- |
+| Ground | `#E3EDF6`  | `#0E1928` | Phones only. On the web the ground is the sky itself.     |
+| Ink    | `#0A1A2A`  | `#F1F6FB` | Text, and the main button of a page.                      |
+| Second | `#1F3344`  | `#B4C3D2` | Secondary text.                                           |
+| Sky    | `#0A56B0`  | `#86C5FF` | Links, progress, bars.                                    |
+| Loriot | `#E2B007`  | `#E2B007` | Reserved for "new for you" and the recap. Never for text. |
+| Well   | white, 38% | white, 9% | Chips, fields, second buttons: a hollow in the glass.     |
 
-Contrast (light): Choucas/Héron ≈ 15:1, Roseau/Héron ≈ 5.3:1, Martin-pêcheur/Héron ≈ 5.2:1, white on Martin-pêcheur ≈ 6:1, Choucas on Loriot ≈ 7.7:1.
 IUCN status uses the official IUCN category colors, always with the text code (LC, NT, VU, EN, CR) so color is never the only signal.
 
 ## Type
 
 - **Atkinson Hyperlegible Next** (OFL): all UI and body text. Built for legibility, chosen for reading in harsh field light. Tabular figures for counts and ring numbers. This stays for the new look.
-- **Newsreader Italic** (OFL): Latin binomials only, following scientific convention. Until milestone 10, it is the only serif in the app.
+- **Newsreader Italic** (OFL): Latin binomials only, following scientific convention. It is the only serif in the app.
 - Scale (pt, at 100% dynamic type): 34 species name on profile, 24 screen title, 17 body, 15 secondary, 13 caption. Line height 1.35 body. All sizes scale with the system font size; layouts wrap instead of truncating names.
 - Display rule: French CINFO name, then _Latin name_ in parentheses, English name on its own line in Roseau. In English UI, English name first.
 - No all-caps anywhere. Sentence case for all copy.
@@ -106,43 +106,30 @@ These still apply to every screen.
 5. "Not available" is shown plainly where data is missing, with the source list one tap away. Every image and recording shows its source, author and license.
 6. Motion answers the user's touches or the scene. Reduced motion turns every animation into a fade or nothing.
 
-Until milestone 10, the earlier layout rules also apply to the other screens:
-
-- The image owns the top of every species screen: edge to edge, no rounded card, no shadow.
-- Lists are rows separated by space and one Roseau hairline, not cards: a thumbnail, the name pair, and the ring number on the right.
+- Lists are rows separated by space, not lines: a photo, the names, and what this list says about the bird on the right.
 
 ## Navigation
 
 Bottom bar: Birds, Journal, Add (in the middle), Map, Summary. Places opens from the Birds page.
 
-Until milestone 10, the earlier bar (Journal, Lieux, Add, Map, Bilan) is replaced by the one above. The Journal screen itself keeps its content.
+On the web the bar floats at the bottom of every page but the recap: Add, Birds, Journal, Map, Summary, Settings.
 
-## Wireframes
+## The pages (web)
 
-The main page is drawn above. The wireframes below belong to the earlier design. They still show what each screen holds, and they get the new look in milestone 10.
+A page is one or two windows. The left one says what the page is about and holds its choices, the right one holds the content. Going from page to page, the glass flows from the old windows to the new ones and the birds ride along on its edge.
 
-### Journal (life list), until milestone 10
+| Page                                    | Left window                                        | Right window                                           | Sky                         |
+| --------------------------------------- | -------------------------------------------------- | ------------------------------------------------------ | --------------------------- |
+| Species                                 | The photo, as large as it gets; names, ring number | Sightings, sounds, texts, measures, range, months      | Height of the bird's rarity |
+| Journal                                 | Species count, years                               | Every species by month, with the day it was first seen | Low                         |
+| Map                                     | Count, years, countries, one species               | The map, up to the edge of the glass                   | Low                         |
+| Summary                                 | Numbers, Rarities or Badges; the big number; recap | Two columns of charts, the ranking, or the badges      | Low                         |
+| Place                                   | Count, progress, years, regions and sites inside   | Seen, or not seen yet                                  | Low                         |
+| Add                                     | The photo of the chosen bird                       | Search, then date, place and count                     | Low                         |
+| Settings, sources, import, one sighting | none: the sky stays open on the left               | The form                                               | Low                         |
+| Recap                                   | one window in the middle                           |                                                        | Climbs from trees to space  |
 
-```
-┌──────────────────────────────────┐
-│ Journal                    ⌕  ⚙ │
-│ 312 espèces            2026 ▾    │
-│──────────────────────────────────│
-│ [img] Pic noir          (n°312)  │
-│       Dryocopus martius          │
-│       12 déc., Forêt de Rambouil.│
-│ ──────────────────────────────── │
-│ [img] Bruant des neiges (n°311)  │
-│       Plectrophenax nivalis      │
-│       3 déc., Baie de Somme      │
-│ ──────────────────────────────── │
-│ ...                              │
-│──────────────────────────────────│
-│ Journal  Lieux  [+]  Carte Bilan │
-└──────────────────────────────────┘
-```
-
-Empty state: "Add your first sighting" with the add button highlighted.
+At night the glass and the text turn dark and light with the sky. Under 860 px the windows stand one under the other.
 
 ### Add a sighting (3 taps: +, species, Save)
 
@@ -172,78 +159,11 @@ Empty state: "Add your first sighting" with the add button highlighted.
 └──────────────────────────────────┘
 ```
 
-If the species is new, the ring band closes around "n° 313" in Loriot, then the sheet dismisses. Toast: "Pic noir added. New for your life list." The ring mark belongs to the earlier design; whether it stays is decided in milestone 10.
-
-### Species profile, until milestone 10
-
-```
-┌──────────────────────────────────┐
-│                                  │
-│        [ hero image, full        │
-│          width, ~55% height ]    │
-│                       © author ⓘ │
-│──────────────────────────────────│
-│ Pic noir                (n°312)  │
-│ Dryocopus martius                │
-│ Black woodpecker                 │
-│ Piciformes, Picidae        LC    │
-│                                  │
-│ Your sightings  4 ▸   Rarity 38  │
-│ ▶ Song  0:42  ─────○──  XC12345  │
-│ Identification             ▾     │
-│ Size  45–57 cm  Span 64–84 cm    │
-│ Habitat and diet           ▸     │
-│ Breeding                   ▸     │
-│ Migration  [J F M A M J J A S O N D] presence bars
-│ Range      [GBIF-derived map]    │
-│ Sources                    ▸     │
-└──────────────────────────────────┘
-```
-
-Sections are expandable rows, not cards. Each section footer names its source.
-
-### Lieux (catalog), until milestone 10
-
-Regions and places now open from the Birds page. The layout below is the earlier one.
-
-```
-┌──────────────────────────────────┐
-│ ‹ Europe        France     2026 ▾│
-│ 214 / 580 regular species        │
-│ ▕██████████████░░░░░░░░░░▏       │
-│ [Seen]  Not yet seen   incl. vagrants ☐
-│──────────────────────────────────│
-│ Régions                          │
-│ Île-de-France         142 / 290  │
-│ Hauts-de-France       118 / 310  │
-│ Sites                            │
-│ Mon jardin             31        │
-└──────────────────────────────────┘
-```
-
-### Wrapped (story, one of ~8 screens), until milestone 10
-
-```
-┌──────────────────────────────────┐
-│ ▬▬▬▬ ▬▬▬▬ ▬▬── ──── ──── ────    │  progress
-│                                  │
-│      Your rarest bird of 2026    │
-│                                  │
-│        [ large plate image ]     │
-│                                  │
-│      Bruant des neiges           │
-│      Plectrophenax nivalis       │
-│      Vagrant in Île-de-France    │
-│                                  │
-│                    Share image ⇪ │
-└──────────────────────────────────┘
-```
-
-Each screen takes one palette color as its full-bleed ground (Nuit, Martin-pêcheur, Loriot for lifers, Héron). Swipe or tap to advance.
+If the species is new, the ring band closes around "n° 313" in Loriot, then the sheet dismisses. Toast: "Pic noir added. New for your life list." The ring mark stays for the number of a species on the life list.
 
 ## Proposed badges (to edit)
 
-Unchanged by `docs/PLAN_V2.md`. Their look and their rarity rules follow milestone 10.
+Unchanged by `docs/PLAN_V2.md`.
 
 - Life list: 10, 50, 100, 250, 500, 1,000 species.
 - Year list: 100 species in one year; 200 in one year.

@@ -8,9 +8,10 @@ import type { PlacedSighting } from '@/domain/catalog/progress';
 import { type Goal, goalProgress, parseTarget } from '@/domain/goals/goals';
 import type { TaxonLookup } from '@/domain/lifelist/lifelist';
 import { useRegionNames } from '@/features/places/useRegionNames';
+import { Chip } from '@/ui/Chip';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
-import { minTouchTarget, space } from '@/ui/tokens';
+import { minTouchTarget, radius, space } from '@/ui/tokens';
 
 import { activeGoals, addGoal, removeGoal } from './repo';
 
@@ -51,7 +52,7 @@ export function GoalsSection({ sightings, lookup }: Props) {
 
   return (
     <View style={styles.section}>
-      <Text weight="bold" accessibilityRole="header">
+      <Text variant="heading" accessibilityRole="header">
         {t('goals.heading')}
       </Text>
       {goals.length === 0 && !adding && <Text variant="secondary">{t('goals.empty')}</Text>}
@@ -130,21 +131,7 @@ function GoalForm({
   const target = parseTarget(text);
 
   const chip = (label: string, selected: boolean, onPress: () => void, key: string) => (
-    <Pressable
-      key={key}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        { borderColor: theme.hairline },
-        selected && { backgroundColor: theme.action, borderColor: theme.action },
-      ]}
-    >
-      <Text variant="secondary" tone={selected ? 'onAction' : 'ink'} weight="medium">
-        {label}
-      </Text>
-    </Pressable>
+    <Chip key={key} role="radio" label={label} selected={selected} onPress={onPress} />
   );
 
   const save = async () => {
@@ -167,7 +154,7 @@ function GoalForm({
         accessibilityLabel={t('goals.form.target')}
         placeholder="300"
         placeholderTextColor={theme.secondary}
-        style={[styles.input, { borderColor: theme.hairline, color: theme.ink }]}
+        style={[styles.input, { backgroundColor: theme.well, color: theme.ink }]}
       />
       {text !== '' && target == null && (
         <Text accessibilityRole="alert" variant="secondary">
@@ -233,20 +220,12 @@ const styles = StyleSheet.create({
   form: { gap: space.s },
   input: {
     minHeight: minTouchTarget,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.field,
     paddingHorizontal: space.m,
     fontSize: 17,
     fontFamily: fonts.regular,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: {
-    minHeight: minTouchTarget - 8,
-    paddingHorizontal: space.m,
-    borderRadius: 20,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   primary: {
     minHeight: minTouchTarget,

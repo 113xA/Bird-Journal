@@ -214,3 +214,13 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - 2026-12-22: The haze takes its color from a small strip of sky gathered above the horizon, smoothed over time. It was read column by column before, so towers and trees drew stripes in it. Clouds are drawn at half resolution: along the skyline they are filled in from the same side of the edge (`scene/src/mend.ts`), else the bright sky showed as an outline.
 - 2026-12-22: Under a closed sky the land gets even, gray light: no rays, no orange glow from a low sun behind the clouds. After sunset the sky keeps lighting the land, and lamps, stars and moon are set against the exposure, so the lens no longer has to go dark for half an hour between sun and moon: it blinks for about two seconds.
 - 2026-12-22: One tab at a time has the journal, because browsers allow one open handle on its file. The newest tab takes it (Web Locks, `steal`); the older one reloads into a page with "Continue here". Text typed there and not saved is lost.
+
+## The look everywhere, 2026-12-22
+
+- The sky, the glass and the navigation of the web app live above the router (`src/shell`), once. Pages only say which elements are windows (`useWindows`) and how high they are in the sky.
+- Every screen uses `Page` (`src/ui/Page.tsx` on phones, `Page.web.tsx` on the web): an aside and a main part. Two files, because the web version draws windows on glass and the phone version one column.
+- The photo flight copies the photo above both pages and animates its box. View Transitions were not used: they show a still picture of the old page, sky included.
+- Pages under the one in front are hidden (`.pages [inert]`), as pages are transparent.
+- Rarity on a species page: the score of the rarest sighting, else the score in the country the list is set to, else at home. It sets the height of the sky.
+- On the web, Settings has no back button: it is in the navigation.
+- At night the online map uses OpenFreeMap "Fiord", by day "Liberty". Day or night follows the sky of the app, not the setting of the device.

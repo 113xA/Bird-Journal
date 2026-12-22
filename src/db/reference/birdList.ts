@@ -70,6 +70,20 @@ export async function birdList(db: SQLiteDatabase, scope: ListScope): Promise<Bi
   }));
 }
 
+/** How rare a species is on the list of a country, or at home when it is not on that list. */
+export async function rarityIn(
+  db: SQLiteDatabase,
+  taxonId: string,
+  countryId: string | null,
+): Promise<number | null> {
+  const row = await db.getFirstAsync<{ rarity: number | null }>(
+    `SELECT COALESCE(rs.rarity, t.home_rarity) rarity FROM taxon t
+     LEFT JOIN region_species rs ON rs.taxon_id = t.id AND rs.region_id = ? WHERE t.id = ?`,
+    [countryId, taxonId],
+  );
+  return row?.rarity ?? null;
+}
+
 /** Countries that touch this one. An island has none. */
 export async function neighborsOf(db: SQLiteDatabase, countryId: string): Promise<string[]> {
   const rows = await db.getAllAsync<{ id: string }>(

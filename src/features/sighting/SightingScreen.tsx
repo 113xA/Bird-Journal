@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import { getRegion, getTaxon } from '@/db/reference/queries';
@@ -19,8 +18,8 @@ import {
 } from '@/features/journal/repo';
 import { ConfirmSighting, type SightingDraft } from '@/features/observe/ConfirmSighting';
 import type { LocationState } from '@/features/observe/useLocation';
-import { MIN_BOTTOM } from '@/ui/bottomInset';
 import { Button } from '@/ui/Button';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
 import { useAsync } from '@/ui/useAsync';
@@ -100,7 +99,7 @@ export function SightingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={{ bottom: 'maximum' }}>
+    <Page back title={t('sighting.title')} kind="whole">
       {failed && (
         <Text accessibilityRole="alert" style={styles.pad}>
           {t('sighting.failed')}
@@ -149,12 +148,11 @@ export function SightingScreen() {
           )
         }
       />
-    </SafeAreaView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingBottom: MIN_BOTTOM },
   pad: { padding: space.m },
   ask: { gap: space.s },
   row: { flexDirection: 'row', gap: space.s },

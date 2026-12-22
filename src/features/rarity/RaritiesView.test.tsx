@@ -6,6 +6,7 @@ import { RaritiesView } from './RaritiesView';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (p: unknown) => mockPush(p) } }));
+jest.mock('@/features/species/Thumb', () => ({ Thumb: () => null }));
 jest.mock('@/features/places/useRegionNames', () => ({
   useRegionNames: () =>
     new Map([

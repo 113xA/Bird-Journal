@@ -9,10 +9,12 @@ import { PhotoStrip } from '@/features/photos/PhotoStrip';
 import type { PhotoDraft } from '@/features/photos/pickPhoto';
 import { displayNames } from '@/features/species/names';
 import { Hairline } from '@/ui/Hairline';
+import { Chip } from '@/ui/Chip';
+import { GUTTER } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
 import { formatDay } from '@/features/places/formatDay';
-import { minTouchTarget, space, typeScale } from '@/ui/tokens';
+import { minTouchTarget, radius, space, typeScale } from '@/ui/tokens';
 
 import { dateField, parseLocal, timeField } from './time';
 import { fixOf, type LocationState } from './useLocation';
@@ -96,7 +98,7 @@ export function ConfirmSighting({
     styles.input,
     {
       color: theme.ink,
-      borderColor: theme.hairline,
+      backgroundColor: theme.well,
       fontFamily: fonts.regular,
       outlineColor: theme.action,
     },
@@ -186,19 +188,13 @@ export function ConfirmSighting({
             <Text variant="secondary">{t('add.certainty')}</Text>
             <View style={styles.row}>
               {(['certain', 'probable', 'possible'] as const).map((c) => (
-                <Pressable
+                <Chip
                   key={c}
+                  role="radio"
+                  label={t(`add.${c}`)}
+                  selected={certainty === c}
                   onPress={() => setCertainty(c)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: certainty === c }}
-                  style={[
-                    styles.chip,
-                    { borderColor: certainty === c ? theme.action : theme.hairline },
-                    certainty === c && { backgroundColor: theme.action },
-                  ]}
-                >
-                  <Text tone={certainty === c ? 'onAction' : 'ink'}>{t(`add.${c}`)}</Text>
-                </Pressable>
+                />
               ))}
             </View>
             <View style={styles.toggle}>
@@ -259,12 +255,9 @@ export function ConfirmSighting({
             photos,
           })
         }
-        style={[
-          styles.save,
-          { backgroundColor: theme.action, opacity: !valid || saving ? 0.5 : 1 },
-        ]}
+        style={[styles.save, { backgroundColor: theme.ink, opacity: !valid || saving ? 0.5 : 1 }]}
       >
-        <Text tone="onAction" weight="bold">
+        <Text tone="onInk" weight="bold">
           {t(initial ? 'add.saveChanges' : 'add.saveSighting')}
         </Text>
       </Pressable>
@@ -274,7 +267,7 @@ export function ConfirmSighting({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: space.m, gap: space.m },
+  content: { padding: GUTTER, gap: space.m },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepperControls: { flexDirection: 'row', alignItems: 'center' },
   stepBtn: {
@@ -291,19 +284,11 @@ const styles = StyleSheet.create({
   time: { width: 90 },
   input: {
     minHeight: minTouchTarget,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.field,
     paddingHorizontal: space.m,
     fontSize: typeScale.body,
   },
   notes: { minHeight: 96, paddingTop: space.s, textAlignVertical: 'top' },
-  chip: {
-    minHeight: minTouchTarget,
-    borderWidth: 1,
-    borderRadius: minTouchTarget / 2,
-    paddingHorizontal: space.m,
-    justifyContent: 'center',
-  },
   toggle: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -311,7 +296,8 @@ const styles = StyleSheet.create({
     minHeight: minTouchTarget,
   },
   save: {
-    margin: space.m,
+    marginHorizontal: GUTTER,
+    marginVertical: space.m,
     minHeight: 56,
     borderRadius: 28,
     alignItems: 'center',

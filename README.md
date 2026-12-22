@@ -92,7 +92,8 @@ npx expo export -p web         # production build in dist/
 - The main page is the list of all birds (`src/features/birds`). The 3D sky lives in `scene/`,
   its own npm package (three.js), so the phone app never ships it. The page loads
   `/scene/scene.js` after the list is usable, and only on wide screens with a mouse. Elsewhere,
-  or without WebGL, a painted sky shows instead.
+  or without WebGL, a painted sky shows instead. `src/shell` keeps that sky, the glass windows and
+  the navigation above all pages.
 
 - The web SQLite engine needs a cross-origin isolated page. `public/sw.js` (a service worker)
   adds the headers, caches versioned `/data/` files and keeps an offline copy of the app. The

@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 1,
-    alignSelf: 'flex-start',
+    flexShrink: 0,
   },
   num: { fontVariant: ['tabular-nums'] },
 });

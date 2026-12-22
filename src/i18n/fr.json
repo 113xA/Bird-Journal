@@ -5,9 +5,11 @@
     "add": "Ajouter",
     "map": "Carte",
     "stats": "Bilan",
-    "birds": "Oiseaux"
+    "birds": "Oiseaux",
+    "ways": "Pages"
   },
   "common": {
+    "back": "Retour",
     "notAvailable": "Non disponible",
     "loading": "Chargement…",
     "retry": "Réessayer",
@@ -426,6 +428,7 @@
   "badges": {
     "heading": "Badges",
     "count": "{{earned}} sur {{total}} obtenus",
+    "of": "sur {{total}} badges",
     "new": "Nouveau",
     "earnedOn": "Obtenu le {{date}}",
     "progress": "{{current}} sur {{target}}",

@@ -1,8 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
 import {
@@ -21,9 +20,13 @@ import type { Lang } from '@/i18n';
 import type { Observation } from '@/features/journal/repo';
 import { SiteRows } from '@/features/sites/SiteRows';
 import { useSites } from '@/features/sites/useSites';
+import { SpeciesRow } from '@/features/species/SpeciesRow';
 import { displayNames } from '@/features/species/names';
 import { useTaxa } from '@/features/species/useTaxa';
-import { Hairline } from '@/ui/Hairline';
+import { BigNumber } from '@/ui/BigNumber';
+import { Chip } from '@/ui/Chip';
+import { GUTTER, Page } from '@/ui/Page';
+import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
@@ -122,23 +125,15 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
 
   const header = (
     <View style={styles.header}>
-      {/* A region's name is already in the stack header. */}
-      {!regionId && (
-        <Text variant="title" accessibilityRole="header">
-          {title}
-        </Text>
-      )}
       <View style={styles.controls}>
-        <Pressable
-          accessibilityRole="button"
-          style={styles.btn}
-          onPress={() => {
-            const opts: (number | null)[] = [null, ...years];
-            setYear(opts[(opts.indexOf(year) + 1) % opts.length] ?? null);
-          }}
-        >
-          <Text tone="action">{year ?? t('places.allTime')}</Text>
-        </Pressable>
+        {[null, ...years].map((y) => (
+          <Chip
+            key={y ?? 'all'}
+            label={y == null ? t('places.allTime') : String(y)}
+            selected={year === y}
+            onPress={() => setYear(y)}
+          />
+        ))}
         {hasChecklist && regionId && (
           <View style={styles.toggle}>
             <Text variant="secondary">{t('places.withVagrants')}</Text>
@@ -153,6 +148,9 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
       </View>
       {hasChecklist ? (
         <>
+          <View>
+            <BigNumber value={prog.seen.length} />
+          </View>
           <Text>{t('places.regular', { seen: prog.seen.length, total: prog.total })}</Text>
           <View style={[styles.bar, { backgroundColor: theme.hairline }]}>
             <View
@@ -172,7 +170,7 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
       )}
       {children.length > 0 && (
         <View>
-          <Text weight="medium" style={styles.subhead}>
+          <Text variant="heading" style={styles.subhead}>
             {t('places.subregions')}
           </Text>
           {shownChildren.map((c) => {
@@ -211,88 +209,63 @@ export function RegionScreen({ regionId }: { regionId: string | null }) {
       )}
       {regionId && sites.length > 0 && (
         <View>
-          <Text weight="medium" style={styles.subhead}>
+          <Text variant="heading" style={styles.subhead}>
             {t('places.sites')}
           </Text>
           <SiteRows rows={sites} />
         </View>
       )}
-      {hasChecklist && (
-        <View style={styles.tabs}>
-          {(['seen', 'missing'] as const).map((k) => (
-            <Pressable
-              key={k}
-              onPress={() => setTab(k)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === k }}
-              style={[styles.tab, tab === k && { borderBottomColor: theme.action }]}
-            >
-              <Text tone={tab === k ? 'action' : 'secondary'} weight="medium">
-                {t(k === 'seen' ? 'places.seen' : 'places.notSeen')}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
     </View>
   );
 
+  const tabs = hasChecklist && (
+    <View style={styles.tabs}>
+      <Segmented
+        accessibilityLabel={title}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { key: 'seen', label: t('places.seen') },
+          { key: 'missing', label: t('places.notSeen') },
+        ]}
+      />
+    </View>
+  );
+  // A phone has one column: everything above the list scrolls with it.
+  const split = Platform.OS === 'web';
+
   return (
-    <SafeAreaView style={styles.root} edges={regionId ? [] : ['top']}>
+    <Page back title={title} kind="list" aside={split ? header : undefined}>
       {regionId && <Stack.Screen options={{ title }} />}
       <FlatList
         data={shown}
         keyExtractor={(x) => x}
-        ListHeaderComponent={header}
-        ItemSeparatorComponent={Hairline}
+        ListHeaderComponent={
+          <>
+            {!split && header}
+            {tabs}
+          </>
+        }
+        contentContainerStyle={styles.list}
         renderItem={({ item }) => {
           const tx = taxa.get(item);
           const n = tx ? displayNames(tx, lang) : null;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/species/${item}`)}
-              style={styles.row}
-            >
-              <Text weight="medium">{n?.primary ?? item}</Text>
-              <Text variant="latin" tone="secondary">
-                {n?.latin}
-              </Text>
-            </Pressable>
-          );
+          return <SpeciesRow speciesId={item} name={n?.primary ?? item} latin={n?.latin} />;
         }}
       />
-    </SafeAreaView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: { padding: space.m, gap: space.s },
-  controls: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-  },
-  btn: { minHeight: minTouchTarget, justifyContent: 'center' },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  header: { gap: space.s },
+  list: { paddingHorizontal: GUTTER, paddingTop: space.l, paddingBottom: space.xl },
+  controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: minTouchTarget },
+  bar: { height: 6, borderRadius: 3, overflow: 'hidden' },
   subhead: { marginTop: space.m, marginBottom: space.xs },
-  childRow: { flexDirection: 'row', minHeight: minTouchTarget, alignItems: 'center', gap: space.m },
+  childRow: { flexDirection: 'row', minHeight: 42, alignItems: 'center', gap: space.m },
   flex: { flex: 1 },
   num: { fontVariant: ['tabular-nums'] },
-  tabs: { flexDirection: 'row', gap: space.l, marginTop: space.m },
-  tab: {
-    minHeight: minTouchTarget,
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  row: {
-    paddingHorizontal: space.m,
-    paddingVertical: space.s,
-    minHeight: 56,
-    justifyContent: 'center',
-  },
+  tabs: { paddingBottom: space.m },
 });

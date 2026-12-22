@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
-import { minTouchTarget, space } from './tokens';
+import { minTouchTarget } from './tokens';
 
 interface Props<K extends string> {
   options: { key: K; label: string }[];
@@ -11,7 +11,7 @@ interface Props<K extends string> {
   accessibilityLabel: string;
 }
 
-/** A row of mutually exclusive tabs: the chosen one is underlined in the action colour. */
+/** A group of choices, one at a time: the chosen one is lit. */
 export function Segmented<K extends string>({
   options,
   value,
@@ -23,7 +23,7 @@ export function Segmented<K extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.row, { borderColor: theme.hairline }]}
+      style={[styles.row, { backgroundColor: theme.well }]}
     >
       {options.map((o) => {
         const selected = o.key === value;
@@ -33,9 +33,9 @@ export function Segmented<K extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.key)}
-            style={[styles.tab, selected && { borderColor: theme.action }]}
+            style={[styles.tab, selected && { backgroundColor: theme.lit }]}
           >
-            <Text tone={selected ? 'action' : 'secondary'} weight={selected ? 'bold' : 'medium'}>
+            <Text tone={selected ? 'ink' : 'secondary'} weight={selected ? 'medium' : 'regular'}>
               {o.label}
             </Text>
           </Pressable>
@@ -46,12 +46,18 @@ export function Segmented<K extends string>({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.m, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
+    gap: 2,
+    padding: 3,
+    borderRadius: minTouchTarget / 2 + 3,
+  },
   tab: {
-    minHeight: minTouchTarget,
+    minHeight: minTouchTarget - 6,
     justifyContent: 'center',
-    borderBottomWidth: 3,
-    borderColor: 'transparent',
-    marginBottom: -StyleSheet.hairlineWidth,
+    paddingHorizontal: 15,
+    borderRadius: minTouchTarget / 2,
   },
 });

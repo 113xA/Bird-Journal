@@ -1,8 +1,5 @@
 import './birds.css';
 
-import { AtkinsonHyperlegibleNext_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold';
-import { AtkinsonHyperlegibleNext_800ExtraBold } from '@expo-google-fonts/atkinson-hyperlegible-next/800ExtraBold';
-import { useFonts } from 'expo-font';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,27 +17,19 @@ import {
 import type { Show, SortBy } from '@/domain/catalog/birdList';
 import { RARITY_LEVELS, type RarityLevel } from '@/domain/rarity/score';
 import { restore, softDelete } from '@/features/journal/repo';
-import { readLastSky } from '@/web/curtain.web';
+import { useShell, useWindows } from '@/shell/context.web';
+import { VISITORS } from '@/shell/scene';
+import { BigNumber } from '@/ui/BigNumber';
 
 import { FeatherCard, RemoveCard, type Spot, TickCard, VisitorCard } from './cards.web';
 import { BirdGrid, type View } from './BirdGrid.web';
-import { VISITORS } from './scene';
 import { saveTick, type Tick } from './tick';
 import { type ListChoice, useBirds, useNotice } from './useBirds';
-import { useSky } from './useSky.web';
-import { useWeather } from './useWeather.web';
 
 const LISTS = ['here', 'neighbors', 'continent', 'world'] as const;
 const SHOWS: Show[] = ['all', 'seen', 'missing'];
 const VIEWS: View[] = ['photos', 'lines'];
 const SORTS: SortBy[] = ['common', 'rarity', 'family', 'name'];
-const WAYS = [
-  { to: '/journal', label: 'tabs.journal' },
-  { to: '/map', label: 'tabs.map' },
-  { to: '/stats', label: 'tabs.stats' },
-  { to: '/settings', label: 'settings.title' },
-] as const;
-
 interface Pick {
   bird: BirdRow;
   at: Spot;
@@ -58,7 +47,6 @@ export function BirdsScreen() {
   const list = useBirds(choice);
   const { birds, seen, seenIds, scoreOf, lang, countryNames, listName } = list;
   const num = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
-  useFonts({ AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_800ExtraBold });
 
   const [level, setLevel] = useState<RarityLevel | null>(null);
   const [show, setShow] = useState<Show>('all');
@@ -66,8 +54,6 @@ export function BirdsScreen() {
   const [view, setView] = useState<View>('photos');
   const [query, setQuery] = useState('');
   const [fresh, setFresh] = useState<string | null>(null);
-  // Guessed from the clock until the scene knows where the sun is.
-  const [dark, setDark] = useState(() => readLastSky()?.dark ?? new Date().getHours() % 19 < 7);
   const [ticking, setTicking] = useState<Pick | null>(null);
   const [removing, setRemoving] = useState<Pick | null>(null);
   const [met, setMet] = useState<{ visitor: number; at: Spot } | null>(null);
@@ -75,62 +61,17 @@ export function BirdsScreen() {
   const [caught, setCaught] = useState<BirdRow | null>(null);
   const [notice, setNotice] = useNotice<Notice>();
 
-  const back = useRef<HTMLCanvasElement>(null);
-  const front = useRef<HTMLCanvasElement>(null);
   const left = useRef<HTMLElement>(null);
   const right = useRef<HTMLElement>(null);
   const visitors = useRef<(HTMLButtonElement | null)[]>([]);
   const plume = useRef<HTMLButtonElement>(null);
 
-  const {
-    skyRef,
-    open: sky3d,
-    running,
-    last,
-  } = useSky(birds != null, back, front, {
-    onTheme: setDark,
-    onVisitors: (at) => {
-      at.forEach((spot, i) => {
-        const el = visitors.current[i];
-        if (!el) return;
-        el.hidden = !spot;
-        if (spot) el.style.transform = `translate(${spot.x - 42}px, ${spot.y - 64}px)`;
-      });
-      setMet((m) => (m && !at[m.visitor] ? null : m));
-    },
-    onFeather: (at) => {
-      setFalling(at != null);
-      if (at && plume.current)
-        plume.current.style.transform = `translate(${at.x - 45}px, ${at.y - 45}px)`;
-    },
-  });
-
+  const { skyRef, running, listen, setFix } = useShell();
+  useWindows([left, right], { ready: birds != null, level: null });
+  const { fix } = list;
   useEffect(() => {
-    if (running) skyRef.current?.setWindows([left.current, right.current]);
-  }, [skyRef, running]);
-  // Whole degrees: enough for the sun and the stars, and the clouds do not jump with the GPS.
-  const lat = list.fix ? Math.round(list.fix.lat) : null;
-  const lon = list.fix ? Math.round(list.fix.lon) : null;
-  useEffect(() => {
-    if (running && lat != null && lon != null) skyRef.current?.setPlace(lat, lon);
-  }, [skyRef, running, lat, lon]);
-  const weather = useWeather(list.fix, running);
-  useEffect(() => {
-    if (running) skyRef.current?.setWeather(weather);
-  }, [skyRef, running, weather]);
-  // The flock is everything seen, wherever.
-  useEffect(() => {
-    if (running) skyRef.current?.setFlock(seenIds.size);
-  }, [skyRef, running, seenIds]);
-  useFocusEffect(
-    useCallback(() => {
-      const sky = skyRef.current;
-      sky?.setPaused(false);
-      return () => sky?.setPaused(true);
-      // `running`: the scene that is there now.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [skyRef, running]),
-  );
+    if (fix) setFix(fix);
+  }, [fix, setFix]);
 
   const counts = useMemo(
     () => countLevels(birds ?? [], seenIds, scoreOf),
@@ -154,7 +95,33 @@ export function BirdsScreen() {
     },
     [skyRef, shown, scoreOf, sort],
   );
-  useEffect(() => climb(top.current), [climb, running]);
+  useFocusEffect(
+    useCallback(() => {
+      climb(top.current);
+      const stop = listen({
+        onVisitors: (at) => {
+          at.forEach((spot, i) => {
+            const el = visitors.current[i];
+            if (!el) return;
+            el.hidden = !spot;
+            if (spot) el.style.transform = `translate(${spot.x - 42}px, ${spot.y - 64}px)`;
+          });
+          setMet((m) => (m && !at[m.visitor] ? null : m));
+        },
+        onFeather: (at) => {
+          setFalling(at != null);
+          if (at && plume.current)
+            plume.current.style.transform = `translate(${at.x - 45}px, ${at.y - 45}px)`;
+        },
+      });
+      return () => {
+        stop();
+        setMet(null);
+      };
+      // `running`: the scene that is there now.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [climb, running, listen]),
+  );
 
   const placeName = (l: ListChoice) =>
     l === 'neighbors' || l === 'world' ? t(`birds.${l}`) : (listName(l) ?? '…');
@@ -227,23 +194,8 @@ export function BirdsScreen() {
   );
   const placeId = choice === 'here' ? list.countryId : isCountry ? choice : null;
 
-  const open = birds != null;
-  const classes = ['sky-page', open && 'open', dark && 'dark', !sky3d && 'plain'];
-
   return (
-    <div
-      className={classes.filter(Boolean).join(' ')}
-      onPointerDown={(e) => {
-        skyRef.current?.skip();
-        setMet(null);
-        // A click on the open sky lets go a pinch of seeds.
-        const onSky = !(e.target as Element).closest('.pane, .card, .toast, .met, button, nav');
-        if (sky3d && onSky) skyRef.current?.scatter({ x: e.clientX, y: e.clientY });
-      }}
-    >
-      {last && <img className="last" src={last.image} alt="" />}
-      <canvas ref={back} className="sky" aria-hidden />
-
+    <div className="sky-page" onPointerDown={() => setMet(null)}>
       <aside ref={left} className="pane count">
         <nav className="lists" aria-label={t('birds.lists')}>
           {LISTS.filter((l) => l !== 'neighbors' || list.hasNeighbors).map((l) => (
@@ -266,7 +218,7 @@ export function BirdsScreen() {
           </select>
         </nav>
         <h1>
-          <Roll value={seenHere} />
+          <BigNumber value={seenHere} />
           <span className="of">
             {t('birds.of', { count: birds?.length ?? 0, total: num.format(birds?.length ?? 0) })}
           </span>
@@ -365,18 +317,6 @@ export function BirdsScreen() {
         />
       </main>
 
-      <nav className="ways" aria-label={t('birds.title')}>
-        <button className="main" onClick={() => router.push('/add')}>
-          {t('tabs.add')}
-        </button>
-        {WAYS.map((w) => (
-          <button key={w.to} onClick={() => router.push(w.to)}>
-            {t(w.label)}
-          </button>
-        ))}
-      </nav>
-
-      <canvas ref={front} className="air" aria-hidden />
       {VISITORS.map((sci, i) => (
         <button
           key={sci}
@@ -482,23 +422,5 @@ function Choice<K extends string>(p: {
         </button>
       ))}
     </div>
-  );
-}
-
-/** A counter whose digits turn like the wheels of an odometer. */
-function Roll({ value }: { value: number }) {
-  const digits = String(value).split('');
-  return (
-    <span className="number" aria-label={String(value)} role="text">
-      {digits.map((d, i) => (
-        <span key={digits.length - i} className="wheel" aria-hidden>
-          <span style={{ transform: `translateY(${-Number(d) * 10}%)` }}>
-            {Array.from({ length: 10 }, (_, n) => (
-              <b key={n}>{n}</b>
-            ))}
-          </span>
-        </span>
-      ))}
-    </span>
   );
 }

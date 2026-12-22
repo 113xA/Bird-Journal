@@ -18,7 +18,8 @@ import { latestValue, useAsync } from '@/ui/useAsync';
 /** The lists to choose from: around where you are, or any other country by its id. */
 export type ListChoice = 'here' | 'neighbors' | 'continent' | 'world' | (string & {});
 
-const COUNTRY_KEY = 'birds.country';
+/** Setting: the country the lists were last opened in. */
+export const COUNTRY_KEY = 'birds.country';
 const FIRST_COUNTRY = 'BE';
 
 /** The country you are in: found from the position, else the last one found, else Belgium. */

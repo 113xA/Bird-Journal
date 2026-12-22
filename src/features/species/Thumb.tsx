@@ -5,9 +5,10 @@ import { StyleSheet, View } from 'react-native';
 import { useReference } from '@/db/DataProvider';
 import { thumbUri } from '@/db/reference/profile';
 import { useTheme } from '@/ui/theme';
+import { radius } from '@/ui/tokens';
 import { useAsync } from '@/ui/useAsync';
 
-const SIZE = 56;
+const SIZE = 64;
 
 export function Thumb({ taxonId }: { taxonId: string }) {
   const db = useReference();
@@ -25,8 +26,10 @@ export function Thumb({ taxonId }: { taxonId: string }) {
       onError={() => setFailed(src)}
     />
   ) : (
-    <View style={[styles.img, { backgroundColor: theme.hairline, opacity: 0.25 }]} />
+    <View style={[styles.img, { backgroundColor: theme.hairline }]} />
   );
 }
 
-const styles = StyleSheet.create({ img: { width: SIZE, height: SIZE, borderRadius: 4 } });
+const styles = StyleSheet.create({
+  img: { width: SIZE, height: SIZE, borderRadius: radius.photo },
+});

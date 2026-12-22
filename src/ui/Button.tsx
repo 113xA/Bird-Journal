@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
@@ -9,25 +9,31 @@ interface Props {
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
+  /** A link leads to another page. */
+  role?: 'button' | 'link';
 }
 
-export function Button({ label, onPress, primary = false, disabled = false }: Props) {
+export function Button({
+  label,
+  onPress,
+  primary = false,
+  disabled = false,
+  role = 'button',
+}: Props) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityState={{ disabled }}
       style={[
         styles.btn,
-        primary
-          ? { backgroundColor: theme.action }
-          : { borderColor: theme.action, borderWidth: StyleSheet.hairlineWidth * 2 },
+        primary ? { backgroundColor: theme.ink } : { backgroundColor: theme.well },
         disabled && styles.disabled,
       ]}
     >
-      <Text tone={primary ? 'onAction' : 'action'} weight="bold">
+      <Text tone={primary ? 'onInk' : 'ink'} weight="bold">
         {label}
       </Text>
     </Pressable>
@@ -40,8 +46,10 @@ const styles = StyleSheet.create({
     borderRadius: minTouchTarget / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.m,
+    paddingHorizontal: space.l,
     paddingVertical: space.s,
+    // As wide as its words on a computer, as wide as the page on a phone.
+    alignSelf: Platform.OS === 'web' ? 'flex-start' : 'auto',
   },
   disabled: { opacity: 0.5 },
 });

@@ -1,4 +1,4 @@
-import type { CreateSky } from '@/features/birds/scene';
+import type { CreateSky } from '@/shell/scene';
 
 import { Stage } from './stage';
 
@@ -17,7 +17,7 @@ export const createSky: CreateSky = (back, front, events, settled) => {
   };
   return {
     setWindows: (windows) => {
-      stage.panes = windows.filter((w) => w != null);
+      stage.setPanes(windows.filter((w) => w != null));
     },
     setPlace: (lat, lon) => stage.sky.setPlace(lat, lon),
     setWeather: (weather) => {
@@ -28,6 +28,9 @@ export const createSky: CreateSky = (back, front, events, settled) => {
       flock = count;
       // The first birds arrive once the sky is there.
       setTimeout(fillFlock, stage.opened ? 0 : 900);
+    },
+    setFeathers: (on) => {
+      stage.feathers = on;
     },
     climb: (level, part) => stage.climb(level, part),
     celebrate: ({ x, y }) => {

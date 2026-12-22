@@ -3,7 +3,7 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useJournal } from '@/db/DataProvider';
 import { setting } from '@/db/journal/schema';
@@ -34,6 +34,7 @@ import { ExchangeSection } from '@/features/exchange/ExchangeSection';
 import { OfflineMapsSection } from '@/features/map/offline/OfflineMapsSection';
 import { Button } from '@/ui/Button';
 import { Hairline } from '@/ui/Hairline';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
 import { useAsync } from '@/ui/useAsync';
@@ -140,72 +141,74 @@ export function SettingsScreen() {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.root}>
-      <View style={styles.section}>
-        <Text variant="speciesName" accessibilityRole="header">
-          {t('backup.title')}
-        </Text>
-        <Text variant="secondary">{t('backup.intro')}</Text>
-        {storageCanBeEvicted && <Text variant="secondary">{t('backup.webWarning')}</Text>}
-        <Text variant="caption">
-          {lastExport
-            ? t('backup.lastExport', {
-                date: new Date(lastExport).toLocaleDateString(i18n.language, {
-                  dateStyle: 'long',
-                }),
-              })
-            : t('backup.neverExported')}
-        </Text>
-        {state.kind === 'review' ? (
-          <View style={styles.section} accessibilityLiveRegion="polite">
-            <Text>{t('backup.review', state.plan.sightings)}</Text>
-            {button(t('backup.confirmImport'), () => confirm(state.plan), true)}
-            {button(t('common.cancel'), () => setState({ kind: 'idle' }))}
-          </View>
-        ) : (
-          <>
-            {button(t('backup.export'), exportZip, true)}
-            {button(t('backup.import'), importZip)}
-          </>
-        )}
-        {driveConfigured && state.kind !== 'review' && (
-          <View style={styles.section}>
-            <Text weight="bold">{t('backup.drive.title')}</Text>
-            <Text variant="secondary">{t('backup.drive.intro')}</Text>
-            {connected ? (
-              <>
-                {button(t('backup.drive.backup'), backupToDrive)}
-                {button(t('backup.drive.restore'), restoreFromDrive)}
-              </>
-            ) : (
-              button(t('backup.drive.connect'), () => void signInToDrive())
-            )}
-          </View>
-        )}
-        {state.kind === 'message' && (
-          <Text accessibilityLiveRegion="polite" accessibilityRole="alert">
-            {state.text}
+    <Page back={Platform.OS !== 'web'} title={t('settings.title')}>
+      <View style={styles.root}>
+        <View style={styles.section}>
+          <Text variant="heading" accessibilityRole="header">
+            {t('backup.title')}
           </Text>
-        )}
+          <Text variant="secondary">{t('backup.intro')}</Text>
+          {storageCanBeEvicted && <Text variant="secondary">{t('backup.webWarning')}</Text>}
+          <Text variant="caption">
+            {lastExport
+              ? t('backup.lastExport', {
+                  date: new Date(lastExport).toLocaleDateString(i18n.language, {
+                    dateStyle: 'long',
+                  }),
+                })
+              : t('backup.neverExported')}
+          </Text>
+          {state.kind === 'review' ? (
+            <View style={styles.section} accessibilityLiveRegion="polite">
+              <Text>{t('backup.review', state.plan.sightings)}</Text>
+              {button(t('backup.confirmImport'), () => confirm(state.plan), true)}
+              {button(t('common.cancel'), () => setState({ kind: 'idle' }))}
+            </View>
+          ) : (
+            <>
+              {button(t('backup.export'), exportZip, true)}
+              {button(t('backup.import'), importZip)}
+            </>
+          )}
+          {driveConfigured && state.kind !== 'review' && (
+            <View style={styles.section}>
+              <Text weight="bold">{t('backup.drive.title')}</Text>
+              <Text variant="secondary">{t('backup.drive.intro')}</Text>
+              {connected ? (
+                <>
+                  {button(t('backup.drive.backup'), backupToDrive)}
+                  {button(t('backup.drive.restore'), restoreFromDrive)}
+                </>
+              ) : (
+                button(t('backup.drive.connect'), () => void signInToDrive())
+              )}
+            </View>
+          )}
+          {state.kind === 'message' && (
+            <Text accessibilityLiveRegion="polite" accessibilityRole="alert">
+              {state.text}
+            </Text>
+          )}
+        </View>
+        <ExchangeSection />
+        <OfflineMapsSection />
+        <Hairline />
+        <Pressable
+          onPress={() => router.push('/sources')}
+          accessibilityRole="link"
+          style={styles.row}
+        >
+          <Text weight="medium" tone="action">
+            {t('common.sources')}
+          </Text>
+        </Pressable>
       </View>
-      <ExchangeSection />
-      <OfflineMapsSection />
-      <Hairline />
-      <Pressable
-        onPress={() => router.push('/sources')}
-        accessibilityRole="link"
-        style={styles.row}
-      >
-        <Text weight="medium" tone="action">
-          {t('common.sources')}
-        </Text>
-      </Pressable>
-    </ScrollView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { padding: space.m, gap: space.m },
+  root: { gap: space.m },
   section: { gap: space.s },
   row: { minHeight: 48, justifyContent: 'center' },
 });

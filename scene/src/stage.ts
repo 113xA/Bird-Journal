@@ -17,6 +17,20 @@ const HEIGHT: Record<RarityLevel, [number, number, number]> = {
   exceptional: [32000, 64000, 0.0],
 };
 
+/** A window on the screen, in CSS pixels: center, half size, corner radius, and how much it is there. */
+interface Frame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r: number;
+  there: number;
+}
+const newFrame = (): Frame => ({ x: 0, y: 0, w: 0, h: 0, r: 0, there: 0 });
+
+/** Seconds the glass takes from the windows of one page to those of the next. */
+const MORPH = 0.85;
+
 /** Everything that moves behind and in front of the page. */
 export class Stage {
   readonly sky: Sky;
@@ -25,7 +39,13 @@ export class Stage {
   readonly feather: Feather;
   readonly perch: Perch;
   /** Windows to pour in glass. */
-  panes: HTMLElement[] = [];
+  private panes: HTMLElement[] = [];
+  /** Where the glass is now, and where it was when the windows last changed. */
+  private readonly shown = Array.from({ length: MAX_PANES }, newFrame);
+  private readonly from = Array.from({ length: MAX_PANES }, newFrame);
+  private morph = 1;
+  /** Birds may lose a feather. */
+  feathers = true;
   /** Null: the real time. */
   date: Date | null = null;
   onTheme: ((dark: boolean) => void) | null = null;
@@ -98,6 +118,14 @@ export class Stage {
     this.sky.dispose();
     this.feather.dispose();
     this.renderer.dispose();
+  }
+
+  /** The glass flows from the windows it had to these. */
+  setPanes(panes: HTMLElement[]): void {
+    if (panes.length === this.panes.length && panes.every((p, i) => p === this.panes[i])) return;
+    this.panes = panes;
+    this.shown.forEach((f, i) => Object.assign(this.from[i] ?? {}, f));
+    this.morph = this.still ? 1 : 0;
   }
 
   get opened(): boolean {
@@ -233,24 +261,35 @@ export class Stage {
     const k = this.renderer.getPixelRatio();
     const u = this.glass.uniforms;
     const shown = THREE.MathUtils.smoothstep(this.opening, 0.55, 1);
+    this.morph = Math.min(1, this.morph + dt / MORPH);
+    const part = 1 - Math.pow(1 - this.morph, 4);
+    const lift = (1 - shown) * 50;
     for (let i = 0; i < MAX_PANES; i++) {
       const el = this.panes[i];
       const shape = this.glass.shapes[i],
-        pane = this.glass.panes[i];
-      if (!shape || !pane) continue;
-      if (!el) {
-        shape.y = 0;
-        continue;
+        pane = this.glass.panes[i],
+        now = this.shown[i],
+        from = this.from[i];
+      if (!shape || !pane || !now || !from) continue;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const to: Frame = {
+          x: r.left + r.width / 2,
+          y: r.top + r.height / 2,
+          w: r.width / 2,
+          h: r.height / 2,
+          r: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+          there: 1,
+        };
+        // A window that was not there opens out of its own middle.
+        const start = from.there > 0.01 ? from : { ...to, w: to.w * 0.9, h: to.h * 0.9, there: 0 };
+        for (const key of ['x', 'y', 'w', 'h', 'r', 'there'] as const)
+          now[key] = start[key] + (to[key] - start[key]) * part;
+      } else {
+        now.there = from.there * (1 - part);
       }
-      const r = el.getBoundingClientRect();
-      const lift = (1 - shown) * 50;
-      pane.set(
-        (r.left + r.width / 2) * k,
-        (r.top + r.height / 2 + lift) * k,
-        (r.width / 2) * k,
-        (r.height / 2) * k,
-      );
-      shape.set(parseFloat(getComputedStyle(el).borderTopLeftRadius) * k, shown, 0, 0);
+      pane.set(now.x * k, (now.y + lift) * k, now.w * k, now.h * k);
+      shape.set(now.r * k, now.there * shown, 0, 0);
     }
     const sky = this.sky;
     const dark = sky.sunAltitude < -3.5 || sky.altitude > 24000;
@@ -275,7 +314,7 @@ export class Stage {
   /** Now and then a bird loses a feather. */
   private shed(dt: number): void {
     const f = this.feather;
-    if (!f.falling && this.opened && !this.still && (this.nextFeather -= dt) < 0) {
+    if (this.feathers && !f.falling && this.opened && !this.still && (this.nextFeather -= dt) < 0) {
       const from = this.flock.locate(Math.floor(Math.random() * this.flock.count));
       if (from && from.y > -0.1) {
         f.drop(((from.x + 1) / 2) * innerWidth, ((1 - from.y) / 2) * innerHeight);
@@ -297,7 +336,11 @@ export class Stage {
       const l = this.glass.uniforms.uLight.value;
       this.perch.update(
         dt,
-        this.panes.map((e) => e.getBoundingClientRect()),
+        // Birds ride the edge of a window that is on the move.
+        this.panes.flatMap((_, i) => {
+          const f = this.shown[i];
+          return f ? [new DOMRect(f.x - f.w, f.y - f.h, f.w * 2, f.h * 2)] : [];
+        }),
         this.mouse,
         l,
         tint.clone().multiplyScalar(2.6 - night * 1.9),

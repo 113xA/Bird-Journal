@@ -1,0 +1,61 @@
+import { useFocusEffect } from 'expo-router';
+import { createContext, type RefObject, useCallback, useContext, useEffect } from 'react';
+
+import type { RarityLevel } from '@/domain/rarity/score';
+import type { SkyEvents, SkyScene } from './scene';
+
+export interface Fix {
+  lat: number;
+  lon: number;
+}
+
+/** What a page does with the birds on its windows and the falling feather. */
+export type Handlers = Partial<Pick<SkyEvents, 'onVisitors' | 'onFeather'>>;
+
+export interface ShellState {
+  skyRef: RefObject<SkyScene | null>;
+  /** The 3D sky is drawing. */
+  running: boolean;
+  /** For the page in front. Returns how to stop. */
+  listen: (handlers: Handlers) => () => void;
+  /** The page in front has something to show. */
+  setReady: () => void;
+  setFix: (fix: Fix) => void;
+}
+
+export const ShellContext = createContext<ShellState | null>(null);
+
+export function useShell(): ShellState {
+  const shell = useContext(ShellContext);
+  if (!shell) throw new Error('No Shell above this page');
+  return shell;
+}
+
+/**
+ * While a page is in front, the glass flows to its windows and the sky moves to its height.
+ * `level` null: the page moves the sky itself. `split`: a window beside the main one, which can
+ * appear while the page is in front.
+ */
+export function useWindows(
+  windows: readonly RefObject<HTMLElement | null>[],
+  {
+    ready = true,
+    level = 'common',
+    split = false,
+  }: { ready?: boolean; level?: RarityLevel | null; split?: boolean } = {},
+): void {
+  const { skyRef, running, setReady } = useShell();
+  useEffect(() => {
+    if (ready) setReady();
+  }, [ready, setReady]);
+  useFocusEffect(
+    useCallback(() => {
+      const sky = skyRef.current;
+      if (!running || !sky) return;
+      sky.setWindows(windows.map((w) => w.current));
+      if (level) sky.climb(level, 0.2);
+      // The refs stay the same; `split` tells when another one is filled.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [skyRef, running, level, split]),
+  );
+}

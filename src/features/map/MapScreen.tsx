@@ -1,8 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { isDated } from '@/domain/lifelist/lifelist';
 import { bounds, sightingPoints } from '@/domain/map/features';
@@ -10,9 +9,10 @@ import { useRegionNames } from '@/features/places/useRegionNames';
 import { useLifeList } from '@/features/journal/useLifeList';
 import { displayNames } from '@/features/species/names';
 import { useTaxa } from '@/features/species/useTaxa';
+import { Chip } from '@/ui/Chip';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
-import { minTouchTarget, space } from '@/ui/tokens';
+import { space } from '@/ui/tokens';
 
 import { SightingsMap } from './SightingsMap';
 
@@ -20,7 +20,6 @@ import { SightingsMap } from './SightingsMap';
 export function MapScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
-  const theme = useTheme();
   const params = useLocalSearchParams<{ species?: string }>();
   const speciesId = params.species ?? null;
   const [year, setYear] = useState<number | null>(null);
@@ -55,66 +54,49 @@ export function MapScreen() {
   const speciesTaxon = speciesId ? speciesTaxa.get(speciesId) : undefined;
   const speciesName = speciesTaxon ? displayNames(speciesTaxon, lang).primary : speciesId;
 
-  const chip = (
-    label: string,
-    selected: boolean,
-    onPress: () => void,
-    key: string,
-    a11y?: string,
-  ) => (
-    <Pressable
-      key={key}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={a11y}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        { borderColor: theme.hairline },
-        selected && { backgroundColor: theme.action, borderColor: theme.action },
-      ]}
-    >
-      <Text variant="secondary" tone={selected ? 'onAction' : 'ink'} weight="medium">
-        {label}
+  const aside = (
+    <>
+      <Text variant="secondary" accessibilityLiveRegion="polite">
+        {t('map.count', { count: points.features.length })}
       </Text>
-    </Pressable>
+      {speciesId && (
+        <Chips>
+          <Chip
+            label={t('map.speciesFilter', { name: speciesName })}
+            selected
+            onPress={() => router.setParams({ species: undefined })}
+            accessibilityLabel={t('map.clearSpecies', { name: speciesName })}
+          />
+        </Chips>
+      )}
+      <Chips>
+        <Chip label={t('map.allYears')} selected={year == null} onPress={() => setYear(null)} />
+        {years.map((y) => (
+          <Chip key={y} label={String(y)} selected={year === y} onPress={() => setYear(y)} />
+        ))}
+      </Chips>
+      {countries.length > 1 && (
+        <Chips>
+          <Chip
+            label={t('map.allCountries')}
+            selected={countryId == null}
+            onPress={() => setPicked(null)}
+          />
+          {countries.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.name}
+              selected={countryId === c.id}
+              onPress={() => setPicked(c.id)}
+            />
+          ))}
+        </Chips>
+      )}
+    </>
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <View style={styles.bar}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chips}
-        >
-          {speciesId &&
-            chip(
-              t('map.speciesFilter', { name: speciesName }),
-              true,
-              () => router.setParams({ species: undefined }),
-              'species',
-              t('map.clearSpecies', { name: speciesName }),
-            )}
-          {chip(t('map.allYears'), year == null, () => setYear(null), 'all')}
-          {years.map((y) => chip(String(y), year === y, () => setYear(y), String(y)))}
-        </ScrollView>
-        {countries.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            {chip(t('map.allCountries'), countryId == null, () => setPicked(null), 'world')}
-            {countries.map((c) =>
-              chip(c.name, countryId === c.id, () => setPicked(c.id), `country-${c.id}`),
-            )}
-          </ScrollView>
-        )}
-        <Text variant="caption" accessibilityLiveRegion="polite">
-          {t('map.count', { count: points.features.length })}
-        </Text>
-      </View>
+    <Page title={t('tabs.map')} kind="whole" aside={aside}>
       <View style={styles.map}>
         <SightingsMap
           points={points}
@@ -123,20 +105,32 @@ export function MapScreen() {
           accessibilityLabel={t('map.a11y', { count: points.features.length })}
         />
       </View>
-    </SafeAreaView>
+    </Page>
+  );
+}
+
+/** Filters: over several lines in a window, in one line that scrolls on a phone. */
+function Chips({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'web') return <View style={styles.wrap}>{children}</View>;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.line}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  bar: { paddingHorizontal: space.m, paddingBottom: space.s, gap: space.xs },
-  chips: { gap: space.s, alignItems: 'center' },
-  chip: {
-    minHeight: minTouchTarget - 8,
-    paddingHorizontal: space.m,
-    borderRadius: 20,
-    borderWidth: 1,
-    justifyContent: 'center',
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.l },
+  line: { gap: 6, alignItems: 'center' },
+  // The corners follow the window around it.
+  map: {
+    flex: 1,
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: Platform.OS === 'web' ? 38 : 0,
   },
-  map: { flex: 1, position: 'relative' },
 });

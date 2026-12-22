@@ -18,7 +18,11 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const bar = { backgroundColor: theme.surface, borderTopColor: theme.hairline };
+  // On the web the shell shows the way from page to page, and the sky is behind them all.
+  const web = Platform.OS === 'web';
+  const bar = web
+    ? { display: 'none' as const }
+    : { backgroundColor: theme.surface, borderTopColor: theme.hairline };
   return (
     <Tabs
       safeAreaInsets={{ bottom: bottomInset(insets.bottom) }}
@@ -27,8 +31,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.action,
         tabBarInactiveTintColor: theme.secondary,
         tabBarStyle: bar,
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
-        sceneStyle: { backgroundColor: theme.surface },
+        tabBarLabelStyle: { fontFamily: fonts.semi, fontSize: 12 },
+        sceneStyle: { backgroundColor: web ? 'transparent' : theme.surface },
       }}
     >
       <Tabs.Screen
@@ -36,8 +40,6 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.birds'),
           tabBarIcon: (p) => <TabIcon name="checklist" {...p} />,
-          // On the web the list fills the window and has its own way to the other pages.
-          tabBarStyle: Platform.OS === 'web' ? { display: 'none' } : bar,
         }}
       />
       <Tabs.Screen

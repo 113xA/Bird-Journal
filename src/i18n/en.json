@@ -5,9 +5,11 @@
     "add": "Add",
     "map": "Map",
     "stats": "Summary",
-    "birds": "Birds"
+    "birds": "Birds",
+    "ways": "Pages"
   },
   "common": {
+    "back": "Back",
     "notAvailable": "Not available",
     "loading": "Loading…",
     "retry": "Try again",
@@ -426,6 +428,7 @@
   "badges": {
     "heading": "Badges",
     "count": "{{earned}} of {{total}} earned",
+    "of": "of {{total}} badges",
     "new": "New",
     "earnedOn": "Earned on {{date}}",
     "progress": "{{current}} of {{target}}",

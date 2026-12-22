@@ -40,7 +40,7 @@ export function ImportHistory() {
   return (
     <View style={styles.root}>
       <Hairline />
-      <Text weight="bold" accessibilityRole="header">
+      <Text variant="heading" accessibilityRole="header">
         {t('exchange.history')}
       </Text>
       {data.map((b) => (

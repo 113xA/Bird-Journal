@@ -10,14 +10,16 @@ import { formatDay } from '@/features/places/formatDay';
 import { whyLine } from '@/features/rarity/why';
 import { displayNames } from '@/features/species/names';
 import { Text } from '@/ui/Text';
+import { fonts } from '@/ui/theme';
 import { space } from '@/ui/tokens';
 
-import { GROUND, type Ground } from './palette';
+import { type Colors, GROUND, type Ground } from './palette';
 
 export type SlideKind =
   'intro' | 'lifers' | 'rarest' | 'months' | 'mostSeen' | 'family' | 'places' | 'badges' | 'card';
 
 export interface SlideContext {
+  g: Colors;
   w: Wrapped;
   t: TFunction;
   lang: 'fr' | 'en';
@@ -90,8 +92,7 @@ function Line({
 }
 
 export function Slide({ kind, c }: { kind: SlideKind; c: SlideContext }) {
-  const g = GROUND[GROUND_OF[kind]];
-  const { w, t } = c;
+  const { g, w, t } = c;
   switch (kind) {
     case 'intro':
       return (
@@ -341,10 +342,16 @@ const styles = StyleSheet.create({
     gap: space.m,
     paddingHorizontal: space.l,
   },
-  big: { fontSize: 96, lineHeight: 104, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  big: {
+    fontFamily: fonts.heavy,
+    fontSize: 96,
+    lineHeight: 104,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
   center: { textAlign: 'center' },
   plateWrap: { width: '100%', maxWidth: 420, gap: space.xs },
-  plate: { width: '100%', aspectRatio: 4 / 3, borderRadius: 4 },
+  plate: { width: '100%', aspectRatio: 4 / 3, borderRadius: 22 },
   aiBadge: {
     position: 'absolute',
     top: space.s,

@@ -1,19 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useReference } from '@/db/DataProvider';
 import { loadProfile } from '@/db/reference/profile';
+import { RARITY_LEVELS, type RarityLevel } from '@/domain/rarity/score';
 import { useRegionNames } from '@/features/places/useRegionNames';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
 
-import { GROUND } from './palette';
+import { type Colors, GROUND } from './palette';
 import { shareCard, warmUpShare } from './shareImage';
-import { GROUND_OF, Slide, type SlideContext, slidesFor } from './Slides';
+import { GROUND_OF, Slide, type SlideContext, type SlideKind, slidesFor } from './Slides';
 import { SummaryCard } from './SummaryCard';
 import { useWrapped } from './useWrapped';
 
@@ -45,28 +48,38 @@ export function WrappedScreen() {
     }, [db, rarestId]),
   );
 
+  // On the web the story is told in front of the sky, and climbs through it.
+  const theme = useTheme();
+  const groundOf = (k: SlideKind) =>
+    Platform.OS === 'web'
+      ? { bg: 'transparent', ink: theme.ink, soft: theme.secondary }
+      : GROUND[GROUND_OF[k]];
+
   const close = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
 
   if (!w) {
     return (
-      <SafeAreaView style={[styles.root, { backgroundColor: GROUND.nuit.bg }]}>
+      <Ground g={groundOf('intro')}>
         <View style={styles.empty}>
-          <Text style={{ color: GROUND.nuit.ink }}>{t('wrapped.empty', { year: param })}</Text>
+          <Text style={{ color: groundOf('intro').ink }}>
+            {t('wrapped.empty', { year: param })}
+          </Text>
           <Pressable accessibilityRole="button" onPress={close} style={styles.button}>
-            <Text weight="bold" style={{ color: GROUND.nuit.ink }}>
+            <Text weight="bold" style={{ color: groundOf('intro').ink }}>
               {t('wrapped.close')}
             </Text>
           </Pressable>
         </View>
-      </SafeAreaView>
+      </Ground>
     );
   }
 
   const slides = slidesFor(w);
   const at = Math.min(index, slides.length - 1);
   const kind = slides[at] ?? 'intro';
-  const g = GROUND[GROUND_OF[kind]];
+  const g = groundOf(kind);
   const c: SlideContext = {
+    g,
     w,
     t,
     lang,
@@ -88,7 +101,7 @@ export function WrappedScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: g.bg }]}>
+    <Ground g={g} level={RARITY_LEVELS[Math.floor((at / slides.length) * RARITY_LEVELS.length)]}>
       <View style={styles.top}>
         <View
           style={styles.progress}
@@ -178,7 +191,19 @@ export function WrappedScreen() {
           </Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </Ground>
+  );
+}
+
+function Ground(p: { g: Colors; level?: RarityLevel; children: ReactNode }) {
+  if (Platform.OS === 'web')
+    return (
+      <Page layout="story" kind="whole" level={p.level}>
+        {p.children}
+      </Page>
+    );
+  return (
+    <SafeAreaView style={[styles.root, { backgroundColor: p.g.bg }]}>{p.children}</SafeAreaView>
   );
 }
 

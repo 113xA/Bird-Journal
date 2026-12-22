@@ -7,7 +7,8 @@ import type { RareSpecies } from '@/domain/rarity/rarity';
 import { formatDay } from '@/features/places/formatDay';
 import { useRegionNames } from '@/features/places/useRegionNames';
 import { displayNames } from '@/features/species/names';
-import { Hairline } from '@/ui/Hairline';
+import { SpeciesRow } from '@/features/species/SpeciesRow';
+import { GUTTER, Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { minTouchTarget, space } from '@/ui/tokens';
 
@@ -29,7 +30,9 @@ export function RaritiesView({ header }: { header: ReactNode }) {
   const top = (
     <View style={styles.top}>
       {header}
-      <Text variant="secondary">{t('rarity.intro')}</Text>
+      <Text variant="secondary" style={styles.intro}>
+        {t('rarity.intro')}
+      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: explain }}
@@ -65,48 +68,43 @@ export function RaritiesView({ header }: { header: ReactNode }) {
     const why = whyLine(item.rarity, country, places.get(item.rarity.homeId ?? ''), t);
     const when = formatDay(item.sighting.observedAt, i18n.language);
     return (
-      <Pressable
-        accessibilityRole="link"
+      <SpeciesRow
+        role="link"
         accessibilityLabel={t('rarity.rowA11y', { name, score: item.rarity.score, why, when })}
-        onPress={() => router.push(`/species/${item.speciesId}`)}
-        style={styles.row}
-      >
-        <View style={styles.flex}>
-          <Text weight="medium">{name}</Text>
-          <Text variant="secondary">{why}</Text>
-          <Text variant="caption">{country ? `${when}, ${country}` : when}</Text>
-        </View>
-        <Text variant="title" style={styles.score}>
-          {item.rarity.score}
-        </Text>
-      </Pressable>
+        speciesId={item.speciesId}
+        name={name}
+        note={
+          <>
+            <Text variant="secondary">{why}</Text>
+            <Text variant="caption">{country ? `${when}, ${country}` : when}</Text>
+          </>
+        }
+        end={
+          <Text variant="title" style={styles.score}>
+            {item.rarity.score}
+          </Text>
+        }
+      />
     );
   };
 
   return (
-    <FlatList
-      data={rare}
-      keyExtractor={(r) => r.speciesId}
-      renderItem={row}
-      ListHeaderComponent={top}
-      ItemSeparatorComponent={Hairline}
-      contentContainerStyle={styles.content}
-    />
+    <Page title={t('stats.title')} kind="list" aside={top}>
+      <FlatList
+        data={rare}
+        keyExtractor={(r) => r.speciesId}
+        renderItem={row}
+        contentContainerStyle={styles.content}
+      />
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.m, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  top: { gap: space.s, paddingBottom: space.m },
+  content: { paddingHorizontal: GUTTER, paddingTop: space.l, paddingBottom: space.xl },
+  top: { gap: space.s },
+  intro: { marginTop: space.s },
   link: { minHeight: minTouchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
   explain: { gap: space.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.m,
-    paddingVertical: space.s,
-    minHeight: minTouchTarget,
-  },
-  flex: { flex: 1, gap: 2 },
   score: { fontVariant: ['tabular-nums'], minWidth: 48, textAlign: 'right' },
 });

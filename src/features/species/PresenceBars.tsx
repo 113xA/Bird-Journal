@@ -13,7 +13,7 @@ export function PresenceBars({ values, regionName }: { values: number[]; regionN
   const full = t('months', { returnObjects: true }) as string[];
   return (
     <View style={styles.root}>
-      <Text variant="secondary">{t('species.presence', { region: regionName })}</Text>
+      <Text variant="heading">{t('species.presence', { region: regionName })}</Text>
       <View style={styles.bars}>
         {values.map((v, i) => (
           <View key={i} style={styles.col} accessible accessibilityLabel={`${full[i]}: ${v}%`}>

@@ -9,7 +9,6 @@ import {
 } from 'maplibre-gl';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme } from 'react-native';
 
 import { useTheme } from '@/ui/theme';
 import type { Theme } from '@/ui/tokens';
@@ -19,6 +18,7 @@ import {
   CLUSTER,
   CLUSTER_LAYER,
   COUNT_LAYER,
+  ONLINE_NIGHT_STYLE_URL,
   ONLINE_STYLE_URL,
   POINT_LAYER,
   readPress,
@@ -47,7 +47,7 @@ export function SightingsMap({
   accessibilityLabel,
 }: SightingsMapProps) {
   const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const { dark } = theme;
   const { i18n } = useTranslation();
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const online = useOnline();
@@ -112,7 +112,7 @@ export function SightingsMap({
     if (!m) return;
     let live = true;
     if (online) {
-      m.setStyle(ONLINE_STYLE_URL);
+      m.setStyle(dark ? ONLINE_NIGHT_STYLE_URL : ONLINE_STYLE_URL);
       // Keep the offline basemap ready in the service worker cache for later.
       const timer = setTimeout(() => {
         void localManifest().then((man) => man && warmOfflineCache(man));

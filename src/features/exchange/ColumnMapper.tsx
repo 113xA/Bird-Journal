@@ -37,7 +37,7 @@ export function ColumnMapper({ table, onDone, onCancel }: Props) {
 
   return (
     <View style={styles.root}>
-      <Text variant="title" accessibilityRole="header">
+      <Text variant="heading" accessibilityRole="header">
         {t('exchange.columns.title')}
       </Text>
       <Text variant="secondary">{t('exchange.columns.intro')}</Text>

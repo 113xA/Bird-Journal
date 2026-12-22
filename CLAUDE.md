@@ -3,7 +3,7 @@
 Read `AGENTS.md` (Expo rules), `docs/ARCHITECTURE.md` and `DECISIONS.md` before changing code.
 
 - Stack: Expo SDK 58, TypeScript strict (no `any`), Expo Router, expo-sqlite + Drizzle, i18next (French default, English second).
-- Layout: routes only in `src/app`; features in `src/features/<name>`; pure domain logic in `src/domain` (unit-tested); UI kit in `src/ui`. Import with `@/…`. The main tab is the list of all birds (`src/features/birds`); the journal is at `/journal`.
+- Layout: routes only in `src/app`; features in `src/features/<name>`; pure domain logic in `src/domain` (unit-tested); UI kit in `src/ui`. Import with `@/…`. The main tab is the list of all birds (`src/features/birds`); the journal is at `/journal`. On the web, sky, glass and navigation are in `src/shell`; build screens with `Page` (`src/ui/Page`), rows with `SpeciesRow`.
 - `scene/`: the 3D sky, its own npm package (three.js, never in the phone app). `npm run scene:build` writes `public/scene/` (not in git); `npm run deploy:web` runs it.
 - Flows: `.maestro/` (Maestro, run by hand on a device).
 - Pipeline: `data-pipeline/` (Node + tsx, ESM, `.ts` import extensions). Stages in `src/stages`, pure parsers in `src/lib` with Jest tests. Run `npm run pipeline -- <stage>`.

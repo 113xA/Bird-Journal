@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button';
 import { Segmented } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
-import { minTouchTarget, space, typeScale } from '@/ui/tokens';
+import { minTouchTarget, radius, space, typeScale } from '@/ui/tokens';
 
 import type { Seen, Tick } from './tick';
 
@@ -158,8 +158,7 @@ const styles = StyleSheet.create({
   },
   input: {
     minHeight: 52,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.field,
     paddingHorizontal: space.m,
     fontFamily: fonts.regular,
     fontSize: typeScale.body,

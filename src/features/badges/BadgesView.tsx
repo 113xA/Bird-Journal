@@ -1,11 +1,13 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { BadgeGroup, BadgeStatus } from '@/domain/badges/badges';
 import { GoalsSection } from '@/features/goals/GoalsSection';
 import { formatDay } from '@/features/places/formatDay';
-import { Hairline } from '@/ui/Hairline';
+import { BigNumber } from '@/ui/BigNumber';
+import { Columns } from '@/ui/Columns';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, palette, space } from '@/ui/tokens';
@@ -30,32 +32,39 @@ export function BadgesView({ header }: { header: ReactNode }) {
   useMarkBadgesSeen(badges, fresh);
   const earned = badges.filter((b) => b.earned).length;
 
-  return (
-    <ScrollView contentContainerStyle={styles.content}>
+  const aside = (
+    <>
       {header}
-      <GoalsSection sightings={sightings} lookup={lookup} />
-      <Hairline />
-      <View style={styles.section}>
-        <Text weight="bold" accessibilityRole="header">
-          {t('badges.heading')}
-        </Text>
-        <Text variant="secondary">{t('badges.count', { earned, total: badges.length })}</Text>
+      <View
+        style={styles.count}
+        accessible
+        accessibilityLabel={t('badges.count', { earned, total: badges.length })}
+      >
+        <BigNumber value={earned} />
+        <Text variant="secondary">{t('badges.of', { total: badges.length })}</Text>
       </View>
-      {GROUPS.map((g) => {
-        const list = badges.filter((b) => b.group === g);
-        if (list.length === 0) return null;
-        return (
-          <View key={g} style={styles.section}>
-            <Text variant="secondary" weight="medium" accessibilityRole="header">
-              {t(`badges.group.${g}`)}
-            </Text>
-            {list.map((b) => (
-              <BadgeRow key={b.id} badge={b} isNew={fresh.has(b.id)} />
-            ))}
-          </View>
-        );
-      })}
-    </ScrollView>
+      <GoalsSection sightings={sightings} lookup={lookup} />
+    </>
+  );
+  return (
+    <Page title={t('stats.title')} aside={aside}>
+      <Columns>
+        {GROUPS.map((g) => {
+          const list = badges.filter((b) => b.group === g);
+          if (list.length === 0) return null;
+          return (
+            <View key={g} style={styles.section}>
+              <Text variant="heading" accessibilityRole="header">
+                {t(`badges.group.${g}`)}
+              </Text>
+              {list.map((b) => (
+                <BadgeRow key={b.id} badge={b} isNew={fresh.has(b.id)} />
+              ))}
+            </View>
+          );
+        })}
+      </Columns>
+    </Page>
   );
 }
 
@@ -135,8 +144,8 @@ function medalLabel(b: BadgeStatus): string {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.m, gap: space.l, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  section: { gap: space.s },
+  count: { marginVertical: space.m },
+  section: { gap: space.m },
   row: { flexDirection: 'row', gap: space.m, alignItems: 'flex-start', minHeight: minTouchTarget },
   medal: {
     width: 44,
@@ -148,7 +157,7 @@ const styles = StyleSheet.create({
   },
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s },
   pill: { borderRadius: 10, paddingHorizontal: space.s },
-  onLifer: { color: palette.choucas },
+  onLifer: { color: palette.ink },
   flex: { flex: 1, gap: 2 },
   num: { fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: space.xs },

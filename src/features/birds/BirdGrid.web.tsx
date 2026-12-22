@@ -3,12 +3,13 @@ import { type CSSProperties, useCallback, useLayoutEffect, useMemo, useRef, useS
 import { useTranslation } from 'react-i18next';
 
 import type { BirdRow } from '@/db/reference/birdList';
+import { takeOff } from '@/features/species/flight';
 import { listedName } from '@/domain/catalog/birdList';
 import { smallPhotoUrl } from '@/domain/data/photoUrl';
 import type { RarityLevel } from '@/domain/rarity/score';
 import type { Lang } from '@/i18n';
 
-import type { Spot } from './scene';
+import type { Spot } from '@/shell/scene';
 
 export type View = 'photos' | 'lines';
 
@@ -146,6 +147,7 @@ function Tile(p: {
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey) return;
               e.preventDefault();
+              takeOff(bird.id, e.currentTarget.closest('.tile'));
               router.push(`/species/${bird.id}`);
             }}
           >

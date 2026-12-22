@@ -1,33 +1,42 @@
 import { Image } from 'expo-image';
+import { type ComponentRef, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Media } from '@/db/reference/types';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { minTouchTarget, space } from '@/ui/tokens';
+import { space } from '@/ui/tokens';
 
-/** The plate: full-width image, no frame. Credit and license always visible under it. */
-export function Hero({ media }: { media: Media | undefined }) {
+import { land } from './flight';
+
+const WEB = Platform.OS === 'web';
+
+/** The photo of the bird, as large as the window allows. Credit and license are always visible. */
+export function Hero({ taxonId, media }: { taxonId: string; media: Media | undefined }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
-  const h = Math.min(height * 0.5, width * 0.8);
+  const spot = useRef<ComponentRef<typeof View>>(null);
+  useLayoutEffect(() => land(taxonId, spot.current), [taxonId]);
+  const size = WEB ? styles.fill : { height: Math.min(height * 0.5, width * 0.8) };
   if (!media) {
     return (
-      <View style={[styles.empty, { height: h * 0.5, backgroundColor: theme.hairline }]}>
+      <View style={[styles.photo, size, styles.empty, { backgroundColor: theme.well }]}>
         <Text variant="secondary">{t('common.notAvailable')}</Text>
       </View>
     );
   }
   return (
-    <View>
-      <Image
-        source={{ uri: media.url }}
-        style={{ width, height: h }}
-        contentFit="cover"
-        transition={150}
-      />
+    <View style={WEB && styles.fill}>
+      <View ref={spot} style={[styles.photo, size]}>
+        <Image
+          source={{ uri: media.url }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+        />
+      </View>
       {media.isAi && (
         <View style={[styles.aiBadge, { backgroundColor: theme.surface }]}>
           <Text variant="caption" tone="ink">
@@ -52,18 +61,15 @@ export function Hero({ media }: { media: Media | undefined }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { alignItems: 'center', justifyContent: 'center', opacity: 0.4 },
+  fill: { flex: 1, minHeight: 200 },
+  photo: { overflow: 'hidden', borderRadius: 34 },
+  empty: { alignItems: 'center', justifyContent: 'center' },
   aiBadge: {
     position: 'absolute',
-    top: space.s,
-    left: space.s,
+    bottom: 40,
+    right: space.m,
     paddingHorizontal: space.s,
-    borderRadius: 4,
+    borderRadius: 10,
   },
-  credit: {
-    paddingHorizontal: space.m,
-    paddingTop: space.xs,
-    minHeight: minTouchTarget,
-    justifyContent: 'center',
-  },
+  credit: { paddingHorizontal: space.m, paddingTop: 6, minHeight: 32, justifyContent: 'center' },
 });

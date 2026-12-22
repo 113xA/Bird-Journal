@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
 import { likelySpecies, searchTaxa } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
 import type { Lang } from '@/i18n';
 import { displayNames } from '@/features/species/names';
-import { Thumb } from '@/features/species/Thumb';
-import { Hairline } from '@/ui/Hairline';
+import { SpeciesRow } from '@/features/species/SpeciesRow';
+import { GUTTER } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
-import { space, typeScale } from '@/ui/tokens';
+import { radius, space, typeScale } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
 
 interface Props {
@@ -62,7 +62,7 @@ export function SpeciesPicker({ regionId, onPick, initialQuery = '' }: Props) {
           styles.input,
           {
             color: theme.ink,
-            borderColor: theme.hairline,
+            backgroundColor: theme.well,
             fontFamily: fonts.regular,
             outlineColor: theme.action,
           },
@@ -83,21 +83,16 @@ export function SpeciesPicker({ regionId, onPick, initialQuery = '' }: Props) {
         data={items}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(x) => x.id}
-        ItemSeparatorComponent={Hairline}
+        contentContainerStyle={styles.list}
         renderItem={({ item }) => {
           const n = displayNames(item, lang);
           return (
-            <Pressable onPress={() => onPick(item)} accessibilityRole="button" style={styles.row}>
-              <Thumb
-                taxonId={item.rank === 'subspecies' && item.parentId ? item.parentId : item.id}
-              />
-              <View style={styles.rowText}>
-                <Text weight="medium">{n.primary}</Text>
-                <Text variant="latin" tone="secondary">
-                  {n.latin}
-                </Text>
-              </View>
-            </Pressable>
+            <SpeciesRow
+              speciesId={item.rank === 'subspecies' && item.parentId ? item.parentId : item.id}
+              name={n.primary}
+              latin={n.latin}
+              onPress={() => onPick(item)}
+            />
           );
         }}
       />
@@ -108,20 +103,13 @@ export function SpeciesPicker({ regionId, onPick, initialQuery = '' }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   input: {
-    margin: space.m,
+    marginHorizontal: GUTTER,
+    marginVertical: space.m,
     minHeight: 52,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radius.field,
     paddingHorizontal: space.m,
     fontSize: typeScale.body,
   },
-  caption: { paddingHorizontal: space.m, paddingBottom: space.s },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.m,
-    paddingHorizontal: space.m,
-    minHeight: 72,
-  },
-  rowText: { flex: 1, gap: 2 },
+  caption: { paddingHorizontal: GUTTER, paddingBottom: space.s },
+  list: { paddingHorizontal: GUTTER, paddingBottom: space.xl },
 });

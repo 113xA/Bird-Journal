@@ -2,6 +2,7 @@ import { type ComponentRef, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/ui/Text';
+import { fonts } from '@/ui/theme';
 import { palette, space } from '@/ui/tokens';
 
 import type { SlideContext } from './Slides';
@@ -76,21 +77,33 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 400,
     aspectRatio: 4 / 5,
-    backgroundColor: palette.nuit,
+    backgroundColor: palette.night,
     padding: space.l,
     gap: space.m,
-    borderRadius: 12,
+    borderRadius: 24,
     overflow: 'hidden',
   },
-  kicker: { color: palette.roseauDark, fontSize: 15 },
-  year: { color: palette.heron, fontSize: 72, lineHeight: 76, fontVariant: ['tabular-nums'] },
+  kicker: { color: palette.mist, fontSize: 15 },
+  year: {
+    color: palette.paper,
+    fontFamily: fonts.heavy,
+    fontSize: 72,
+    lineHeight: 76,
+    fontVariant: ['tabular-nums'],
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m },
   cell: { width: '50%' },
-  value: { color: palette.heron, fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'] },
-  label: { color: palette.roseauDark, fontSize: 15 },
+  value: {
+    color: palette.paper,
+    fontFamily: fonts.heavy,
+    fontSize: 34,
+    lineHeight: 40,
+    fontVariant: ['tabular-nums'],
+  },
+  label: { color: palette.mist, fontSize: 15 },
   rarest: { gap: 2 },
-  rarestName: { color: palette.heron, fontSize: 22, lineHeight: 28 },
+  rarestName: { color: palette.paper, fontFamily: fonts.heavy, fontSize: 22, lineHeight: 28 },
   footer: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', gap: space.s },
   ring: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: palette.loriot },
-  brand: { color: palette.heron, fontSize: 15 },
+  brand: { color: palette.paper, fontSize: 15 },
 });

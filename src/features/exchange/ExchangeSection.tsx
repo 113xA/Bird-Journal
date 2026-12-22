@@ -64,7 +64,7 @@ export function ExchangeSection() {
 
   return (
     <View style={styles.section}>
-      <Text variant="speciesName" accessibilityRole="header">
+      <Text variant="heading" accessibilityRole="header">
         {t('exchange.section')}
       </Text>
       <Text variant="secondary">{t('exchange.sectionIntro')}</Text>

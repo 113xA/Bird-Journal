@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal, useReference } from '@/db/DataProvider';
@@ -15,6 +15,7 @@ import { displayNames } from '@/features/species/names';
 import type { Lang } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Hairline } from '@/ui/Hairline';
+import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
@@ -104,55 +105,57 @@ export function ImportScreen() {
     });
 
   return (
-    <ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled">
-      {state.kind === 'start' && (
-        <>
-          {state.error && (
-            <Text accessibilityRole="alert" weight="bold">
-              {state.error}
-            </Text>
-          )}
-          <Text>{t('exchange.howEbird')}</Text>
-          <Text>{t('exchange.howFaune')}</Text>
-          <Text>{t('exchange.howOther')}</Text>
-          <Text variant="secondary">{t('exchange.intro')}</Text>
-          <Button label={t('exchange.pick')} onPress={pick} primary />
-          <ImportHistory />
-        </>
-      )}
-      {state.kind === 'busy' && <Text accessibilityLiveRegion="polite">{state.text}</Text>}
-      {state.kind === 'columns' && (
-        <ColumnMapper
-          table={state.opened.table}
-          onDone={(columns) =>
-            run(t('exchange.reading'), () => toReview({ ...state.opened, columns }))
-          }
-          onCancel={() => setState({ kind: 'start' })}
-        />
-      )}
-      {state.kind === 'review' && (
-        <ReviewStep
-          opened={state.opened}
-          review={state.review}
-          onMap={(name, taxonId) => map(state.opened, name, taxonId)}
-          onConfirm={(withDuplicates) => confirm(state.opened, state.review, withDuplicates)}
-          onPickOther={pick}
-        />
-      )}
-      {state.kind === 'done' && (
-        <>
-          <Text variant="title" accessibilityRole="header" accessibilityLiveRegion="polite">
-            {t('exchange.done', { count: state.count })}
-          </Text>
-          <Button
-            label={t('exchange.seeJournal')}
-            onPress={() => router.dismissTo('/journal')}
-            primary
+    <Page back title={t('exchange.title')}>
+      <View style={styles.root}>
+        {state.kind === 'start' && (
+          <>
+            {state.error && (
+              <Text accessibilityRole="alert" weight="bold">
+                {state.error}
+              </Text>
+            )}
+            <Text>{t('exchange.howEbird')}</Text>
+            <Text>{t('exchange.howFaune')}</Text>
+            <Text>{t('exchange.howOther')}</Text>
+            <Text variant="secondary">{t('exchange.intro')}</Text>
+            <Button label={t('exchange.pick')} onPress={pick} primary />
+            <ImportHistory />
+          </>
+        )}
+        {state.kind === 'busy' && <Text accessibilityLiveRegion="polite">{state.text}</Text>}
+        {state.kind === 'columns' && (
+          <ColumnMapper
+            table={state.opened.table}
+            onDone={(columns) =>
+              run(t('exchange.reading'), () => toReview({ ...state.opened, columns }))
+            }
+            onCancel={() => setState({ kind: 'start' })}
           />
-          <Button label={t('exchange.pickOther')} onPress={() => setState({ kind: 'start' })} />
-        </>
-      )}
-    </ScrollView>
+        )}
+        {state.kind === 'review' && (
+          <ReviewStep
+            opened={state.opened}
+            review={state.review}
+            onMap={(name, taxonId) => map(state.opened, name, taxonId)}
+            onConfirm={(withDuplicates) => confirm(state.opened, state.review, withDuplicates)}
+            onPickOther={pick}
+          />
+        )}
+        {state.kind === 'done' && (
+          <>
+            <Text variant="heading" accessibilityRole="header" accessibilityLiveRegion="polite">
+              {t('exchange.done', { count: state.count })}
+            </Text>
+            <Button
+              label={t('exchange.seeJournal')}
+              onPress={() => router.dismissTo('/journal')}
+              primary
+            />
+            <Button label={t('exchange.pickOther')} onPress={() => setState({ kind: 'start' })} />
+          </>
+        )}
+      </View>
+    </Page>
   );
 }
 
@@ -182,7 +185,7 @@ function ReviewStep({ opened, review, onMap, onConfirm, onPickOther }: ReviewPro
       <Text variant="secondary">
         {t(`exchange.origin.${file.origin}`)}, {opened.fileName}
       </Text>
-      <Text variant="title" accessibilityRole="header">
+      <Text variant="heading" accessibilityRole="header">
         {t('exchange.fresh', { count: plan.fresh.length })}
       </Text>
       {file.severalObservers && (
@@ -358,7 +361,7 @@ function UnmatchedRow({ name, onMap, onSearch }: UnmatchedRowProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { padding: space.m, gap: space.m },
+  root: { gap: space.m },
   group: { gap: space.s },
   fill: { flex: 1 },
   switchRow: { flexDirection: 'row', alignItems: 'center', minHeight: minTouchTarget },

@@ -6,6 +6,9 @@ import type { Theme } from '@/ui/tokens';
  */
 export const ONLINE_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
+/** The same map in the blue of the night sky. */
+export const ONLINE_NIGHT_STYLE_URL = 'https://tiles.openfreemap.org/styles/fiord';
+
 export const SOURCE_ID = 'sightings';
 export const CLUSTER_LAYER = 'sighting-clusters';
 export const COUNT_LAYER = 'sighting-count';

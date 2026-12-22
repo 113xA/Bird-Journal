@@ -51,7 +51,7 @@ export function OfflineMapsSection() {
   const mb = (bytes: number) => Math.max(1, Math.round(bytes / 1e6));
   return (
     <View style={styles.section}>
-      <Text weight="bold" accessibilityRole="header">
+      <Text variant="heading" accessibilityRole="header">
         {t('offlineMaps.title')}
       </Text>
       <Text variant="secondary">{t('offlineMaps.intro')}</Text>

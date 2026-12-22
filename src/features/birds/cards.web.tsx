@@ -9,7 +9,7 @@ import { localIso, observationById } from '@/features/journal/repo';
 import type { Fix } from '@/features/observe/useLocation';
 import { formatDay } from '@/features/places/formatDay';
 
-import type { Spot } from './scene';
+import type { Spot } from '@/shell/scene';
 import type { Tick } from './tick';
 
 export type { Spot };

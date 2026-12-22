@@ -2,11 +2,11 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import { locate } from '@/db/reference/locate';
+import { loadProfile } from '@/db/reference/profile';
 import { getRegion, getTaxon, subspeciesOf } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
 import type { RegionLevels } from '@/domain/geo/levels';
@@ -24,12 +24,13 @@ import {
   softDelete,
 } from '@/features/journal/repo';
 import { toSighting, useLifeList } from '@/features/journal/useLifeList';
+import { Hero } from '@/features/species/Hero';
 import { displayNames } from '@/features/species/names';
-import { MIN_BOTTOM } from '@/ui/bottomInset';
 import { Ring } from '@/ui/Ring';
+import { GUTTER, Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
-import { useAsync } from '@/ui/useAsync';
+import { latestValue, useAsync } from '@/ui/useAsync';
 
 import { ConfirmSighting, type SightingDraft } from './ConfirmSighting';
 import { SpeciesPicker } from './SpeciesPicker';
@@ -161,18 +162,42 @@ export function AddScreen() {
     }
   };
 
+  // On a computer there is room for the bird next to what is written about it.
+  const photo = latestValue(
+    useAsync(async () => {
+      if (Platform.OS !== 'web' || !taxon) return undefined;
+      const taxonId = taxon.rank === 'subspecies' && taxon.parentId ? taxon.parentId : taxon.id;
+      const { media } = await loadProfile(ref, taxonId);
+      return { taxonId, media: media.find((m) => m.kind === 'image' && m.role === 'hero') };
+    }, [ref, taxon]),
+  );
+
   if (done) {
     return (
-      <SafeAreaView style={styles.done} accessibilityLiveRegion="polite">
-        {done.lifer && ring != null && <Ring label={t('journal.ring', { n: ring })} isNew />}
-        <Text variant="title">
-          {t(done.lifer ? 'add.savedLifer' : 'add.saved', { name: done.name })}
-        </Text>
-      </SafeAreaView>
+      <Page>
+        <View style={styles.done} accessibilityLiveRegion="polite">
+          {done.lifer && ring != null && <Ring label={t('journal.ring', { n: ring })} isNew />}
+          <Text variant="title">
+            {t(done.lifer ? 'add.savedLifer' : 'add.saved', { name: done.name })}
+          </Text>
+        </View>
+      </Page>
     );
   }
   return (
-    <SafeAreaView style={styles.root} edges={{ top: 'additive', bottom: 'maximum' }}>
+    <Page
+      back={Platform.OS === 'web'}
+      title={photo ? undefined : t('tabs.add')}
+      kind={taxon ? 'whole' : 'list'}
+      layout={photo ? 'photo' : undefined}
+      aside={
+        photo && (
+          <View style={styles.photo}>
+            <Hero taxonId={photo.taxonId} media={photo.media} />
+          </View>
+        )
+      }
+    >
       {taxon && saveFailed && (
         <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.error}>
           {t('add.saveFailed')}
@@ -188,16 +213,14 @@ export function AddScreen() {
           onSave={save}
         />
       ) : (
-        <View style={styles.root}>
-          <SpeciesPicker regionId={levels.countryId} onPick={setTaxon} />
-        </View>
+        <SpeciesPicker regionId={levels.countryId} onPick={setTaxon} />
       )}
-    </SafeAreaView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingBottom: MIN_BOTTOM },
-  done: { flex: 1, padding: space.l, gap: space.m, justifyContent: 'center' },
-  error: { paddingHorizontal: space.m, paddingTop: space.m },
+  photo: { flex: 1, padding: 12 },
+  done: { paddingVertical: 120, gap: space.m, alignItems: 'center' },
+  error: { paddingHorizontal: GUTTER, paddingTop: space.m },
 });
