@@ -14,14 +14,47 @@ import * as schema from './schema';
 export async function openJournal() {
   const sqlite = await openDatabaseAsync('journal.db', { enableChangeListener: true });
   const db = drizzle(sqlite, { schema });
-  await migrate(db, migrations);
-  if (Platform.OS !== 'web') return db;
+  if (Platform.OS !== 'web') {
+    await migrate(db, migrations);
+    return db;
+  }
+  await migrateWithoutBlocking(sqlite);
   // Everything is awaited, so the types of the synchronous driver still hold. A transaction stays
   // synchronous: nothing else can then write in the middle of it.
   return Object.assign(withoutBlocking(sqlite), {
     $client: sqlite,
     transaction: db.transaction.bind(db),
   }) as unknown as typeof db;
+}
+
+/**
+ * What Drizzle's `migrate` does, with the same table. That one is synchronous: on the web it stops the
+ * page each time the app opens, for up to 15 seconds if the worker does not answer.
+ */
+export async function migrateWithoutBlocking(
+  sqlite: Pick<SQLiteDatabase, 'execAsync' | 'getFirstAsync'>,
+): Promise<void> {
+  await sqlite.execAsync(
+    'CREATE TABLE IF NOT EXISTS "__drizzle_migrations" (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)',
+  );
+  const last = await sqlite.getFirstAsync<{ at: number | null }>(
+    'SELECT max(created_at) AS at FROM "__drizzle_migrations"',
+  );
+  for (const { idx, tag, when } of migrations.journal.entries) {
+    if (last?.at != null && Number(last.at) >= when) continue;
+    const sql = (migrations.migrations as Record<string, string>)[
+      `m${String(idx).padStart(4, '0')}`
+    ];
+    if (!sql) throw new Error(`Missing migration: ${tag}`);
+    try {
+      await sqlite.execAsync(
+        `BEGIN;\n${sql}\n;INSERT INTO "__drizzle_migrations" ("hash", "created_at") VALUES ('', ${when});COMMIT;`,
+      );
+    } catch (e) {
+      await sqlite.execAsync('ROLLBACK').catch(() => undefined);
+      throw e;
+    }
+  }
 }
 
 /**
