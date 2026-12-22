@@ -1,7 +1,7 @@
 /**
  * Web only in practice: an OPFS file can have one sync access handle at a time. Right after a
- * full-page navigation (the Google sign-in redirect), the previous page's SQLite worker may
- * still hold it for a moment, so opening fails with "Access Handles cannot be created...".
+ * full-page navigation (the Google sign-in redirect), or while another tab hands the journal over
+ * (`src/web/oneTab.web.ts`), the previous page's SQLite worker may still hold it for a moment, so opening fails with "Access Handles cannot be created...".
  * Waiting and trying again is enough.
  */
 const LOCKED = /access handles? cannot be created|NoModificationAllowedError/i;
@@ -12,7 +12,7 @@ export function isLockedError(e: unknown): boolean {
 
 export async function retryWhileLocked<T>(
   open: () => Promise<T>,
-  { tries = 8, delayMs = 150, sleep = defaultSleep } = {},
+  { tries = 12, delayMs = 150, sleep = defaultSleep } = {},
 ): Promise<T> {
   for (let i = 1; ; i++) {
     try {

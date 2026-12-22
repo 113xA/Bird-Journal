@@ -5,12 +5,13 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { type JournalDb, openJournal } from '@/db/journal/client';
 import { openReferenceDb } from '@/db/reference/open';
-import { retryWhileLocked } from '@/db/retryLocked';
+import { isLockedError, retryWhileLocked } from '@/db/retryLocked';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
 import { liftCurtain } from '@/web/curtain';
 import { ensureIsolated } from '@/web/isolation';
+import { parked, takeOver } from '@/web/oneTab';
 
 const ReferenceContext = createContext<SQLiteDatabase | null>(null);
 const JournalContext = createContext<JournalDb | null>(null);
@@ -37,9 +38,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState(0);
+  const [elsewhere, setElsewhere] = useState(parked);
   useEffect(() => {
+    if (elsewhere) return liftCurtain();
     let live = true;
     ensureIsolated()
+      .then(takeOver)
       // One at a time: the web SQLite worker fails ("null function") on concurrent first opens.
       .then(
         async () =>
@@ -49,23 +53,38 @@ export function DataProvider({ children }: { children: ReactNode }) {
         ([ref, journal]) => live && setDbs({ ref, journal }),
         (e: unknown) => {
           if (!live) return;
-          setError(e instanceof Error ? e.message : String(e));
+          if (isLockedError(e)) setError(t('common.openElsewhere'));
+          else setError(e instanceof Error ? e.message : String(e));
           liftCurtain();
         },
       );
     return () => {
       live = false;
     };
-  }, [attempt]);
+  }, [attempt, elsewhere, t]);
   const retry = () => {
     setError(null);
     setAttempt((a) => a + 1);
   };
 
+  if (elsewhere) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.message}>{t('common.movedToOtherTab')}</Text>
+        <Pressable
+          onPress={() => setElsewhere(false)}
+          accessibilityRole="button"
+          style={styles.retry}
+        >
+          <Text tone="action">{t('common.continueHere')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   if (error) {
     return (
       <View style={styles.center}>
-        <Text>{error}</Text>
+        <Text style={styles.message}>{error}</Text>
         <Pressable onPress={retry} accessibilityRole="button" style={styles.retry}>
           <Text tone="action">{t('common.retry')}</Text>
         </Pressable>
@@ -95,5 +114,6 @@ const styles = StyleSheet.create({
     gap: space.m,
     padding: space.l,
   },
+  message: { textAlign: 'center', maxWidth: 420 },
   retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.m },
 });
