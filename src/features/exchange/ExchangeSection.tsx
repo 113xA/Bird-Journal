@@ -1,3 +1,4 @@
+import { playEffect } from '@/features/sound/effects';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,9 +29,10 @@ export function ExchangeSection() {
     setBusy(true);
     setMessage(null);
     task()
-      .catch((e: unknown) =>
-        t('exchange.exportFailed', { message: e instanceof Error ? e.message : String(e) }),
-      )
+      .catch((e: unknown) => {
+        playEffect('fail');
+        return t('exchange.exportFailed', { message: e instanceof Error ? e.message : String(e) });
+      })
       .then((m) => {
         setMessage(m);
         setBusy(false);
@@ -43,6 +45,7 @@ export function ExchangeSection() {
       const rows = await exportRows(journal, reference, i18n.language as Lang);
       if (rows.length === 0) return t('exchange.nothingToExport');
       await saveFile(encode(journalCsv(rows)), `bird-journal-${day()}.csv`, 'text/csv');
+      playEffect('done');
       return t('exchange.exported', { count: rows.length });
     });
 
@@ -53,6 +56,7 @@ export function ExchangeSection() {
         const part = out.files.length > 1 ? `-${i + 1}` : '';
         await saveFile(encode(file), `bird-journal-ebird-${day()}${part}.csv`, 'text/csv');
       }
+      if (out.rows > 0) playEffect('done');
       return [
         out.rows > 0
           ? t('exchange.ebirdExported', { count: out.rows })

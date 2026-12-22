@@ -1,6 +1,8 @@
+import { useOpenSound } from '@/features/sound/useOpenSound';
+import { playEffect } from '@/features/sound/effects';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal, useReference } from '@/db/DataProvider';
@@ -18,6 +20,7 @@ import { minTouchTarget, space } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
 
 import { changeMapping } from './importFile';
+import { Pressable } from '@/ui/touch';
 
 type Mapping = typeof nameMapping.$inferSelect;
 
@@ -52,6 +55,7 @@ export function MatchedNames({ file, onChanged }: Props) {
     } catch (e) {
       console.error('Changing the species of an imported name failed', e);
       setFailed(true);
+      playEffect('fail');
     }
   };
   return (
@@ -95,6 +99,7 @@ interface PickerProps {
 
 /** Full-screen search for the species a name stands for. */
 export function MatchPicker({ name, initialQuery, onPick, onClose }: PickerProps) {
+  useOpenSound();
   const { t } = useTranslation();
   const theme = useTheme();
   return (

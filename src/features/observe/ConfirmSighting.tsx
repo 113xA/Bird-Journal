@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { TaxonSummary } from '@/db/reference/types';
 import type { Certainty } from '@/domain/lifelist/lifelist';
@@ -18,6 +18,7 @@ import { minTouchTarget, radius, space, typeScale } from '@/ui/tokens';
 
 import { dateField, parseLocal, timeField } from './time';
 import { fixOf, type LocationState } from './useLocation';
+import { Pressable, Switch, TextInput } from '@/ui/touch';
 
 export interface SightingDraft {
   /** Null only for a sighting that has no date and was not given one. */

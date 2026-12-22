@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type ComponentRef, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Media } from '@/db/reference/types';
 import { Text } from '@/ui/Text';
@@ -9,6 +9,7 @@ import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
 
 import { land } from './flight';
+import { Pressable } from '@/ui/touch';
 
 const WEB = Platform.OS === 'web';
 

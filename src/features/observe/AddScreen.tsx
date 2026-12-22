@@ -1,3 +1,4 @@
+import { playEffect } from '@/features/sound/effects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -154,6 +155,7 @@ export function AddScreen() {
         isEscape: d.isEscape,
         deletedAt: null,
       };
+      playEffect('add');
       setDone({
         name: displayNames(taxon, lang).primary,
         lifer: isLifer(sighting, previous, lookup),
@@ -162,6 +164,7 @@ export function AddScreen() {
     } catch {
       // Keep the draft on screen so the user can retry.
       setSaveFailed(true);
+      playEffect('fail');
     } finally {
       setSaving(false);
     }

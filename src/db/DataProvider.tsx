@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { type JournalDb, openJournal } from '@/db/journal/client';
 import { openReferenceDb } from '@/db/reference/open';
@@ -13,6 +13,7 @@ import { space } from '@/ui/tokens';
 import { liftCurtain } from '@/web/curtain';
 import { ensureIsolated } from '@/web/isolation';
 import { parked, takeOver } from '@/web/oneTab';
+import { Pressable } from '@/ui/touch';
 
 const ReferenceContext = createContext<SQLiteDatabase | null>(null);
 const JournalContext = createContext<JournalDb | null>(null);

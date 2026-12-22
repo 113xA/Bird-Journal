@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
 import { getRegion } from '@/db/reference/queries';
@@ -17,6 +17,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, palette, radius, space } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
+import { Pressable } from '@/ui/touch';
 
 /** Bilan > Chiffres: totals, years, months of one year, life list growth and top countries. */
 export function StatsView({ header }: { header: ReactNode }) {

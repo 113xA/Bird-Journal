@@ -11,14 +11,15 @@ import { Flock } from './flock';
 import { GlassPass, MAX_PANES } from './glass';
 import { Plate } from './plate';
 import { Sky } from './sky';
+import { Sound } from './sound';
 
-/** Heights in meters for each rarity, from the first bird of the level to the last, and the tilt of the view. */
-const HEIGHT: Record<RarityLevel, [number, number, number]> = {
-  common: [125, 900, 0.13],
-  uncommon: [3300, 4600, 0.03],
-  rare: [5600, 8600, 0.03],
-  veryRare: [11000, 17000, 0.04],
-  exceptional: [32000, 64000, 0.0],
+/** Heights in meters for each rarity, from the first bird of the level to the last. */
+const HEIGHT: Record<RarityLevel, [number, number]> = {
+  common: [125, 260],
+  uncommon: [320, 460],
+  rare: [560, 720],
+  veryRare: [850, 1050],
+  exceptional: [2250, 2500],
 };
 
 /** Where the pointer is when there is none. */
@@ -106,7 +107,11 @@ export class Stage {
   private readonly sway = new THREE.Vector2();
   private readonly mouse = new THREE.Vector2(innerWidth * 0.33, innerHeight * 0.4);
   private readonly shownMouse = new THREE.Vector2(innerWidth * 0.33, innerHeight * 0.4);
-  private goal = { altitude: 900, pitch: 0.14 };
+  readonly sound = new Sound();
+  /** The height to climb to. */
+  private goal = 125;
+  /** How far the view is still tilted up from where it belongs, while the page opens. */
+  private tilt = 0;
   private dark: boolean | null = null;
   private opening = 0;
   private warm = false;
@@ -130,7 +135,7 @@ export class Stage {
   private level: RarityLevel = 'common';
   /** The level that is on the picture. */
   private drawnLevel: RarityLevel = 'common';
-  /** By night, and up where the sky is black. A picture lags behind the view. */
+  /** By night. A picture lags behind the view. */
   private shownDark = false;
   /** The shaders are there. */
   private prepared: 'no' | 'busy' | 'yes' = 'no';
@@ -168,6 +173,7 @@ export class Stage {
     this.feather = new Feather(front);
     this.perch = new Perch(this.feather.scene);
     this.perch.onFright = (x, y) => {
+      this.sound.wings(1);
       if (!this.feather.falling && Math.random() < 0.35) this.feather.drop(x, y);
     };
     void this.feather.warm().then(() => {
@@ -177,7 +183,8 @@ export class Stage {
     // A page that already shows its last sky goes on from there; else the view comes down on the land.
     const there = this.still || this.settledView || handheld;
     this.sky.altitude = there ? 125 : 100;
-    this.sky.pitch = there ? HEIGHT.common[2] : 0.42;
+    this.tilt = there ? 0 : 0.3;
+    this.sky.pitch = this.sky.levelPitch + this.tilt;
     // Not on the visit that finds out: everything would be compiled twice.
     const quick = this.cost != null && this.cost * megapixels(innerWidth, innerHeight) < QUICK;
     if (quick && !handheld) this.usual = 'live';
@@ -205,6 +212,7 @@ export class Stage {
     document.removeEventListener('visibilitychange', this.wake);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.lost);
     this.setPanes([]);
+    this.sound.dispose();
     this.sky.dispose();
     this.feather.dispose();
     this.renderer.dispose();
@@ -315,15 +323,19 @@ export class Stage {
 
   /** Climb to a bird's place in the sky: its level, and how far through that level it is. */
   climb(level: RarityLevel, part: number): void {
-    const [low, high, pitch] = HEIGHT[level];
-    this.goal = { altitude: low * Math.pow(high / low, part), pitch };
+    const [low, high] = HEIGHT[level];
+    const goal = low * Math.pow(high / low, part);
+    // Nothing rushes past on the way in.
+    if (level !== this.level && this.opened) this.sound.effect(goal > this.goal ? 'rise' : 'sink');
+    this.goal = goal;
     this.level = level;
     // A picture serves for all heights that look alike, and waits until the reader stops scrolling.
-    const near = Math.abs(Math.log(this.goal.altitude / this.sky.altitude)) < 0.5;
+    const near = Math.abs(Math.log(this.goal / this.sky.altitude)) < 0.5;
     if (!near || level !== this.drawnLevel) this.renew(150);
   }
 
   setPaused(paused: boolean): void {
+    this.sound.setPaused(paused);
     if (paused === (this.raf === 0)) return;
     if (paused) {
       cancelAnimationFrame(this.raf);
@@ -413,10 +425,11 @@ export class Stage {
     }
 
     const sky = this.sky;
-    // Climb in equal ratios, so near the ground and near space feel alike.
+    // Climb in equal ratios, so near the ground and above the clouds feel alike.
     const rise = 1 - Math.exp(-dt * (this.opened ? 1.5 : 0.75));
-    sky.altitude *= Math.exp(Math.log(this.goal.altitude / sky.altitude) * (this.still ? 1 : rise));
-    sky.pitch += (this.goal.pitch - sky.pitch) * (this.still ? 1 : rise);
+    sky.altitude *= Math.exp(Math.log(this.goal / sky.altitude) * (this.still ? 1 : rise));
+    this.tilt *= this.still ? 0 : 1 - rise;
+    sky.pitch = sky.levelPitch + this.tilt;
     sky.setTime(this.date ?? new Date());
 
     this.follow(dt);
@@ -438,8 +451,8 @@ export class Stage {
     const now = performance.now();
     this.due = Infinity;
     this.waiting = true;
-    sky.altitude = this.goal.altitude;
-    sky.pitch = this.goal.pitch;
+    sky.altitude = this.goal;
+    sky.pitch = sky.levelPitch;
     sky.jump();
     sky.setTime(this.date ?? new Date());
     this.drawnLevel = this.level;
@@ -500,7 +513,7 @@ export class Stage {
   }
 
   private isDark(): boolean {
-    return this.sky.sunAltitude < -3.5 || this.sky.altitude > 24000;
+    return this.sky.sunAltitude < -3.5;
   }
 
   /** The light on the glass follows the pointer. */
@@ -524,6 +537,7 @@ export class Stage {
     s.near = Math.random() < 0.6;
     strike.at = 0.06 + Math.random() * 0.88;
     strike.seed = Math.random() * 50;
+    this.sound.thunder(s.near);
   }
 
   /** Lightning every few seconds: two soft pulses at most, never a fast flicker. */
@@ -565,7 +579,20 @@ export class Stage {
     });
   }
 
+  private hear(dt: number): void {
+    const { sky } = this;
+    this.sound.update(dt, {
+      wind: sky.weather.wind,
+      rain: sky.rainHere,
+      under: sky.under,
+      height: sky.altitude,
+      sun: sky.sunAltitude,
+      snow: sky.weather.whiteGround,
+    });
+  }
+
   private pour(dt: number): void {
+    this.hear(dt);
     const k = this.renderer.getPixelRatio();
     const u = this.glass.uniforms;
     const shown = THREE.MathUtils.smoothstep(this.opening, 0.55, 1);

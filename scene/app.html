@@ -65,6 +65,7 @@
           if (changed('flock')) sky.setFlock(want.flock);
           if (changed('level')) sky.climb(want.level, 0.2);
           if (changed('peek')) sky.setPeek(want.peek);
+          if (changed('sound')) sky.setSound(want.sound);
           if (changed('paused')) sky.setPaused(want.paused);
           if (changed('test')) {
             sky.setTest(want.test ?? null);
@@ -75,6 +76,7 @@
           was = want;
         };
         window.play = (what) => sky.play(what);
+        window.effect = (effect) => sky.effect(effect);
         window.celebrate = () => sky.celebrate({ x: innerWidth / 2, y: innerHeight / 2 });
         post({ type: 'ready' });
         // Keeps the files, so the sky is also there without a connection.

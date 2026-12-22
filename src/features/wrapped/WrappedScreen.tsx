@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useReference } from '@/db/DataProvider';
@@ -19,6 +19,7 @@ import { shareCard, warmUpShare } from './shareImage';
 import { GROUND_OF, Slide, type SlideContext, type SlideKind, slidesFor } from './Slides';
 import { SummaryCard } from './SummaryCard';
 import { useWrapped } from './useWrapped';
+import { Pressable } from '@/ui/touch';
 
 /** Wrapped: the year in ~8 full-bleed screens. Tap right or left, or use the buttons. */
 export function WrappedScreen() {

@@ -312,3 +312,12 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Ten quick taps on the version at the bottom of Settings switch on developer mode: time, weather, height, live or picture, feather, lightning, and figures. It stays on this device and out of backups.
 - Sightings that come in from another device show for 6 seconds on every page except Settings, which has its own line.
 - With a year chosen in the journal, a bird keeps its all-time number.
+
+## Heights and sounds, 2026-12-22
+
+- Only exceptional birds are above the clouds, and just above: 2,250 to 2,500 m, where nearly all clouds end below 2,200 m. The other levels share the air under them, up to 1,050 m. Before, uncommon birds were already above the clouds and exceptional ones at the edge of space.
+- Sounds are off until switched on in Settings, for that device only, and stay out of backups. Wind, rain, thunder and wings are made from noise in the browser, so there is nothing to download. A tick plays the first 7 seconds of the bird's own recording (its call, else its song), and the message names its author and license.
+- The horizon stays where it leaves one third of the screen to the land, at every height: the view tilts down by as much as the horizon sinks.
+- More to hear: leaves and a river near the ground, made-up small birds by day (most at dawn and dusk), crickets on dry nights, thin air above the clouds. Every 40 to 90 seconds a bird of the life list calls quietly, from its own recording, with its author and license on screen; at night only owls and nightjars.
+- Every action has a short sound of wood, water, paper or air (`scene/src/effects.ts`). On the web one listener hears all clicks, switches and typing; on a phone the controls of `src/ui/touch.tsx` do. New controls come from there, not from react-native. The sounds are made in the scene, so a device without the 3D sky has only the recordings.
+- A falling feather can be caught on every page of the web app, not only once the bird list has been open. It always leads to a bird of the reader's own country.

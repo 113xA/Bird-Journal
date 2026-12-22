@@ -7,24 +7,19 @@ import { useTranslation } from 'react-i18next';
 
 import { useJournal } from '@/db/DataProvider';
 import type { BirdRow } from '@/db/reference/birdList';
-import {
-  birdsToFind,
-  climbAt,
-  countLevels,
-  filterBirds,
-  levelOf,
-  listedName,
-} from '@/domain/catalog/birdList';
+import { climbAt, countLevels, filterBirds, levelOf, listedName } from '@/domain/catalog/birdList';
 import type { Show, SortBy } from '@/domain/catalog/birdList';
 import { RARITY_LEVELS, type RarityLevel } from '@/domain/rarity/score';
 import { restore, softDelete } from '@/features/journal/repo';
+import { playEffect } from '@/features/sound/effects';
 import { useShell, useWindows } from '@/shell/context.web';
 import { VISITORS } from '@/shell/scene';
 import { BigNumber } from '@/ui/BigNumber';
 
-import { FeatherCard, RemoveCard, type Spot, TickCard, VisitorCard } from './cards.web';
+import { RemoveCard, type Spot, TickCard, VisitorCard } from './cards.web';
 import { BirdGrid, type View } from './BirdGrid.web';
-import { saveTick, type Tick } from './tick';
+import type { Tick } from './tick';
+import { type Notice, useAddBird } from './useAddBird';
 import { type ListChoice, useBirds, useNotice } from './useBirds';
 
 const LISTS = ['here', 'neighbors', 'continent', 'world'] as const;
@@ -34,10 +29,6 @@ const SORTS: SortBy[] = ['common', 'rarity', 'family', 'name'];
 interface Pick {
   bird: BirdRow;
   at: Spot;
-}
-interface Notice {
-  text: string;
-  undo: () => Promise<void>;
 }
 
 /** The list of all birds, on glass windows in front of the sky: tick the ones you have met. */
@@ -60,14 +51,12 @@ export function BirdsScreen() {
   const [ticking, setTicking] = useState<Pick | null>(null);
   const [removing, setRemoving] = useState<Pick | null>(null);
   const [met, setMet] = useState<{ visitor: number; at: Spot } | null>(null);
-  const [falling, setFalling] = useState(false);
-  const [caught, setCaught] = useState<BirdRow | null>(null);
   const [notice, setNotice] = useNotice<Notice>();
+  const add = useAddBird(list.ref, setNotice);
 
   const left = useRef<HTMLElement>(null);
   const right = useRef<HTMLElement>(null);
   const visitors = useRef<(HTMLButtonElement | null)[]>([]);
-  const plume = useRef<HTMLButtonElement>(null);
 
   const { skyRef, running, overlay, listen, setFix } = useShell();
   useWindows([left, right], { ready: birds != null, level: null });
@@ -121,26 +110,12 @@ export function BirdsScreen() {
     }, [climb, running, listen]),
   );
 
-  // A feather that falls can be caught wherever the reader has gone since.
-  useEffect(
-    () =>
-      listen({
-        onFeather: (at) => {
-          setFalling(at != null);
-          if (at && plume.current)
-            plume.current.style.transform = `translate(${at.x - 45}px, ${at.y - 45}px)`;
-        },
-      }),
-    [listen],
-  );
-
   const placeName = (l: ListChoice) =>
     l === 'neighbors' || l === 'world' ? t(`birds.${l}`) : (listName(l) ?? '…');
   const go = (next: ListChoice) => {
     if (next === choice) return;
     setChoice(next);
     setLevel(null);
-    setCaught(null); // it belongs to the list that was there
     skyRef.current?.depart({ x: innerWidth * 0.15, y: innerHeight * 0.3 });
   };
 
@@ -152,21 +127,18 @@ export function BirdsScreen() {
     else router.push(`/species/${bird.id}`);
   };
 
-  const confirm = async ({ bird, at }: Pick, tick: Omit<Tick, 'speciesId'>) => {
-    const id = await saveTick(journal, list.ref, { ...tick, speciesId: bird.id });
-    setTicking(null);
-    setFresh(bird.id);
-    skyRef.current?.celebrate(at);
-    setNotice({
-      text: t('birds.added', { name: listedName(bird, lang) }),
-      undo: () => softDelete(journal, id),
+  const confirm = ({ bird, at }: Pick, tick: Omit<Tick, 'speciesId'>) =>
+    add({ id: bird.id, name: listedName(bird, lang) }, tick, () => {
+      setTicking(null);
+      setFresh(bird.id);
+      skyRef.current?.celebrate(at);
     });
-  };
 
   const remove = async ({ bird }: Pick) => {
     const [id] = seen.get(bird.id) ?? [];
     if (id) {
       await softDelete(journal, id);
+      playEffect('remove');
       setNotice({
         text: t('birds.removed', { name: listedName(bird, lang) }),
         undo: () => restore(journal, id),
@@ -178,15 +150,6 @@ export function BirdsScreen() {
   const details = (id: string) => {
     setTicking(null); // a modal card would stay on top of the next page
     router.push({ pathname: '/add', params: { taxon: id } });
-  };
-
-  const catchFeather = () => {
-    skyRef.current?.catchFeather();
-    const near = birdsToFind(
-      (birds ?? []).filter((b) => b.photo),
-      seenIds,
-    );
-    setCaught(near[Math.floor(Math.random() * near.length)] ?? null);
   };
 
   const visiting = VISITORS.map((sci) => birds?.find((b) => b.sci === sci));
@@ -372,26 +335,6 @@ export function BirdsScreen() {
       {overlay &&
         createPortal(
           <div className="sky-page over">
-            <button
-              ref={plume}
-              className="plume"
-              hidden={!falling || caught != null || ticking != null}
-              aria-label={t('birds.feather.catch')}
-              onClick={catchFeather}
-            />
-            {caught && (
-              <FeatherCard
-                bird={caught}
-                name={listedName(caught, lang)}
-                level={levelName(caught)}
-                place={placeName(choice)}
-                onClose={() => setCaught(null)}
-                onSaw={() => {
-                  setCaught(null);
-                  setTicking({ bird: caught, at: { x: innerWidth / 2, y: innerHeight / 2 } });
-                }}
-              />
-            )}
             {ticking && (
               <TickCard
                 name={listedName(ticking.bird, lang)}
@@ -420,6 +363,7 @@ export function BirdsScreen() {
                     setNotice(null);
                     setFresh(null);
                     void notice.undo();
+                    playEffect('undo');
                   }}
                 >
                   {t('birds.undo')}

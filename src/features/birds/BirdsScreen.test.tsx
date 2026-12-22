@@ -15,6 +15,10 @@ jest.mock('@/features/journal/repo', () => ({
   observationById: jest.fn(async () => []),
 }));
 jest.mock('./tick', () => ({ saveTick: jest.fn(async () => 'obs-new') }));
+let mockSound = false;
+const mockPlayCall = jest.fn(async () => ({ author: 'Ana Ruiz', license: 'CC BY 4.0' }));
+jest.mock('@/features/sound/useSound', () => ({ useSound: () => [mockSound, jest.fn()] }));
+jest.mock('@/features/sound/birdCall', () => ({ playCall: () => mockPlayCall() }));
 
 const birds = [
   {
@@ -117,6 +121,17 @@ describe('BirdsScreen', () => {
     );
     expect(screen.getByText('Tawny Owl is on your list')).toBeTruthy();
     expect(screen.getByText('Undo')).toBeTruthy();
+    expect(mockPlayCall).not.toHaveBeenCalled();
+  });
+
+  it('plays the call of a ticked bird and names its author, only with sounds on', async () => {
+    mockSound = true;
+    await render(<BirdsScreen />);
+    await fireEvent.press(screen.getByLabelText('Tick Tawny Owl'));
+    await fireEvent.press(screen.getByText('Confirm'));
+    expect(await screen.findByText(/Ana Ruiz, CC BY 4.0/)).toBeTruthy();
+    expect(mockPlayCall).toHaveBeenCalledTimes(1);
+    mockSound = false;
   });
 
   it('shows the list of another country, found without its accents', async () => {

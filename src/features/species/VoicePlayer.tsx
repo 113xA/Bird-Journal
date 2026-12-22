@@ -1,12 +1,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import type { Media } from '@/db/reference/types';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
+import { Pressable } from '@/ui/touch';
 
 /** One xeno-canto recording, streamed. Recordist and license always shown. */
 export function VoicePlayer({ media }: { media: Media }) {

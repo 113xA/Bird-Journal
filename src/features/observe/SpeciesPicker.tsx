@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
 import { likelySpecies, searchTaxa } from '@/db/reference/queries';
@@ -13,6 +13,7 @@ import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
 import { radius, space, typeScale } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
+import { TextInput } from '@/ui/touch';
 
 interface Props {
   regionId: string | null;

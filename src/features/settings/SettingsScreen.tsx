@@ -1,10 +1,11 @@
+import { playEffect } from '@/features/sound/effects';
 import { eq } from 'drizzle-orm';
 import Constants from 'expo-constants';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useJournal } from '@/db/DataProvider';
 import { setting } from '@/db/journal/schema';
@@ -35,11 +36,14 @@ import { countTap, getDevMode } from '@/features/dev/devMode';
 import { useSetDevMode } from '@/features/dev/persist';
 import { ExchangeSection } from '@/features/exchange/ExchangeSection';
 import { OfflineMapsSection } from '@/features/map/offline/OfflineMapsSection';
+import { useSound } from '@/features/sound/useSound';
 import { Button } from '@/ui/Button';
 import { Hairline } from '@/ui/Hairline';
 import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
+import { Pressable, Switch } from '@/ui/touch';
 
 type State =
   | { kind: 'idle' }
@@ -67,6 +71,8 @@ export function SettingsScreen() {
     db.select().from(setting).where(eq(setting.key, LAST_EXPORT_KEY)),
   );
   const lastExport = last[0]?.value;
+  const theme = useTheme();
+  const [sound, setSound] = useSound();
   const setDevMode = useSetDevMode();
   const taps = useRef<number[]>([]);
   /** Ten quick taps on the version switch developer mode on, or off. */
@@ -78,7 +84,10 @@ export function SettingsScreen() {
 
   const run = (task: () => Promise<State>) => {
     setState({ kind: 'busy' });
-    task().then(setState, () => setState({ kind: 'message', text: t('backup.failed') }));
+    task().then(setState, () => {
+      playEffect('fail');
+      setState({ kind: 'message', text: t('backup.failed') });
+    });
   };
 
   const recordBackup = (now: string) =>
@@ -90,7 +99,10 @@ export function SettingsScreen() {
   /** Validates a backup and returns the merge to confirm, or a message. */
   const review = async (bytes: Uint8Array): Promise<State> => {
     const parsed = unpackArchive(bytes);
-    if (!parsed.ok) return { kind: 'message', text: t(`backup.error.${parsed.error}`) };
+    if (!parsed.ok) {
+      playEffect('fail');
+      return { kind: 'message', text: t(`backup.error.${parsed.error}`) };
+    }
     const plan = planMerge(await readTables(db), parsed.snapshot.tables);
     if (isEmptyPlan(plan)) return { kind: 'message', text: t('backup.nothingNew') };
     return { kind: 'review', plan };
@@ -103,6 +115,7 @@ export function SettingsScreen() {
       const snapshot = makeSnapshot(await readTables(db), now);
       await saveArchive(packArchive(snapshot), backupFileName(now));
       await recordBackup(now);
+      playEffect('done');
       return { kind: 'message', text: t('backup.exported') };
     });
 
@@ -116,6 +129,7 @@ export function SettingsScreen() {
   const confirm = (plan: MergePlan) =>
     run(async () => {
       applyMerge(db, plan);
+      playEffect('done');
       return { kind: 'message', text: t('backup.imported', plan.sightings) };
     });
 
@@ -124,10 +138,12 @@ export function SettingsScreen() {
       try {
         if (await signInToDrive()) {
           setLinked(true);
+          playEffect('done');
           void saveNow(db);
         }
         return { kind: 'idle' };
       } catch {
+        playEffect('fail');
         return { kind: 'message', text: t('backup.drive.signInFailed') };
       }
     });
@@ -211,6 +227,19 @@ export function SettingsScreen() {
         <ExchangeSection />
         <OfflineMapsSection />
         <Hairline />
+        <View style={styles.sound}>
+          <View style={styles.words}>
+            <Text weight="medium">{t('settings.sound')}</Text>
+            <Text variant="secondary">{t('settings.soundIntro')}</Text>
+          </View>
+          <Switch
+            accessibilityLabel={t('settings.sound')}
+            value={sound}
+            onValueChange={setSound}
+            trackColor={{ true: theme.action, false: theme.hairline }}
+          />
+        </View>
+        <Hairline />
         <Pressable
           onPress={() => router.push('/sources')}
           accessibilityRole="link"
@@ -234,4 +263,6 @@ const styles = StyleSheet.create({
   root: { gap: space.m },
   section: { gap: space.s },
   row: { minHeight: 48, justifyContent: 'center' },
+  sound: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  words: { flex: 1 },
 });

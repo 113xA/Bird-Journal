@@ -1,3 +1,4 @@
+import { playEffect } from '@/features/sound/effects';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +25,10 @@ export function DriveNotice() {
   const [notice, setNotice] = useNotice<{ count: number }>();
 
   useEffect(() => {
-    if (arrived > seen.current) setNotice({ count: arrived - seen.current });
+    if (arrived > seen.current) {
+      setNotice({ count: arrived - seen.current });
+      playEffect('done');
+    }
     seen.current = arrived;
   }, [arrived, setNotice]);
 

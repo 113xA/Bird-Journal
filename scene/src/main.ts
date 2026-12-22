@@ -31,25 +31,37 @@ export const createSky: CreateSky = (back, front, events, settled) => {
     setFeathers: (on) => {
       stage.feathers = on;
     },
-    setPeek: (on) => stage.setPeek(on),
+    setPeek: (on) => {
+      stage.setPeek(on);
+      stage.sound.effect(on ? 'open' : 'close');
+    },
+    setSound: (on) => stage.sound.set(on),
+    effect: (effect) => stage.sound.effect(effect),
     climb: (level, part) => stage.climb(level, part),
     celebrate: ({ x, y }) => {
       stage.ripple(x, y);
       stage.perch.cheer();
+      stage.sound.wings(1);
       stage.flock.release((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
     },
     depart: ({ x, y }) => {
       stage.flock.depart();
+      stage.sound.wings(6);
       stage.ripple(x, y, 0.8);
     },
-    scatter: ({ x, y }) => stage.perch.scatter(x, y),
+    scatter: ({ x, y }) => {
+      stage.perch.scatter(x, y);
+      stage.sound.effect('seeds');
+    },
     greet: (visitor) => {
       const guest = stage.perch.guests[visitor];
       stage.perch.greet(visitor);
+      if (guest) stage.sound.effect('chirp');
       return guest ? { x: guest.x, y: guest.y } : null;
     },
     catchFeather: () => {
       stage.feather.catch();
+      stage.sound.effect('feather');
       stage.ripple(stage.feather.x, stage.feather.y, 0.7);
     },
     skip: () => stage.skip(),

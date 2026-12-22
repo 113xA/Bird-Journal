@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { minTouchTarget, space } from './tokens';
+import { Pressable } from '@/ui/touch';
 
 interface Props {
   label: string;

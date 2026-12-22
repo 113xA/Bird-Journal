@@ -1,7 +1,8 @@
+import { playEffect } from '@/features/sound/effects';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useJournal } from '@/db/DataProvider';
 import type { PlacedSighting } from '@/domain/catalog/progress';
@@ -14,6 +15,7 @@ import { fonts, useTheme } from '@/ui/theme';
 import { minTouchTarget, radius, space } from '@/ui/tokens';
 
 import { activeGoals, addGoal, removeGoal } from './repo';
+import { Pressable, TextInput } from '@/ui/touch';
 
 interface Props {
   sightings: PlacedSighting[];
@@ -68,7 +70,7 @@ export function GoalsSection({ sightings, lookup }: Props) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('goals.removeA11y', { goal: label })}
-                onPress={() => void removeGoal(journal, g.id)}
+                onPress={() => void removeGoal(journal, g.id).then(() => playEffect('remove'))}
                 style={styles.small}
               >
                 <Text variant="secondary">{t('goals.remove')}</Text>
@@ -137,6 +139,7 @@ function GoalForm({
   const save = async () => {
     if (target == null) return;
     await addGoal(journal, { target, year, regionId });
+    playEffect('done');
     onClose();
   };
 

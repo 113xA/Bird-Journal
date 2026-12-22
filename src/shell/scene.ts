@@ -26,10 +26,14 @@ export interface SkyScene {
   setWeather(weather: Weather): void;
   /** One bird in the flock for each species seen. */
   setFlock(count: number): void;
-  /** Whether birds may lose a feather: only where it can be caught. */
+  /** Whether birds may lose a feather. */
   setFeathers(on: boolean): void;
   /** The windows make way for the view, or come back. */
   setPeek(on: boolean): void;
+  /** The sounds of the air and of what is done. Off until asked for. */
+  setSound(on: boolean): void;
+  /** A short sound for something that was done. */
+  effect(effect: SkyEffect): void;
   /** Climb to a bird's place in the sky: its level, and how far through that level it is, 0–1. */
   climb(level: RarityLevel, part: number): void;
   /** A species was ticked there: the glass ripples and a bird joins the flock. */
@@ -63,6 +67,20 @@ export interface SkyTest {
   /** Drawn whole for every frame, or as a picture on which things move. Null: what suits the device. */
   mode: SkyMode | null;
 }
+/** What was done: see `scene/src/effects.ts` for how each sounds. */
+export type SkyEffect =
+  | 'tap'
+  | 'type'
+  | 'on'
+  | 'off'
+  | 'page'
+  | 'open'
+  | 'close'
+  | 'add'
+  | 'remove'
+  | 'undo'
+  | 'done'
+  | 'fail';
 export type SkyMode = 'live' | 'picture';
 export type SkyPlay = 'feather' | 'lightning' | 'redraw';
 

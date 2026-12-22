@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { minTouchTarget, space } from '@/ui/tokens';
+import { Pressable } from '@/ui/touch';
 
 /** Sites with their species count; each opens its own list. */
 export function SiteRows({

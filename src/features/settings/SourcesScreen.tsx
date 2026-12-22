@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
 import { sources } from '@/db/reference/queries';
@@ -8,6 +8,7 @@ import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
 import { useAsync } from '@/ui/useAsync';
+import { Pressable } from '@/ui/touch';
 
 /** Every dataset the app uses, with its license and attribution. */
 export function SourcesScreen() {

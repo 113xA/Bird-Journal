@@ -1,3 +1,4 @@
+import { useOpenSound } from '@/features/sound/useOpenSound';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ function Card(p: {
   onClose: () => void;
   children: ReactNode;
 }) {
+  useOpenSound();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();

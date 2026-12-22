@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 
 import { useJournal } from '@/db/DataProvider';
 import {
@@ -17,6 +17,7 @@ import { isDated } from '@/domain/lifelist/lifelist';
 import { RARITY_LEVELS, type RarityLevel } from '@/domain/rarity/score';
 import { formatDay } from '@/features/places/formatDay';
 import { observationById, restore, softDelete } from '@/features/journal/repo';
+import { playEffect } from '@/features/sound/effects';
 import { useShell } from '@/shell/context';
 import { BigNumber } from '@/ui/BigNumber';
 import { Chip } from '@/ui/Chip';
@@ -30,17 +31,14 @@ import { minTouchTarget, space, typeScale } from '@/ui/tokens';
 import { BirdLine, ROW_HEIGHT } from './BirdLine';
 import { CountryPicker } from './CountryPicker';
 import { TickSheet } from './TickSheet';
-import { type Tick, saveTick } from './tick';
+import type { Tick } from './tick';
+import { type Notice, useAddBird } from './useAddBird';
 import { type ListChoice, useBirds, useNotice } from './useBirds';
+import { Pressable, TextInput } from '@/ui/touch';
 
 const LISTS = ['here', 'neighbors', 'continent', 'world'] as const;
 const SHOWS: Show[] = ['all', 'seen', 'missing'];
 const SORTS: SortBy[] = ['common', 'rarity', 'family', 'name'];
-
-interface Notice {
-  text: string;
-  undo: () => Promise<void>;
-}
 
 /** The list of all birds: tick the ones you have met. */
 export function BirdsScreen() {
@@ -61,6 +59,7 @@ export function BirdsScreen() {
   const [choosing, setChoosing] = useState(false);
   const [ticking, setTicking] = useState<ListedBird | null>(null);
   const [notice, setNotice] = useNotice<Notice>();
+  const add = useAddBird(list.ref, setNotice);
 
   const counts = useMemo(
     () => countLevels(birds ?? [], seenIds, scoreOf),
@@ -94,9 +93,11 @@ export function BirdsScreen() {
       try {
         await softDelete(journal, id);
       } catch {
+        playEffect('fail');
         Alert.alert(t('birds.remove.failed'));
         return;
       }
+      playEffect('remove');
       setNotice({
         text: t('birds.removed', { name: listedName(bird, lang) }),
         undo: () => restore(journal, id),
@@ -138,16 +139,12 @@ export function BirdsScreen() {
 
   const openBird = useCallback((bird: ListedBird) => router.push(`/species/${bird.id}`), []);
 
-  const saveNew = async (bird: ListedBird, tick: Omit<Tick, 'speciesId'>) => {
-    const id = await saveTick(journal, list.ref, { ...tick, speciesId: bird.id });
-    setTicking(null);
-    celebrate();
-    tap();
-    setNotice({
-      text: t('birds.added', { name: listedName(bird, lang) }),
-      undo: () => softDelete(journal, id),
+  const saveNew = (bird: ListedBird, tick: Omit<Tick, 'speciesId'>) =>
+    add({ id: bird.id, name: listedName(bird, lang) }, tick, () => {
+      setTicking(null);
+      celebrate();
+      tap();
     });
-  };
 
   const go = (next: ListChoice) => {
     if (next === choice) return;
@@ -373,7 +370,10 @@ export function BirdsScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => void notice.undo().finally(() => setNotice(null))}
+            onPress={() => {
+              playEffect('undo');
+              void notice.undo().finally(() => setNotice(null));
+            }}
             style={styles.link}
           >
             <Text tone="onAction" weight="bold">

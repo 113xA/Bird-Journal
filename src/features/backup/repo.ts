@@ -24,12 +24,13 @@ const SCHEMA = { site, observation, photo, importBatch, nameMapping, badgeAward,
 /** Keeps each INSERT well under SQLite's bound-parameter limit. */
 const CHUNK = 200;
 
-/** Settings about this device itself (its copy on Drive, developer mode): out of every backup. */
+/** Settings about this device itself (its copy on Drive, developer mode, sounds): out of every backup. */
 export const DEVICE_KEYS = {
   seen: 'drive.seen',
   dirty: 'drive.dirty',
   asked: 'drive.asked',
   dev: 'dev.on',
+  sound: 'sound.on',
 } as const;
 
 /** Every journal table. */

@@ -14,6 +14,7 @@ import { useAutoSave } from '@/features/backup/autoSave';
 import { DriveNotice } from '@/features/backup/DriveNotice';
 import { DrivePrompt } from '@/features/backup/DrivePrompt';
 import { DevMode } from '@/features/dev/DevPanel';
+import { KnownBirds } from '@/features/sound/KnownBirds';
 import { Shell } from '@/shell/Shell';
 
 function AutoSave() {
@@ -56,6 +57,7 @@ export default function RootLayout() {
         </Stack>
         <DrivePrompt />
         <DriveNotice />
+        <KnownBirds />
         <DevMode />
       </Shell>
     </DataProvider>

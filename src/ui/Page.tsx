@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { RarityLevel } from '@/domain/rarity/score';
 import { useShell } from '@/shell/context';
@@ -10,6 +10,7 @@ import { useShell } from '@/shell/context';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { minTouchTarget, space } from './tokens';
+import { Pressable } from '@/ui/touch';
 
 export interface PageProps {
   title?: string;

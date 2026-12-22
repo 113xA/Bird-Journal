@@ -262,7 +262,9 @@
     "app": "Fonts: Atkinson Hyperlegible Next and Newsreader (SIL Open Font License)."
   },
   "settings": {
-    "title": "Settings"
+    "title": "Settings",
+    "sound": "Sounds",
+    "soundIntro": "Wind, rain, thunder and wings, and the call of each bird you tick. On this device only."
   },
   "backup": {
     "title": "Backup",

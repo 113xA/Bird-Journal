@@ -2,7 +2,7 @@ import { useLiveQuery } from '@/db/useLiveQuery';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useJournal } from '@/db/DataProvider';
 import { activeSites, type Observation, photosOf } from '@/features/journal/repo';
@@ -12,6 +12,7 @@ import { useRegionNames } from '@/features/places/useRegionNames';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { minTouchTarget, space } from '@/ui/tokens';
+import { Pressable } from '@/ui/touch';
 
 const SHOWN = 5;
 

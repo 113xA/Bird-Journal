@@ -1,13 +1,15 @@
+import { playEffect } from '@/features/sound/effects';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { minTouchTarget, space } from '@/ui/tokens';
 
 import { type PhotoDraft, pickPhoto } from './pickPhoto';
+import { Pressable } from '@/ui/touch';
 
 interface Props {
   photos: PhotoDraft[];
@@ -25,7 +27,10 @@ export function PhotoStrip({ photos, onChange }: Props) {
     try {
       const p = await pickPhoto(source);
       if (p === 'denied') setProblem('denied');
-      else if (p) onChange?.((list) => [...list, p]);
+      else if (p) {
+        onChange?.((list) => [...list, p]);
+        playEffect('done');
+      }
     } catch {
       setProblem('failed');
     }
@@ -47,7 +52,10 @@ export function PhotoStrip({ photos, onChange }: Props) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('photos.removeA11y', { n: i + 1 })}
-                  onPress={() => onChange((list) => list.filter((x) => x !== p))}
+                  onPress={() => {
+                    onChange((list) => list.filter((x) => x !== p));
+                    playEffect('remove');
+                  }}
                   style={styles.remove}
                 >
                   <Text tone="action">{t('photos.remove')}</Text>

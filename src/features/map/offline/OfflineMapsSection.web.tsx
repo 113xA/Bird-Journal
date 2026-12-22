@@ -1,6 +1,7 @@
+import { playEffect } from '@/features/sound/effects';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -9,6 +10,7 @@ import { latestValue, useAsync } from '@/ui/useAsync';
 
 import { isManifest, MAPS_SITE, type PackInfo } from './manifest';
 import { downloadPack, type InstalledPack, installedPacks, removePack } from './packs.web';
+import { Pressable } from '@/ui/touch';
 
 type Row = { pack: PackInfo; installed: InstalledPack | undefined };
 
@@ -37,14 +39,17 @@ export function OfflineMapsSection() {
     setProgress({ id: pack.id, fraction: 0 });
     try {
       await downloadPack(pack, (fraction) => setProgress({ id: pack.id, fraction }));
+      playEffect('done');
     } catch {
       setError(t('offlineMaps.failed', { name: pack.name[lang] }));
+      playEffect('fail');
     }
     setProgress(null);
     refresh();
   };
   const remove = async (pack: PackInfo) => {
     await removePack(pack.id);
+    playEffect('remove');
     refresh();
   };
 

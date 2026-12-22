@@ -3,7 +3,7 @@ import { router, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { AppState, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -11,6 +11,9 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { RarityLevel } from '@/domain/rarity/score';
 import { type DevBridge, useDevMode } from '@/features/dev/devMode';
 import { useLifeList } from '@/features/journal/useLifeList';
+import { setEffectSink } from '@/features/sound/effects';
+import { usePageSound } from '@/features/sound/usePageSound';
+import { useSound } from '@/features/sound/useSound';
 import { bottomInset } from '@/ui/bottomInset';
 import { Text } from '@/ui/Text';
 import { ThemeContext } from '@/ui/theme';
@@ -19,6 +22,7 @@ import { ShellContext, type ShellState } from './context';
 import { CLEAR, GLASS } from './glass';
 import type { SkyStats } from './scene';
 import { useWeather } from './useWeather';
+import { Pressable } from '@/ui/touch';
 
 /** The scene of the web app without its pages, see `scene/app.html`. */
 const SITE = 'https://bird-journal-chi.vercel.app';
@@ -65,6 +69,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false);
   const { length: flock } = useLifeList().list;
   const running = sky === 'ready' || sky === 'open';
+  const [sound] = useSound();
+  usePageSound(path);
   const dev = useDevMode();
   const realWeather = useWeather(fix, running && !paused);
   const weather = dev.weather ?? realWeather;
@@ -92,9 +98,10 @@ export function Shell({ children }: { children: ReactNode }) {
         level,
         peek,
         paused,
+        sound,
         test,
       }),
-    [top, bottom, fix, weather, flock, level, peek, paused, test],
+    [top, bottom, fix, weather, flock, level, peek, paused, sound, test],
   );
   useEffect(() => {
     if (running) run(`window.show(${want})`);
@@ -110,6 +117,11 @@ export function Shell({ children }: { children: ReactNode }) {
     const lon = Math.round(next.lon * 10) / 10;
     setFixState((was) => (was?.lat === lat && was.lon === lon ? was : { lat, lon }));
   }, []);
+  useEffect(() => {
+    if (!running || !sound) return;
+    setEffectSink((effect) => run(`window.effect?.('${effect}')`));
+    return () => setEffectSink(null);
+  }, [running, sound, run]);
   const bridge = useMemo<DevBridge>(
     () => ({
       play: (what) => run(`window.play?.(${JSON.stringify(what)})`),
@@ -155,6 +167,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 onRenderProcessGone={gone}
                 overScrollMode="never"
                 scrollEnabled={false}
+                // The touches land on the app, not on the sky. It is silent until switched on.
+                mediaPlaybackRequiresUserAction={false}
                 style={styles.web}
               />
             </View>

@@ -262,7 +262,9 @@
     "app": "Polices : Atkinson Hyperlegible Next et Newsreader (SIL Open Font License)."
   },
   "settings": {
-    "title": "Réglages"
+    "title": "Réglages",
+    "sound": "Sons",
+    "soundIntro": "Le vent, la pluie, le tonnerre, les ailes, et le cri de chaque oiseau que vous cochez. Sur cet appareil seulement."
   },
   "backup": {
     "title": "Sauvegarde",

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import { isDated } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
@@ -18,6 +18,7 @@ import { Text } from '@/ui/Text';
 import { minTouchTarget, space } from '@/ui/tokens';
 
 import { useLifeList } from './useLifeList';
+import { Pressable } from '@/ui/touch';
 
 /** Every species by the day it was first seen, newest first, month by month. */
 export function JournalScreen() {

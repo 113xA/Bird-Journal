@@ -1,3 +1,4 @@
+import { playEffect } from '@/features/sound/effects';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,6 +71,7 @@ export function SightingScreen() {
       leave();
     } catch {
       setFailed(true);
+      playEffect('fail');
       setSaving(false);
     }
   };
@@ -87,11 +89,13 @@ export function SightingScreen() {
       });
       // Last, so that a retry after a failure cannot add the new photos twice.
       await savePhotos(journal, id, d.photos);
+      playEffect('done');
     });
 
   const remove = async () => {
     await softDelete(journal, id);
     await savePhotos(journal, id, []);
+    playEffect('remove');
   };
 
   return (

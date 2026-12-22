@@ -1,7 +1,8 @@
+import { playEffect } from '@/features/sound/effects';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import type { Columns, Table } from '@/domain/exchange/formats';
@@ -32,6 +33,7 @@ import {
 } from './importFile';
 import { ImportHistory } from './ImportHistory';
 import { MatchedNames, MatchPicker } from './MatchedNames';
+import { Pressable, Switch } from '@/ui/touch';
 
 interface Opened {
   fileName: string;
@@ -58,15 +60,16 @@ export function ImportScreen() {
 
   const run = (text: string, task: () => Promise<State>) => {
     setState({ kind: 'busy', text });
-    task().then(setState, (e: unknown) =>
+    task().then(setState, (e: unknown) => {
+      playEffect('fail');
       setState({
         kind: 'start',
         error:
           e instanceof ImportError
             ? t(`exchange.error.${e.reason}`)
             : t('exchange.error.failed', { message: e instanceof Error ? e.message : String(e) }),
-      }),
-    );
+      });
+    });
   };
 
   const toReview = async (opened: Opened): Promise<State> => ({
@@ -100,6 +103,7 @@ export function ImportScreen() {
         withDuplicates,
         (done, total) => setState({ kind: 'busy', text: t('exchange.importing', { done, total }) }),
       );
+      playEffect('done');
       return { kind: 'done', count };
     });
 

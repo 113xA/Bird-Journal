@@ -1,6 +1,7 @@
+import { useOpenSound } from '@/features/sound/useOpenSound';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Platform, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Modal, Platform, StyleSheet, View } from 'react-native';
 
 import type { Fix } from '@/features/observe/useLocation';
 import { dateField, parseLocal } from '@/features/observe/time';
@@ -12,6 +13,7 @@ import { minTouchTarget, radius, space, typeScale } from '@/ui/tokens';
 
 import { CountryPicker } from './CountryPicker';
 import type { Seen, Tick } from './tick';
+import { Pressable, Switch, TextInput } from '@/ui/touch';
 
 type When = Seen['when'];
 const WHENS: When[] = ['now', 'day', 'unknown'];
@@ -31,6 +33,7 @@ interface Props {
 
 /** Bottom sheet to tick a bird: when it was seen, in which country, heard only. */
 export function TickSheet({ name, fix, here, countries, onSave, onDetails, onClose }: Props) {
+  useOpenSound();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [when, setWhen] = useState<When>('now');

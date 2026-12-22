@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -8,6 +8,7 @@ import { radius, space } from '@/ui/tokens';
 
 import { takeOff } from './flight';
 import { Thumb } from './Thumb';
+import { Pressable } from '@/ui/touch';
 
 interface Props {
   /** Whose photo is shown, and whose page opens. */

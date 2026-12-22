@@ -1,12 +1,14 @@
+import { useOpenSound } from '@/features/sound/useOpenSound';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { normalizeName } from '@/domain/search/normalize';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
 import { minTouchTarget, space, typeScale } from '@/ui/tokens';
+import { Pressable, TextInput } from '@/ui/touch';
 
 interface Props {
   /** Id and name, in the order to show them. */
@@ -19,6 +21,7 @@ interface Props {
 
 /** Full-screen list to choose a country from. The web has the browser's own. */
 export function CountryPicker({ countries, none, onPick, onClose }: Props) {
+  useOpenSound();
   const { t } = useTranslation();
   const theme = useTheme();
   const [query, setQuery] = useState('');

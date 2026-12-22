@@ -1,12 +1,13 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ListedBird } from '@/domain/catalog/birdList';
 import { Thumb } from '@/features/species/Thumb';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
+import { Pressable } from '@/ui/touch';
 
 /** Fixed, so the list can skip measuring its 11,000 rows. */
 export const ROW_HEIGHT = 96;

@@ -46,13 +46,13 @@ This borrows igloo.inc's level of finish (one living scene, everything reacts), 
 
 Each level has its own height in the sky, and always its name in text, so height is never the only sign.
 
-| Level       | Height in the sky              |
-| ----------- | ------------------------------ |
-| Common      | Near the ground                |
-| Uncommon    | Low, near the treetops         |
-| Rare        | Above the clouds               |
-| Very rare   | High, above the clouds         |
-| Exceptional | Where the sky darkens to space |
+| Level       | Height in the sky      |
+| ----------- | ---------------------- |
+| Common      | Near the ground        |
+| Uncommon    | Low, over the treetops |
+| Rare        | Halfway to the clouds  |
+| Very rare   | Just under the clouds  |
+| Exceptional | Just above the clouds  |
 
 ### One rarity score
 

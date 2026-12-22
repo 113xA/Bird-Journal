@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   type Columns,
@@ -14,6 +14,7 @@ import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { minTouchTarget, space } from '@/ui/tokens';
+import { Pressable } from '@/ui/touch';
 
 interface Props {
   table: Table;

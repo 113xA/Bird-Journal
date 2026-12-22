@@ -60,6 +60,9 @@ const NO_SWAY = new THREE.Vector2();
 const NOTHING = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 NOTHING.needsUpdate = true;
 
+/** The part of the screen below the horizon. */
+const LAND = 1 / 3;
+
 /** Sun altitude in degrees, then how much light the eye lets in. Real daylight falls a millionfold by night. */
 const EXPOSURE: [number, number][] = [
   [-9, 260],
@@ -331,13 +334,28 @@ export class Sky {
     void this.load();
   }
 
+  /** How far the horizon sinks below eye level, in radians: more the higher you are. */
+  private get dip(): number {
+    return -Math.acos(6371000 / (6371000 + this.altitude));
+  }
+
+  /** The tilt that keeps the land in the lowest third of the screen: it looks down while climbing. */
+  get levelPitch(): number {
+    return this.dip + Math.atan((1 - 2 * LAND) * Math.tan(radians(this.camera.fov / 2)));
+  }
+
+  /** 1 below the clouds, 0 above them. */
+  get under(): number {
+    return 1 - smoothstep(this.altitude, 1300, 2200);
+  }
+
   /** Rain that reaches the windows: none above the clouds. */
   get rainHere(): number {
-    return this.now.rain * (1 - smoothstep(this.altitude, 1300, 2600));
+    return this.now.rain * this.under;
   }
 
   get snowHere(): number {
-    return this.now.snow * (1 - smoothstep(this.altitude, 1300, 2600));
+    return this.now.snow * this.under;
   }
 
   get depth(): THREE.Texture | null {
@@ -546,7 +564,7 @@ export class Sky {
       );
       this.stars.material.sunDirection.copy(dir);
       this.stars.material.intensity = (150 * smoothstep(-sunAlt, 3, 10.5)) / open;
-      this.stars.visible = sunAlt < -3 || this.altitude > 25000;
+      this.stars.visible = sunAlt < -3;
     }
     // The view keeps the light a little left of center, between the two windows.
     const target =
@@ -710,13 +728,12 @@ export class Sky {
       .multiplyScalar(1e5)
       .add(this.camera.position)
       .project(this.camera);
-    const dip = -Math.acos(Math.min(1, 6371000 / (6371000 + this.altitude)));
-    const skyline = 0.5 + Math.tan(dip - p) / Math.tan(radians(this.camera.fov / 2)) / 2;
+    const skyline = 0.5 + Math.tan(this.dip - p) / Math.tan(radians(this.camera.fov / 2)) / 2;
     this.skyline = skyline;
     this.eye.put('skyline', skyline);
     this.fog.put('skyline', skyline);
     // Rain and fog stay under the clouds: climb, and you leave them below.
-    const under = 1 - smoothstep(this.altitude, 1300, 2600);
+    const { under } = this;
     this.fog.put(
       'density',
       Math.exp(-this.altitude / 1700) * (1 + 1.6 * rain + 2.2 * snow + 11 * fog * fog),

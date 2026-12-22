@@ -4,7 +4,7 @@ import { useLiveQuery } from '@/db/useLiveQuery';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import { setting } from '@/db/journal/schema';
@@ -36,6 +36,7 @@ import { PresenceBars } from './PresenceBars';
 import { formatRange, pickSection, SECTION_ORDER } from './profileText';
 import { RangeMap } from './RangeMap';
 import { VoicePlayer } from './VoicePlayer';
+import { Pressable } from '@/ui/touch';
 
 const NUMERIC_TRAITS = [
   'mass_g',

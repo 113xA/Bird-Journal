@@ -1,6 +1,13 @@
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { eq } from 'drizzle-orm';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useJournal, useReference } from '@/db/DataProvider';
@@ -144,7 +151,7 @@ export function useBirds(choice: ListChoice) {
 }
 
 /** Keeps a message on screen for a few seconds. */
-export function useNotice<T>(ms = 6000): [T | null, (n: T | null) => void] {
+export function useNotice<T>(ms = 6000): [T | null, Dispatch<SetStateAction<T | null>>] {
   const [notice, setNotice] = useState<T | null>(null);
   useEffect(() => {
     if (!notice) return;

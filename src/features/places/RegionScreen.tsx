@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { FlatList, Platform, StyleSheet, View } from 'react-native';
 
 import { useReference } from '@/db/DataProvider';
 import {
@@ -33,6 +33,7 @@ import { minTouchTarget, space } from '@/ui/tokens';
 import { useAsync } from '@/ui/useAsync';
 
 import { usePlacedSightings } from './usePlacedSightings';
+import { Pressable, Switch } from '@/ui/touch';
 
 /** Longer lists of sub-regions start folded (Slovenia has 192). */
 const FOLD_ABOVE = 12;

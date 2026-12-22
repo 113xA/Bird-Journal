@@ -6,6 +6,11 @@ import { useTranslation } from 'react-i18next';
 
 import { type DevBridge, useDevMode } from '@/features/dev/devMode';
 import { useLifeList } from '@/features/journal/useLifeList';
+import { FeatherFinder } from '@/features/birds/FeatherFinder.web';
+import { hearActions } from '@/features/sound/actionSounds';
+import { playEffect, setEffectSink } from '@/features/sound/effects';
+import { usePageSound } from '@/features/sound/usePageSound';
+import { useSound } from '@/features/sound/useSound';
 import { ThemeContext } from '@/ui/theme';
 import { readLastSky } from '@/web/curtain.web';
 
@@ -62,6 +67,8 @@ function lastPlace(): Fix | null {
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const path = usePathname();
+  // The recap tells its story alone.
+  const story = path.startsWith('/wrapped');
   const [ready, setReadyState] = useState(false);
   // Guessed from the clock until the scene knows where the sun is.
   const [dark, setDark] = useState(() => readLastSky()?.dark ?? new Date().getHours() % 19 < 7);
@@ -91,14 +98,27 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (running) skyRef.current?.setWeather(weather);
   }, [skyRef, running, weather]);
+  const [sound] = useSound();
+  useEffect(() => {
+    if (running) skyRef.current?.setSound(sound);
+  }, [skyRef, running, sound]);
   // The flock is everything seen, wherever.
   const { length: seen } = useLifeList().list;
   useEffect(() => {
     if (running) skyRef.current?.setFlock(seen);
   }, [skyRef, running, seen]);
   useEffect(() => {
-    if (running) skyRef.current?.setFeathers(path === '/');
-  }, [skyRef, running, path]);
+    if (running) skyRef.current?.setFeathers(!story);
+  }, [skyRef, running, story]);
+  useEffect(() => {
+    setEffectSink((effect) => skyRef.current?.effect(effect));
+    const stop = hearActions(playEffect);
+    return () => {
+      stop();
+      setEffectSink(null);
+    };
+  }, [skyRef]);
+  usePageSound(path);
 
   const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const setReady = useCallback(() => setReadyState(true), []);
@@ -160,7 +180,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="pages">
             <ThemeProvider value={CLEAR}>{children}</ThemeProvider>
           </div>
-          {!path.startsWith('/wrapped') && (
+          {!story && (
             <nav className="ways" aria-label={t('tabs.ways')}>
               <button className="main" onClick={() => router.push('/add')}>
                 <Icon d="M12 5v14M5 12h14" />
@@ -202,6 +222,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
           <canvas ref={front} className="air" aria-hidden />
           <div ref={setOverlay} />
+          <FeatherFinder />
         </div>
       </ThemeContext>
     </ShellContext>

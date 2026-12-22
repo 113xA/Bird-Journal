@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { RareSpecies } from '@/domain/rarity/rarity';
 import { formatDay } from '@/features/places/formatDay';
@@ -14,6 +14,7 @@ import { minTouchTarget, space } from '@/ui/tokens';
 
 import { useRarity } from './useRarity';
 import { whyLine } from './why';
+import { Pressable } from '@/ui/touch';
 
 /** Bilan > Raretés: species ranked by their rarest sighting. */
 export function RaritiesView({ header }: { header: ReactNode }) {
