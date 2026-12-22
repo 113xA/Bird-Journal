@@ -94,6 +94,8 @@ describe('BirdsScreen', () => {
   it('filters the list to the seen birds', async () => {
     await render(<BirdsScreen />);
     expect(screen.getByText('Tawny Owl')).toBeTruthy();
+    expect(screen.queryByText('Seen')).toBeNull();
+    await fireEvent.press(screen.getByText('Filters'));
     await fireEvent.press(screen.getByText('Seen'));
     expect(screen.queryByText('Tawny Owl')).toBeNull();
     expect(screen.getByText('Eurasian Wryneck')).toBeTruthy();

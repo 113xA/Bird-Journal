@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { useLiveQuery } from '@/db/useLiveQuery';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,14 +22,14 @@ import {
   saveArchive,
   storageCanBeEvicted,
 } from '@/features/backup/files';
-import { DriveError, downloadBackup, findBackup, uploadBackup } from '@/features/backup/drive';
+import { saveNow, useDriveStatus } from '@/features/backup/autoSave';
 import {
   driveConfigured,
-  driveToken,
+  driveLinked,
   signInToDrive,
-  signOutOfDrive,
+  unlinkDrive,
 } from '@/features/backup/googleAuth';
-import { applyMerge, readTables } from '@/features/backup/repo';
+import { applyMerge, DEVICE_KEYS, readTables } from '@/features/backup/repo';
 import { ExchangeSection } from '@/features/exchange/ExchangeSection';
 import { OfflineMapsSection } from '@/features/map/offline/OfflineMapsSection';
 import { Button } from '@/ui/Button';
@@ -37,7 +37,6 @@ import { Hairline } from '@/ui/Hairline';
 import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
-import { useAsync } from '@/ui/useAsync';
 
 type State =
   | { kind: 'idle' }
@@ -54,9 +53,12 @@ export function SettingsScreen() {
       ? { kind: 'message', text: t('backup.drive.signInFailed') }
       : { kind: 'idle' },
   );
-  const [tokenRev, setTokenRev] = useState(0);
-  const token = useAsync(() => driveToken(), [tokenRev]);
-  const connected = token.status === 'ready' && token.value !== null;
+  const [linked, setLinked] = useState(driveLinked);
+  const saving = useDriveStatus();
+  const { data: seen } = useLiveQuery(
+    db.select().from(setting).where(eq(setting.key, DEVICE_KEYS.seen)),
+  );
+  const savedAt = seen[0]?.value;
   const { data: last } = useLiveQuery(
     db.select().from(setting).where(eq(setting.key, LAST_EXPORT_KEY)),
   );
@@ -64,15 +66,7 @@ export function SettingsScreen() {
 
   const run = (task: () => Promise<State>) => {
     setState({ kind: 'busy' });
-    task().then(setState, (e: unknown) => {
-      if (e instanceof DriveError && e.status === 401) {
-        signOutOfDrive();
-        setTokenRev((n) => n + 1);
-        setState({ kind: 'message', text: t('backup.drive.reconnect') });
-      } else {
-        setState({ kind: 'message', text: t('backup.failed') });
-      }
-    });
+    task().then(setState, () => setState({ kind: 'message', text: t('backup.failed') }));
   };
 
   const recordBackup = (now: string) =>
@@ -98,28 +92,6 @@ export function SettingsScreen() {
       await saveArchive(packArchive(snapshot), backupFileName(now));
       await recordBackup(now);
       return { kind: 'message', text: t('backup.exported') };
-    });
-
-  const backupToDrive = () =>
-    run(async () => {
-      const tk = await driveToken();
-      if (!tk) throw new DriveError(401, 'no token');
-      void requestPersistentStorage();
-      const now = new Date().toISOString();
-      const bytes = packArchive(makeSnapshot(await readTables(db), now));
-      const existing = await findBackup(tk);
-      await uploadBackup(tk, bytes, existing?.id ?? null);
-      await recordBackup(now);
-      return { kind: 'message', text: t('backup.drive.done') };
-    });
-
-  const restoreFromDrive = () =>
-    run(async () => {
-      const tk = await driveToken();
-      if (!tk) throw new DriveError(401, 'no token');
-      const file = await findBackup(tk);
-      if (!file) return { kind: 'message', text: t('backup.drive.none') };
-      return review(await downloadBackup(tk, file.id));
     });
 
   const importZip = () =>
@@ -174,14 +146,34 @@ export function SettingsScreen() {
             <View style={styles.section}>
               <Text weight="bold">{t('backup.drive.title')}</Text>
               <Text variant="secondary">{t('backup.drive.intro')}</Text>
-              {connected ? (
-                <>
-                  {button(t('backup.drive.backup'), backupToDrive)}
-                  {button(t('backup.drive.restore'), restoreFromDrive)}
-                </>
+              {linked && (
+                <Text variant="caption" accessibilityLiveRegion="polite">
+                  {saving === 'saving' || saving === 'failed' || saving === 'signedOut'
+                    ? t(`backup.drive.${saving}`)
+                    : savedAt
+                      ? t('backup.drive.savedAt', {
+                          date: new Date(savedAt).toLocaleString(i18n.language, {
+                            dateStyle: 'long',
+                            timeStyle: 'short',
+                          }),
+                        })
+                      : t('backup.drive.waiting')}
+                </Text>
+              )}
+              {linked && saving !== 'signedOut' ? (
+                <Button
+                  label={t('backup.drive.now')}
+                  onPress={() => void saveNow(db)}
+                  disabled={saving === 'saving'}
+                />
               ) : (
                 button(t('backup.drive.connect'), () => void signInToDrive())
               )}
+              {linked &&
+                button(t('backup.drive.stop'), () => {
+                  unlinkDrive();
+                  setLinked(false);
+                })}
             </View>
           )}
           {state.kind === 'message' && (

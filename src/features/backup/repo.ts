@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, getTableColumns, getTableName } from 'drizzle-orm';
 
 import type { JournalDb } from '@/db/journal/client';
 import {
@@ -11,34 +11,44 @@ import {
   setting,
   site,
 } from '@/db/journal/schema';
-import { type MergePlan, type Row, TABLES, type Tables } from '@/domain/backup/snapshot';
+import {
+  emptyTables,
+  type MergePlan,
+  type Row,
+  TABLES,
+  type Tables,
+} from '@/domain/backup/snapshot';
 
 const SCHEMA = { site, observation, photo, importBatch, nameMapping, badgeAward, goal, setting };
 
 /** Keeps each INSERT well under SQLite's bound-parameter limit. */
 const CHUNK = 200;
 
+/** Settings about this device's own copy on Drive: they stay out of every backup. */
+export const DEVICE_KEYS = { seen: 'drive.seen', dirty: 'drive.dirty' } as const;
+
+/**
+ * Every journal table. Read without Drizzle, whose reads are synchronous: on the web those stop the
+ * page and cannot return more than 1 MB, which a few photos exceed.
+ */
 export async function readTables(db: JournalDb): Promise<Tables> {
-  const [s, o, p, i, n, b, g, st] = await Promise.all([
-    db.select().from(site),
-    db.select().from(observation),
-    db.select().from(photo),
-    db.select().from(importBatch),
-    db.select().from(nameMapping),
-    db.select().from(badgeAward),
-    db.select().from(goal),
-    db.select().from(setting),
-  ]);
-  return {
-    site: s,
-    observation: o,
-    photo: p,
-    importBatch: i,
-    nameMapping: n,
-    badgeAward: b,
-    goal: g,
-    setting: st,
-  };
+  const out = emptyTables();
+  for (const name of TABLES) {
+    const table = SCHEMA[name];
+    const columns = Object.entries(getTableColumns(table));
+    const rows = await db.$client.getAllAsync<Row>(`SELECT * FROM "${getTableName(table)}"`);
+    out[name] = rows.map((r) =>
+      Object.fromEntries(
+        columns.map(([key, c]) => [
+          key,
+          r[c.name] == null ? null : c.mapFromDriverValue(r[c.name]),
+        ]),
+      ),
+    );
+  }
+  const own: string[] = Object.values(DEVICE_KEYS);
+  out.setting = out.setting.filter((r) => !own.includes(String(r.key)));
+  return out;
 }
 
 /** Applies a merge plan atomically: all of it or nothing. */

@@ -19,3 +19,10 @@ export async function driveToken(): Promise<string | null> {
 }
 
 export function signOutOfDrive(): void {}
+
+export const driveLinked = (): boolean => false;
+export const driveLost = (): boolean => false;
+export function unlinkDrive(): void {}
+export async function renewDrive(): Promise<void> {}
+export async function rememberAccount(_token: string): Promise<void> {}
+export const renewedFrom = (): string | null => null;

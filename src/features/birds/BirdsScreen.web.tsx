@@ -54,6 +54,8 @@ export function BirdsScreen() {
   const [sort, setSort] = useState<SortBy>('common');
   const [view, setView] = useState<View>('photos');
   const [query, setQuery] = useState('');
+  /** On a phone the filters are behind a button, to leave the room to the birds. */
+  const [filters, setFilters] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [ticking, setTicking] = useState<Pick | null>(null);
   const [removing, setRemoving] = useState<Pick | null>(null);
@@ -204,7 +206,7 @@ export function BirdsScreen() {
   const placeId = choice === 'here' ? list.countryId : isCountry ? choice : null;
 
   return (
-    <div className="sky-page" onPointerDown={() => setMet(null)}>
+    <div className={filters ? 'sky-page filtering' : 'sky-page'} onPointerDown={() => setMet(null)}>
       <aside ref={left} className="pane count">
         <nav className="lists" aria-label={t('birds.lists')}>
           {LISTS.filter((l) => l !== 'neighbors' || list.hasNeighbors).map((l) => (
@@ -272,6 +274,13 @@ export function BirdsScreen() {
             aria-label={t('birds.search')}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <button
+            className={level || show !== 'all' ? 'filters on' : 'filters'}
+            aria-expanded={filters}
+            onClick={() => setFilters(!filters)}
+          >
+            {t('birds.filters')}
+          </button>
           <span className="results" role="status">
             {t('birds.results', { count: shown.length, n: num.format(shown.length) })}
           </span>

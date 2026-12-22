@@ -10,7 +10,13 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 
 import { DataProvider } from '@/db/DataProvider';
+import { useAutoSave } from '@/features/backup/autoSave';
 import { Shell } from '@/shell/Shell';
+
+function AutoSave() {
+  useAutoSave();
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -24,6 +30,7 @@ export default function RootLayout() {
 
   return (
     <DataProvider>
+      <AutoSave />
       <Shell>
         {/* Each page has its own title and way back, on the window the shell draws. */}
         <Stack

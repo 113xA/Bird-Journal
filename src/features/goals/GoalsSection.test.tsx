@@ -12,7 +12,7 @@ jest.mock('./repo', () => ({
   addGoal: (...a: unknown[]) => mockAdd(...(a as [])),
   removeGoal: (...a: unknown[]) => mockRemove(...(a as [])),
 }));
-jest.mock('drizzle-orm/expo-sqlite', () => ({ useLiveQuery: () => ({ data: mockGoals }) }));
+jest.mock('@/db/useLiveQuery', () => ({ useLiveQuery: () => ({ data: mockGoals }) }));
 jest.mock('@/db/DataProvider', () => ({ useJournal: () => ({}) }));
 jest.mock('@/features/places/useRegionNames', () => ({
   useRegionNames: () => new Map([['BE', 'Belgique']]),

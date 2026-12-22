@@ -1,4 +1,4 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, type Zippable, zipSync } from 'fflate';
 
 import { type ParseResult, type Snapshot, parseSnapshot } from './snapshot';
 
@@ -7,12 +7,13 @@ const DATA_URI = /^data:image\/jpeg;base64,(.+)$/;
 
 /** ZIP with `journal.json` and one `photos/<id>.jpg` per photo. */
 export function packArchive(s: Snapshot): Uint8Array {
-  const files: Record<string, Uint8Array> = {};
+  const files: Zippable = {};
   const photo = s.tables.photo.map((p) => {
     const base64 = DATA_URI.exec(String(p.uri))?.[1];
     if (!base64) return p;
     const name = `photos/${String(p.id)}.jpg`;
-    files[name] = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    // A JPEG does not get smaller: trying would only hold up the page.
+    files[name] = [Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), { level: 0 }];
     return { ...p, uri: name };
   });
   files[ENTRY] = strToU8(JSON.stringify({ ...s, tables: { ...s.tables, photo } }));

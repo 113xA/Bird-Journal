@@ -42,6 +42,8 @@ export interface SkyScene {
   greet(visitor: number): Spot | null;
   /** Catches the falling feather. */
   catchFeather(): void;
+  /** The reader is busy outside the scene's own page: heavy drawing waits. */
+  touch(): void;
   /** Skips the opening. */
   skip(): void;
   /** The sky without windows as a JPEG data URL; null while the view is on its way or up high. */

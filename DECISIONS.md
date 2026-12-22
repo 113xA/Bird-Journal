@@ -247,3 +247,15 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - The feather and the cards lie in a layer above all pages. Before, they belonged to the bird list and were dead on other pages and in the view.
 - A bird from another or a forgotten day gets the country you are in, not "not specified". Still empty when no position was ever found.
 - The number of individuals is gone from the forms. New sightings are stored as present without a number, the "X" of eBird. Numbers that were imported or entered earlier stay as they are.
+
+## Saving by itself, no more freezes, room for the birds, 2026-12-22
+
+- On touch screens every change of page or height redrew the whole sky in 30 heavy steps, half a second after the last touch, so while the next bird was being ticked. It now waits until the app has been left alone for 4 seconds. On Android the app tells the scene about touches, which never reach its WebView.
+- A computer keeps the sky's resolution it settled on for a week. Working it out again on every visit compiled the shaders anew and stopped the page for 1 to 2 seconds each time.
+- Lists are read again once per burst of changes (`src/db/useLiveQuery.ts`), not once per changed row as Drizzle's hook does.
+- Drive saves by itself on the web: 8 seconds after the last change, when the page is hidden, and when the app opens. Before it writes, it adds what other devices saved there, with the same rules as an import. A copy it cannot read is never replaced.
+- This makes Drive a sync between the user's devices. "Restore from Drive" is gone, because it happens when Drive is connected.
+- A Google token lasts an hour and there is no server to renew it. While the app opens, or comes back after 5 minutes, it goes to Google and back without a question (`prompt=none`). Not without a connection, not from a form, and at most every 10 minutes. If Google refuses, Settings asks to connect again.
+- The token and the account's email are kept in `localStorage`, so that one sign-in covers later visits. The token only reaches the app's own folder on Drive.
+- Android still has no Drive: it needs an Android OAuth client made by the owner.
+- On phones the levels, the choices and the sorting are behind a "Filters" button. A dot shows that a filter is on.

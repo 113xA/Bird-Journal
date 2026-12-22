@@ -38,6 +38,28 @@ const DRAWINGS = 30;
 /** Milliseconds between two of them while the page is in use, and between two pictures. */
 const PACE = 130;
 const RENEW = 4 * 60_000;
+/**
+ * A drawing of the whole scene holds up a tablet's screen, so none is made until the reader has left
+ * the page alone for this long.
+ */
+const QUIET = 4000;
+
+/** The resolution this device settled on, so that it is not worked out again on every visit. */
+const PACE_KEY = 'bj-sky-pace';
+const WEEK = 7 * 86_400_000;
+interface Pace {
+  scale: number;
+  picture: boolean;
+  at: number;
+}
+function knownPace(): Pace | null {
+  try {
+    const known = JSON.parse(localStorage.getItem(PACE_KEY) ?? 'null') as Pace | null;
+    return known && Date.now() - known.at < WEEK ? known : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Seconds the glass takes from the windows of one page to those of the next. */
 const MORPH = 0.85;
@@ -101,7 +123,7 @@ export class Stage {
   private lastDrawing = 0;
   private renewAt = 0;
   /** When the reader last touched, scrolled or changed something. */
-  private busyAt = 0;
+  private busyAt = -Infinity;
   private measureUntil = 0;
   private readonly watch = new ResizeObserver(() => this.measure());
   private perched = '';
@@ -137,7 +159,12 @@ export class Stage {
     const there = this.still || this.settledView || this.handheld;
     this.sky.altitude = there ? 125 : 100;
     this.sky.pitch = there ? HEIGHT.common[2] : 0.42;
-    if (this.handheld) this.freeze();
+    const known = this.handheld ? null : knownPace();
+    if (known) {
+      this.scale = known.scale;
+      this.settled = true;
+    }
+    if (this.handheld || known?.picture) this.freeze();
     this.resize();
     addEventListener('resize', this.resize);
     addEventListener('pointermove', this.point, { passive: true });
@@ -145,6 +172,7 @@ export class Stage {
     addEventListener('pointerup', this.lift, { passive: true });
     addEventListener('pointercancel', this.lift, { passive: true });
     document.addEventListener('scroll', this.scrolled, { passive: true, capture: true });
+    document.addEventListener('input', this.touch, { passive: true, capture: true });
     document.addEventListener('visibilitychange', this.wake);
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -157,6 +185,7 @@ export class Stage {
     removeEventListener('pointerup', this.lift);
     removeEventListener('pointercancel', this.lift);
     document.removeEventListener('scroll', this.scrolled, { capture: true });
+    document.removeEventListener('input', this.touch, { capture: true });
     this.watch.disconnect();
     this.plate?.dispose();
     document.removeEventListener('visibilitychange', this.wake);
@@ -195,6 +224,7 @@ export class Stage {
     this.drawings = DRAWINGS;
     this.scale = Math.min(this.scale, 0.78);
     this.settled = false;
+    this.remember(true);
     this.sky.jump();
   }
 
@@ -265,6 +295,11 @@ export class Stage {
   private readonly lift = (e: PointerEvent) => {
     if (e.pointerType !== 'touch') return;
     this.mouse.set(AWAY, AWAY);
+    this.busyAt = performance.now();
+  };
+
+  /** The reader is doing something: no heavy drawing for a while. */
+  readonly touch = () => {
     this.busyAt = performance.now();
   };
 
@@ -340,7 +375,11 @@ export class Stage {
   /** One frame of a sky that is a picture. */
   private picture(plate: Plate, dt: number, now: number, raw: number): void {
     const { sky } = this;
-    const busy = plate.ready && (now - this.busyAt < 500 || this.morph < 1 || this.gone % 1 !== 0);
+    // Without a last sky on the page there is nothing to look at yet: then the first picture goes on.
+    const shown = plate.ready || this.settledView;
+    const busy =
+      shown &&
+      (now - this.busyAt < QUIET || (plate.ready && (this.morph < 1 || this.gone % 1 !== 0)));
     if (this.renewAt && now > this.renewAt && !plate.fading && !busy) {
       this.renewAt = 0;
       this.drawings = DRAWINGS;
@@ -569,8 +608,8 @@ export class Stage {
     }
     if (this.before != null && typical > this.before * 0.88) {
       this.scale = this.better;
-      this.settled = true;
       if (typical > 45) this.freeze();
+      else this.settle();
       this.resize();
     } else if (typical > 21 && this.scale > 0.45) {
       this.before = typical;
@@ -581,8 +620,27 @@ export class Stage {
       if (typical > 45) {
         this.freeze();
         this.resize();
-      }
+      } else this.settle();
       this.before = null;
+    }
+  }
+
+  /**
+   * Keeps this resolution. Another one means other shaders, and compiling those stops the page for a
+   * second or two: not for one slow moment later on.
+   */
+  private settle(): void {
+    this.settled = true;
+    this.remember(false);
+  }
+
+  private remember(picture: boolean): void {
+    if (this.handheld) return;
+    const pace: Pace = { scale: this.scale, picture, at: Date.now() };
+    try {
+      localStorage.setItem(PACE_KEY, JSON.stringify(pace));
+    } catch {
+      // Without storage it is worked out again next time.
     }
   }
 

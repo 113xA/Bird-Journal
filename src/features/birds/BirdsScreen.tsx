@@ -55,6 +55,8 @@ export function BirdsScreen() {
   const [show, setShow] = useState<Show>('all');
   const [sort, setSort] = useState<SortBy>('common');
   const [query, setQuery] = useState('');
+  /** The filters are behind a button, to leave the room to the birds. */
+  const [filters, setFilters] = useState(false);
   const [ticking, setTicking] = useState<ListedBird | null>(null);
   const [notice, setNotice] = useNotice<Notice>();
 
@@ -215,66 +217,83 @@ export function BirdsScreen() {
         ))}
       </Chips>
 
-      <Chips>
-        {[...RARITY_LEVELS].reverse().map((l) => {
-          const n = counts[l];
-          const width = n.total ? Math.max(n.seen ? 2 : 0, (n.seen / n.total) * 100) : 0;
-          return (
-            <Pressable
-              key={l}
-              accessibilityRole="button"
-              accessibilityState={{ selected: level === l }}
-              onPress={() => setLevel(level === l ? null : l)}
-              style={[styles.level, level === l && { backgroundColor: theme.well }]}
-            >
-              <View style={styles.levelLine}>
-                <Text variant="secondary" weight="medium">
-                  {t(`rarity.levels.${l}`)}
-                </Text>
-                <Text variant="secondary">{`${num.format(n.seen)} / ${num.format(n.total)}`}</Text>
-              </View>
-              <View style={[styles.bar, { backgroundColor: theme.hairline }]}>
-                <View
-                  style={{ width: `${width}%`, height: '100%', backgroundColor: theme.action }}
-                />
-              </View>
-            </Pressable>
-          );
-        })}
-      </Chips>
+      <View style={styles.search}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('birds.search')}
+          placeholderTextColor={theme.secondary}
+          accessibilityLabel={t('birds.search')}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          style={[
+            styles.flex,
+            styles.input,
+            { color: theme.ink, backgroundColor: theme.well, fontFamily: fonts.regular },
+          ]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: filters }}
+          onPress={() => setFilters(!filters)}
+          style={[styles.filters, { backgroundColor: theme.well }]}
+        >
+          <Text weight={level || show !== 'all' ? 'bold' : 'medium'}>
+            {`${t('birds.filters')}${level || show !== 'all' ? ' •' : ''}`}
+          </Text>
+        </Pressable>
+      </View>
+      {filters && (
+        <>
+          <Chips>
+            {[...RARITY_LEVELS].reverse().map((l) => {
+              const n = counts[l];
+              const width = n.total ? Math.max(n.seen ? 2 : 0, (n.seen / n.total) * 100) : 0;
+              return (
+                <Pressable
+                  key={l}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: level === l }}
+                  onPress={() => setLevel(level === l ? null : l)}
+                  style={[styles.level, level === l && { backgroundColor: theme.well }]}
+                >
+                  <View style={styles.levelLine}>
+                    <Text variant="secondary" weight="medium">
+                      {t(`rarity.levels.${l}`)}
+                    </Text>
+                    <Text variant="secondary">{`${num.format(n.seen)} / ${num.format(n.total)}`}</Text>
+                  </View>
+                  <View style={[styles.bar, { backgroundColor: theme.hairline }]}>
+                    <View
+                      style={{ width: `${width}%`, height: '100%', backgroundColor: theme.action }}
+                    />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Chips>
 
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        placeholder={t('birds.search')}
-        placeholderTextColor={theme.secondary}
-        accessibilityLabel={t('birds.search')}
-        autoCorrect={false}
-        autoCapitalize="none"
-        returnKeyType="search"
-        style={[
-          styles.input,
-          { color: theme.ink, backgroundColor: theme.well, fontFamily: fonts.regular },
-        ]}
-      />
-      <Text variant="caption">
-        {t('birds.results', { count: shown.length, n: num.format(shown.length) })}
-      </Text>
-      <Segmented
-        options={SHOWS.map((s) => ({ key: s, label: t(`birds.show.${s}`) }))}
-        value={show}
-        onChange={setShow}
-        accessibilityLabel={t('birds.showLabel')}
-      />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length] ?? 'common')}
-        style={styles.link}
-      >
-        <Text tone="action" weight="medium">
-          {`${t('birds.sortLabel')}: ${t(`birds.sort.${sort}`)}`}
-        </Text>
-      </Pressable>
+          <Text variant="caption">
+            {t('birds.results', { count: shown.length, n: num.format(shown.length) })}
+          </Text>
+          <Segmented
+            options={SHOWS.map((s) => ({ key: s, label: t(`birds.show.${s}`) }))}
+            value={show}
+            onChange={setShow}
+            accessibilityLabel={t('birds.showLabel')}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length] ?? 'common')}
+            style={styles.link}
+          >
+            <Text tone="action" weight="medium">
+              {`${t('birds.sortLabel')}: ${t(`birds.sort.${sort}`)}`}
+            </Text>
+          </Pressable>
+        </>
+      )}
     </View>
   );
 
@@ -349,7 +368,14 @@ export function BirdsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { padding: space.m, gap: space.m },
+  header: { padding: space.m, gap: space.s },
+  search: { flexDirection: 'row', gap: space.s },
+  filters: {
+    minHeight: minTouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: space.m,
+    borderRadius: minTouchTarget / 2,
+  },
   count: {
     flexDirection: 'row',
     flexWrap: 'wrap',

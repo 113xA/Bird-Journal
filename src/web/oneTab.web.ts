@@ -72,3 +72,9 @@ export function releaseJournal(): void {
   leaving = true;
   for (const w of [...workers]) w.terminate();
 }
+
+/**
+ * Nobody answers for the journal any more. A synchronous read would hold up the page for 15 seconds
+ * waiting, and with it the way to the next page.
+ */
+export const journalReleased = (): boolean => leaving;

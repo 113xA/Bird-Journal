@@ -67,6 +67,8 @@
           if (changed('paused')) sky.setPaused(want.paused);
           was = want;
         };
+        // Touches on the app do not reach this page.
+        window.touched = () => sky.touch();
         window.celebrate = () => sky.celebrate({ x: innerWidth / 2, y: innerHeight / 2 });
         post({ type: 'ready' });
         // Keeps the files, so the sky is also there without a connection.

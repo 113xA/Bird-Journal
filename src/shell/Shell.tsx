@@ -114,6 +114,10 @@ export function Shell({ children }: { children: ReactNode }) {
     else setSky('none');
   };
   const gone = () => setSky('none');
+  /** The sky redraws itself only while nobody uses the app. */
+  const touched = () => {
+    if (running) run('window.touched?.()');
+  };
 
   const go = (to: (typeof WAYS)[number]['to']) => {
     if (router.canDismiss()) router.dismissAll();
@@ -125,7 +129,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <ShellContext value={state}>
       <ThemeContext value={theme}>
         <StatusBar style={dark ? 'light' : 'dark'} />
-        <View style={styles.root}>
+        <View style={styles.root} onTouchStart={touched} onTouchEnd={touched}>
           {sky !== 'none' && (
             <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
               <WebView<object>

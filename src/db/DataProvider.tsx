@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { type JournalDb, openJournal } from '@/db/journal/client';
 import { openReferenceDb } from '@/db/reference/open';
+import { renewDrive } from '@/features/backup/googleAuth';
 import { isLockedError, retryWhileLocked } from '@/db/retryLocked';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -43,6 +44,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (elsewhere) return liftCurtain();
     let live = true;
     ensureIsolated()
+      // It may leave the page for a moment: before the journal is opened.
+      .then(renewDrive)
       .then(takeOver)
       // One at a time: the web SQLite worker fails ("null function") on concurrent first opens.
       .then(
