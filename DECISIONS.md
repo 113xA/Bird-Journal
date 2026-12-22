@@ -122,6 +122,7 @@ Log of product and technical decisions. Newest at the bottom of each section.
 
 - Production web app: https://bird-journal-chi.vercel.app (Vercel project `bird-journal`, Hobby). The Google web OAuth client lists this origin and `/oauth` redirect next to `localhost:8081`.
 - Opening SQLite retries for a moment when the OPFS file is still locked. After the Google sign-in redirect, the previous page's worker can hold the file's sync access handle briefly.
+- Leaving the page (Google sign-in or `pagehide`) stops its workers, so the journal file is free on the way back: Safari can keep the old page in memory with the file still open. The "other tab" screen shows only after a reload caused by another tab, and opens the app by itself once that tab is closed (2026-12-22).
 
 ## Map and stats, 2026-12-16
 

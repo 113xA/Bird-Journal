@@ -1,3 +1,5 @@
+import { releaseJournal } from '@/web/oneTab';
+
 import { DRIVE_SCOPE } from './drive';
 
 /**
@@ -34,6 +36,7 @@ export async function signInToDrive(): Promise<void> {
     include_granted_scopes: 'true',
     state,
   });
+  releaseJournal();
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
 }
 
