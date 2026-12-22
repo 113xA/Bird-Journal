@@ -85,6 +85,20 @@ describe('planMerge', () => {
     expect(p.insert.nameMapping.map((r) => r.rawName)).toEqual(['Wren']);
   });
 
+  it('takes the newest choice for an imported name, and any dated one over an old one', () => {
+    const table = (taxonId: string, updatedAt: string | null) => ({
+      ...emptyTables(),
+      nameMapping: [{ origin: 'ebird', rawName: 'Wryneck', taxonId, updatedAt }],
+    });
+    const old = table('a', null);
+    const first = table('b', '2026-12-22T10:00:00.000Z');
+    const second = table('c', '2026-12-22T11:00:00.000Z');
+    expect(planMerge(first, second).update.nameMapping).toEqual(second.nameMapping);
+    expect(planMerge(old, first).update.nameMapping).toEqual(first.nameMapping);
+    expect(isEmptyPlan(planMerge(second, first))).toBe(true);
+    expect(isEmptyPlan(planMerge(first, old))).toBe(true);
+  });
+
   it('does not insert duplicates present twice in the backup', () => {
     const r = obs('a', '2026-01-01T00:00:00.000Z');
     const p = planMerge(emptyTables(), { ...emptyTables(), observation: [r, r] });

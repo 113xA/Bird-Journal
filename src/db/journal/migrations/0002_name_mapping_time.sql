@@ -1,0 +1,1 @@
+ALTER TABLE `name_mapping` ADD `updated_at` text;

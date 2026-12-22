@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import type { JournalDb } from '@/db/journal/client';
 import {
@@ -24,11 +24,12 @@ const SCHEMA = { site, observation, photo, importBatch, nameMapping, badgeAward,
 /** Keeps each INSERT well under SQLite's bound-parameter limit. */
 const CHUNK = 200;
 
-/** Settings about this device's own copy on Drive: they stay out of every backup. */
+/** Settings about this device itself (its copy on Drive, developer mode): out of every backup. */
 export const DEVICE_KEYS = {
   seen: 'drive.seen',
   dirty: 'drive.dirty',
   asked: 'drive.asked',
+  dev: 'dev.on',
 } as const;
 
 /** Every journal table. */
@@ -61,6 +62,13 @@ export function applyMerge(db: JournalDb, plan: MergePlan): void {
           .where(eq(table.id, String(r.id)))
           .run();
     }
+    for (const { origin, rawName, taxonId, updatedAt } of plan.update.nameMapping)
+      tx.update(nameMapping)
+        .set({ taxonId: String(taxonId), updatedAt: String(updatedAt) })
+        .where(
+          and(eq(nameMapping.origin, String(origin)), eq(nameMapping.rawName, String(rawName))),
+        )
+        .run();
   });
 }
 

@@ -34,16 +34,19 @@ describe('migrateWithoutBlocking', () => {
   });
 
   it('goes on from where Drizzle left a journal', async () => {
-    const { db, run, steps, has } = open();
+    const { db, run, steps } = open();
     await run();
     // The journal as it was before the last step.
-    db.exec('DROP TABLE goal');
+    db.exec('ALTER TABLE name_mapping DROP COLUMN updated_at');
+    db.exec("INSERT INTO name_mapping VALUES ('ebird', 'Wryneck', 'wryneck')");
     db.exec(
       'DELETE FROM "__drizzle_migrations" WHERE created_at = (SELECT max(created_at) FROM "__drizzle_migrations")',
     );
     const before = steps();
     await run();
     expect(steps()).toBe(before + 1);
-    expect(has('goal')).toBe(1);
+    expect(db.prepare('SELECT * FROM name_mapping').all()).toEqual([
+      { origin: 'ebird', raw_name: 'Wryneck', taxon_id: 'wryneck', updated_at: null },
+    ]);
   });
 });

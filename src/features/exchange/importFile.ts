@@ -10,6 +10,7 @@ import {
   observation,
   site,
 } from '@/db/journal/schema';
+import { editedAt } from '@/db/journal/stamp';
 import { createLocator } from '@/db/reference/locate';
 import { getTaxa, searchTaxa, speciesWithEpithet, taxaNamed } from '@/db/reference/queries';
 import type { TaxonSummary } from '@/db/reference/types';
@@ -112,15 +113,16 @@ export async function saveMapping(
 ): Promise<void> {
   await journal
     .insert(nameMapping)
-    .values({ origin, rawName, taxonId })
-    .onConflictDoUpdate({ target: [nameMapping.origin, nameMapping.rawName], set: { taxonId } });
+    .values({ origin, rawName, taxonId, updatedAt: new Date().toISOString() })
+    .onConflictDoUpdate({
+      target: [nameMapping.origin, nameMapping.rawName],
+      set: { taxonId, updatedAt: editedAt(nameMapping.updatedAt) },
+    });
 }
 
 /**
  * Corrects a choice, also in the sightings imported under that name. One the user has given another
  * species since keeps it.
- * shortcut: the choice itself stays on this device, only the sightings sync; give name_mapping an
- * updatedAt when people import on several devices.
  */
 export function changeMapping(
   journal: JournalDb,
@@ -129,11 +131,11 @@ export function changeMapping(
 ): void {
   journal.transaction((tx) => {
     tx.update(nameMapping)
-      .set({ taxonId })
+      .set({ taxonId, updatedAt: editedAt(nameMapping.updatedAt) })
       .where(and(eq(nameMapping.origin, origin), eq(nameMapping.rawName, rawName)))
       .run();
     tx.update(observation)
-      .set({ taxonId, updatedAt: new Date().toISOString() })
+      .set({ taxonId, updatedAt: editedAt(observation.updatedAt) })
       .where(
         and(
           eq(observation.origin, origin as ImportOrigin),
@@ -252,6 +254,6 @@ export async function undoImport(journal: JournalDb, batchId: string): Promise<v
   const now = new Date().toISOString();
   await journal
     .update(observation)
-    .set({ deletedAt: now, updatedAt: now })
+    .set({ deletedAt: now, updatedAt: editedAt(observation.updatedAt, now) })
     .where(and(eq(observation.importBatchId, batchId), isNull(observation.deletedAt)));
 }

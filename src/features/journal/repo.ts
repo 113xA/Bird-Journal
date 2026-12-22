@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import type { JournalDb } from '@/db/journal/client';
+import { editedAt } from '@/db/journal/stamp';
 import {
   type NewObservation,
   type Observation,
@@ -54,7 +55,7 @@ export async function updateObservation(
 ): Promise<void> {
   await db
     .update(observation)
-    .set({ ...patch, updatedAt: new Date().toISOString() })
+    .set({ ...patch, updatedAt: editedAt(observation.updatedAt) })
     .where(eq(observation.id, id));
 }
 
@@ -140,7 +141,7 @@ export async function softDelete(db: JournalDb, id: string): Promise<void> {
   const now = new Date().toISOString();
   await db
     .update(observation)
-    .set({ deletedAt: now, updatedAt: now })
+    .set({ deletedAt: now, updatedAt: editedAt(observation.updatedAt, now) })
     .where(eq(observation.id, id));
 }
 
@@ -148,7 +149,7 @@ export async function softDelete(db: JournalDb, id: string): Promise<void> {
 export async function restore(db: JournalDb, id: string): Promise<void> {
   await db
     .update(observation)
-    .set({ deletedAt: null, updatedAt: new Date().toISOString() })
+    .set({ deletedAt: null, updatedAt: editedAt(observation.updatedAt) })
     .where(eq(observation.id, id));
 }
 

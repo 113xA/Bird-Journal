@@ -111,11 +111,13 @@ export interface MergePlan {
   sightings: { added: number; updated: number };
 }
 
-const VERSIONED: ReadonlySet<TableName> = new Set(['site', 'observation', 'goal']);
+const VERSIONED: ReadonlySet<TableName> = new Set(['site', 'observation', 'goal', 'nameMapping']);
+/** A name chosen before its time was kept has none: any later choice is newer. */
+const stamp = (r: Row): string => (typeof r.updatedAt === 'string' ? r.updatedAt : '');
 
 /**
  * Merges a backup into the local journal without losing anything local:
- * rows missing locally are added; for sites, sightings and goals the newer
+ * rows missing locally are added; for sites, sightings, goals and matched names the newer
  * `updatedAt` wins (soft deletes travel the same way); a photo removed on
  * either side stays removed; other tables keep the local row on conflict.
  */
@@ -131,10 +133,7 @@ export function planMerge(local: Tables, incoming: Tables): MergePlan {
         mine.set(rowKey(name, r), r);
       } else if (
         (name === 'photo' && r.uri === '' && existing.uri !== '') ||
-        (VERSIONED.has(name) &&
-          typeof r.updatedAt === 'string' &&
-          typeof existing.updatedAt === 'string' &&
-          r.updatedAt > existing.updatedAt)
+        (VERSIONED.has(name) && stamp(r) > stamp(existing))
       ) {
         update[name].push(r);
       }

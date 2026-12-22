@@ -17,18 +17,24 @@ export const toSighting = (o: Observation): Sighting => ({
   deletedAt: o.deletedAt,
 });
 
-/** All active observations, their taxa, and the life list (optionally for one year). */
+/**
+ * All active observations, their taxa, and the life list (optionally for one year).
+ * A bird keeps its all-time number in the list of a year.
+ */
 export function useLifeList(year: number | null = null) {
   const journal = useJournal();
   const { data: observations } = useLiveQuery(activeObservations(journal));
   const taxa = useTaxa(observations.flatMap((o) => (o.taxonId ? [o.taxonId] : [])));
   const list = useMemo(() => {
     const lookup = (id: string) => taxa.get(id);
-    const inYear =
-      year == null
-        ? observations
-        : observations.filter((o) => o.observedAt.startsWith(String(year)));
-    return lifeList(inYear.map(toSighting), lookup);
+    const all = lifeList(observations.map(toSighting), lookup);
+    if (year == null) return all;
+    const rings = new Map(all.map((e) => [e.speciesId, e.ring]));
+    const inYear = observations.filter((o) => o.observedAt.startsWith(String(year)));
+    return lifeList(inYear.map(toSighting), lookup).map((e) => ({
+      ...e,
+      ring: rings.get(e.speciesId) ?? e.ring,
+    }));
   }, [observations, taxa, year]);
   const byId = useMemo(() => new Map(observations.map((o) => [o.id, o])), [observations]);
   return { observations, taxa: taxa as Map<string, TaxonSummary>, list, observationById: byId };

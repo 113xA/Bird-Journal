@@ -88,6 +88,8 @@ export const nameMapping = sqliteTable(
     origin: text('origin').notNull(),
     rawName: text('raw_name').notNull(),
     taxonId: text('taxon_id').notNull(),
+    /** Null for a choice made before this was kept. */
+    updatedAt: text('updated_at'),
   },
   (t) => [primaryKey({ columns: [t.origin, t.rawName] })],
 );
