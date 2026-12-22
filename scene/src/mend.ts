@@ -39,7 +39,7 @@ export class Mend extends Effect {
     depthBuffer: false,
   });
   /** The clouds as they come. */
-  source: THREE.Texture | null = null;
+  source: () => THREE.Texture | null = () => null;
   private readonly screen = new Screen(
     new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -88,6 +88,10 @@ export class Mend extends Effect {
     );
   }
 
+  get depth(): THREE.Texture | null {
+    return this.screen.material.uniforms.uDepth!.value as THREE.Texture | null;
+  }
+
   override setDepthTexture(depth: THREE.Texture): void {
     this.screen.material.uniforms.uDepth!.value = depth;
   }
@@ -98,8 +102,9 @@ export class Mend extends Effect {
   }
 
   override update(renderer: THREE.WebGLRenderer): void {
-    if (!this.source) return;
-    this.screen.material.uniforms.uMap!.value = this.source;
+    const source = this.source();
+    if (!source) return;
+    this.screen.material.uniforms.uMap!.value = source;
     this.screen.draw(renderer, this.target);
   }
 

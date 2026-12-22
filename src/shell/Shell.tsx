@@ -9,6 +9,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import type { RarityLevel } from '@/domain/rarity/score';
+import { type DevBridge, useDevMode } from '@/features/dev/devMode';
 import { useLifeList } from '@/features/journal/useLifeList';
 import { bottomInset } from '@/ui/bottomInset';
 import { Text } from '@/ui/Text';
@@ -16,6 +17,7 @@ import { ThemeContext } from '@/ui/theme';
 
 import { ShellContext, type ShellState } from './context';
 import { CLEAR, GLASS } from './glass';
+import type { SkyStats } from './scene';
 import { useWeather } from './useWeather';
 
 /** The scene of the web app without its pages, see `scene/app.html`. */
@@ -40,7 +42,9 @@ type Message =
   | { type: 'ready' }
   | { type: 'opened' }
   | { type: 'failed'; why: string }
-  | { type: 'theme'; dark: boolean };
+  | { type: 'theme'; dark: boolean }
+  /** Once a second while the developer panel tests the sky. */
+  | { type: 'stats'; stats: SkyStats };
 
 /**
  * The sky behind the app, one glass window that holds every page, and the ways between them. The
@@ -61,7 +65,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false);
   const { length: flock } = useLifeList().list;
   const running = sky === 'ready' || sky === 'open';
-  const weather = useWeather(fix, running && !paused);
+  const dev = useDevMode();
+  const realWeather = useWeather(fix, running && !paused);
+  const weather = dev.weather ?? realWeather;
+  const test = dev.on ? dev.test : null;
+  const stats = useRef<SkyStats | null>(null);
 
   const open = sky === 'open';
   const dark = open && skyDark != null ? skyDark : deviceDark;
@@ -84,8 +92,9 @@ export function Shell({ children }: { children: ReactNode }) {
         level,
         peek,
         paused,
+        test,
       }),
-    [top, bottom, fix, weather, flock, level, peek, paused],
+    [top, bottom, fix, weather, flock, level, peek, paused, test],
   );
   useEffect(() => {
     if (running) run(`window.show(${want})`);
@@ -101,9 +110,17 @@ export function Shell({ children }: { children: ReactNode }) {
     const lon = Math.round(next.lon * 10) / 10;
     setFixState((was) => (was?.lat === lat && was.lon === lon ? was : { lat, lon }));
   }, []);
+  const bridge = useMemo<DevBridge>(
+    () => ({
+      play: (what) => run(`window.play?.(${JSON.stringify(what)})`),
+      climb: setLevel,
+      stats: () => stats.current,
+    }),
+    [run],
+  );
   const state = useMemo<ShellState>(
-    () => ({ setFix, setLevel, celebrate: () => run('window.celebrate?.()') }),
-    [setFix, run],
+    () => ({ setFix, setLevel, celebrate: () => run('window.celebrate?.()'), dev: bridge }),
+    [setFix, run, bridge],
   );
 
   const onMessage = (e: WebViewMessageEvent) => {
@@ -111,14 +128,10 @@ export function Shell({ children }: { children: ReactNode }) {
     if (message.type === 'ready') setSky('ready');
     else if (message.type === 'opened') setSky('open');
     else if (message.type === 'theme') setSkyDark(message.dark);
+    else if (message.type === 'stats') stats.current = message.stats;
     else setSky('none');
   };
   const gone = () => setSky('none');
-  /** The sky redraws itself only while nobody uses the app. */
-  const touched = () => {
-    if (running) run('window.touched?.()');
-  };
-
   const go = (to: (typeof WAYS)[number]['to']) => {
     if (router.canDismiss()) router.dismissAll();
     router.navigate(to);
@@ -129,12 +142,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <ShellContext value={state}>
       <ThemeContext value={theme}>
         <StatusBar style={dark ? 'light' : 'dark'} />
-        <View
-          style={styles.root}
-          onTouchStart={touched}
-          onTouchEnd={touched}
-          onTouchCancel={touched}
-        >
+        <View style={styles.root}>
           {sky !== 'none' && (
             <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
               <WebView<object>

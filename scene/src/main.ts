@@ -53,7 +53,9 @@ export const createSky: CreateSky = (back, front, events, settled) => {
       stage.ripple(stage.feather.x, stage.feather.y, 0.7);
     },
     skip: () => stage.skip(),
-    touch: () => stage.touch(),
+    setTest: (test) => stage.setTest(test),
+    play: (what) => stage.play(what),
+    stats: () => stage.stats(),
     setPaused: (paused) => stage.setPaused(paused),
     dispose: () => stage.dispose(),
   };

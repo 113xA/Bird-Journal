@@ -89,18 +89,22 @@ export function useSky(
   useEffect(() => {
     if (!open) return;
     let timer: ReturnType<typeof setTimeout>;
-    const keep = () => {
+    let live = true;
+    const keep = async () => {
       // Again soon when the reader is busy or up high.
-      timer = setTimeout(keep, 10_000);
+      timer = setTimeout(() => void keep(), 10_000);
       if (document.hidden) return;
-      const image = skyRef.current?.snapshot();
-      if (!image) return;
+      const image = await skyRef.current?.snapshot();
+      if (!image || !live) return;
       saveLastSky({ image, dark: darkNow.current });
       clearTimeout(timer);
-      timer = setTimeout(keep, SNAPSHOT_MS);
+      timer = setTimeout(() => void keep(), SNAPSHOT_MS);
     };
-    timer = setTimeout(keep, 6000);
-    return () => clearTimeout(timer);
+    timer = setTimeout(() => void keep(), 6000);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [open]);
 
   useEffect(() => {

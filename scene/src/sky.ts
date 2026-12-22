@@ -30,6 +30,7 @@ import {
   EffectAttribute,
   EffectComposer,
   EffectPass,
+  type Pass,
   RenderPass,
   ToneMappingEffect,
   ToneMappingMode,
@@ -48,6 +49,12 @@ const { clamp, lerp, smoothstep, radToDeg } = THREE.MathUtils;
 /** Until the page says where you are: Belgium. */
 const PLACE = { lat: 50.5, lon: 4.6 };
 const FAR = 4e5;
+
+/** Rounds of clouds that make a picture, and how many are enough to look at while the rest follow. */
+const ROUNDS = 16;
+const ROUGH = 4;
+/** Only the eye of someone who moves the pointer sways. */
+const NO_SWAY = new THREE.Vector2();
 
 /** A picture with nothing in it. */
 const NOTHING = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -169,6 +176,13 @@ class Eye extends Effect {
   }
 }
 
+/** Limits drawing to one upright strip of a target. */
+function strip(target: THREE.WebGLRenderTarget, i: number, of: number): void {
+  const x = Math.floor((target.width * i) / of);
+  target.scissor.set(x, 0, Math.floor((target.width * (i + 1)) / of) - x, target.height);
+  target.scissorTest = true;
+}
+
 /** A little more depth and color than the neutral film curve gives. */
 class Grade extends Effect {
   constructor() {
@@ -198,6 +212,11 @@ export class Sky {
     samples: 4,
   });
   readonly composer: EffectComposer;
+  /** The scene that `parts` drew last. */
+  readonly fresh = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+  });
   readonly clouds: CloudsEffect;
   /** Toward the light that rules now, in scene axes, and its color as seen from the camera. */
   readonly light = new THREE.Vector3(0, 1, 0);
@@ -274,6 +293,8 @@ export class Sky {
     });
     this.setPlace(PLACE.lat, PLACE.lon);
     this.clouds.events.addEventListener('change', this.link);
+    // The clouds take turns in two buffers.
+    this.mend.source = () => this.clouds.atmosphereOverlay?.map ?? null;
 
     this.moon = this.makeMoon();
     this.scene.add(this.moon);
@@ -282,6 +303,8 @@ export class Sky {
       frameBufferType: THREE.HalfFloatType,
       multisampling: 4,
     });
+    // Only whole screens are drawn there: nothing to smooth, and four times the memory to fill.
+    this.composer['outputBuffer'].samples = 0;
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(
       new EffectPass(this.camera, this.clouds, this.mend, this.aerial, this.eye),
@@ -315,6 +338,10 @@ export class Sky {
 
   get snowHere(): number {
     return this.now.snow * (1 - smoothstep(this.altitude, 1300, 2600));
+  }
+
+  get depth(): THREE.Texture | null {
+    return this.mend.depth;
   }
 
   /** The clouds that were drawn last; alpha is how thick they are. */
@@ -361,11 +388,12 @@ export class Sky {
     this.clouds.temporalUpscale = false;
     this.clouds.resolutionScale = 0.5;
     this.clouds.clouds.minTransmittance = 1e-3;
+    // Nearly half the cost of a frame, and the eye draws rays of its own.
+    this.clouds.lightShafts = false;
   }
 
   private readonly link = () => {
     const { atmosphereOverlay: overlay } = this.clouds;
-    this.mend.source = overlay?.map ?? null;
     this.aerial.overlay = overlay ? { ...overlay, map: this.mend.target.texture } : null;
     this.eye.put('cloudMap', overlay ? this.mend.target.texture : null);
     this.aerial.shadow = this.clouds.atmosphereShadow;
@@ -455,6 +483,7 @@ export class Sky {
     this.composer.setSize(w, h, false);
     const px = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.birds.setSize(px.x, px.y);
+    this.fresh.setSize(px.x, px.y);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.airEye.aspect = w / h;
@@ -530,7 +559,104 @@ export class Sky {
     this.heading += turn * 0.06;
   }
 
-  render(dt: number, sway: THREE.Vector2): void {
+  render(dt: number, sway = NO_SWAY): void {
+    this.arrange(dt, sway);
+    if (!this.alone) this.drawBirds();
+    this.composer.render(dt);
+  }
+
+  /**
+   * Draws the scene into `fresh` like `render`, but in small parts, each a step of the generator, so
+   * that the page and what moves on it get their turn in between. `strips` tells in how many parts to
+   * cut the clouds and the whole screens. What the last picture is made of is only written over while
+   * `free`. A step gives true when there is a picture: for a `rough` one also halfway.
+   */
+  *parts(
+    dt: number,
+    rough: boolean,
+    strips: () => { clouds: number; screens: number },
+    free: () => boolean,
+  ): Generator<boolean, void> {
+    const { composer, clouds } = this;
+    const [land, air, film] = composer.passes;
+    const from = composer['inputBuffer'],
+      to = composer['outputBuffer'];
+    if (!land || !air || !film) return;
+    while (!free()) yield false;
+    this.arrange(dt, NO_SWAY);
+    for (const pass of composer.passes) pass.enabled = pass === land;
+    composer.render(dt);
+    for (const pass of composer.passes) pass.enabled = true;
+    yield false;
+    for (let round = 1; round <= ROUNDS; round++) {
+      yield* this.gather(round === 1 ? dt : 0, round, strips().clouds);
+      if (round !== ROUNDS && !(rough && round === ROUGH)) continue;
+      while (!free()) yield false;
+      clouds['updateAtmosphereComposition']();
+      clouds.uniforms.get('cloudsBuffer')!.value = clouds.cloudsPass.outputBuffer;
+      yield* this.sweep(air, from, to, 0, strips().screens);
+      // The strip of light in the fog follows over time: here there is only one drawing for it.
+      yield* this.sweep(film, to, this.fresh, 1, strips().screens);
+      yield true;
+    }
+  }
+
+  /** One more look at the same clouds: all of them together make a smooth picture. */
+  private *gather(dt: number, round: number, strips: number): Generator<boolean, void> {
+    const { clouds, renderer } = this,
+      pass = clouds.cloudsPass;
+    // The library draws its clouds in one go. This is its `CloudsPass.update`, cut up.
+    pass.update = (_, frame) => {
+      pass.currentMaterial.uniforms.frame.value = frame;
+      pass.resolveMaterial.uniforms.frame.value = frame;
+      pass.copyCameraSettings(this.camera);
+      pass['copyShadow']();
+    };
+    clouds.update(renderer, this.composer['inputBuffer'], dt);
+    delete (pass as Partial<typeof pass>).update;
+    yield false;
+    const target = pass['currentRenderTarget'];
+    for (let i = 0; i < strips; i++) {
+      strip(target, i, strips);
+      pass.currentPass.render(renderer, null, target);
+      target.scissorTest = false;
+      yield false;
+    }
+    const { temporalAlpha } = pass.resolveMaterial.uniforms,
+      usual = temporalAlpha.value;
+    temporalAlpha.value = 1 / round;
+    pass.resolvePass.render(renderer, null, pass['resolveRenderTarget']);
+    temporalAlpha.value = usual;
+    pass['copyReprojection']();
+    pass['swapBuffers']();
+  }
+
+  /** A pass over the whole screen, in strips. */
+  private *sweep(
+    pass: Pass,
+    from: THREE.WebGLRenderTarget,
+    to: THREE.WebGLRenderTarget,
+    dt: number,
+    strips: number,
+  ): Generator<boolean, void> {
+    const { renderer, clouds } = this;
+    for (let i = 0; i < strips; i++) {
+      strip(to, i, strips);
+      if (i === 0) {
+        clouds.update = () => undefined; // they are there already
+        pass.render(renderer, from, to, dt);
+        delete (clouds as Partial<typeof clouds>).update;
+      } else {
+        renderer.setRenderTarget(to);
+        renderer.render(pass['scene'], pass['camera']);
+      }
+      to.scissorTest = false;
+      yield false;
+    }
+  }
+
+  /** Points the camera and tells every part of the scene how things are now. */
+  private arrange(dt: number, sway: THREE.Vector2): void {
     const h = (this.heading ?? 0) + sway.x * 0.035;
     const p = this.pitch - sway.y * 0.02;
     this.camera.position.set(0, this.altitude, 0);
@@ -623,8 +749,6 @@ export class Sky {
     const c = this.direct,
       peak = Math.max(c.r, c.g, c.b, 1e-4);
     this.eye.sun.setRGB(c.r / peak, c.g / peak, c.b / peak);
-    if (!this.alone) this.drawBirds();
-    this.composer.render(dt);
   }
 
   drawBirds(): void {
@@ -672,6 +796,7 @@ export class Sky {
   dispose(): void {
     this.composer.dispose();
     this.birds.dispose();
+    this.fresh.dispose();
     this.atmosphere?.dispose();
   }
 }

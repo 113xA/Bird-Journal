@@ -50,6 +50,7 @@
         );
         sky.setFeathers(false);
         let was = {};
+        let told;
         /** What the app wants to see; only what changed is passed on. */
         window.show = (want) => {
           const changed = (key) => JSON.stringify(want[key]) !== JSON.stringify(was[key]);
@@ -65,10 +66,15 @@
           if (changed('level')) sky.climb(want.level, 0.2);
           if (changed('peek')) sky.setPeek(want.peek);
           if (changed('paused')) sky.setPaused(want.paused);
+          if (changed('test')) {
+            sky.setTest(want.test ?? null);
+            clearInterval(told);
+            if (want.test)
+              told = setInterval(() => post({ type: 'stats', stats: sky.stats() }), 1000);
+          }
           was = want;
         };
-        // Touches on the app do not reach this page.
-        window.touched = () => sky.touch();
+        window.play = (what) => sky.play(what);
         window.celebrate = () => sky.celebrate({ x: innerWidth / 2, y: innerHeight / 2 });
         post({ type: 'ready' });
         // Keeps the files, so the sky is also there without a connection.

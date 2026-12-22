@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import type { RarityLevel } from '@/domain/rarity/score';
+import type { DevBridge } from '@/features/dev/devMode';
 
 /** What a page tells the sky behind the app. On the web see `context.web.ts`. */
 export interface ShellState {
@@ -9,6 +10,8 @@ export interface ShellState {
   setLevel: (level: RarityLevel) => void;
   /** A species was ticked. */
   celebrate: () => void;
+  /** For the developer panel. */
+  dev: DevBridge;
 }
 
 const nothing = () => undefined;
@@ -17,6 +20,7 @@ export const ShellContext = createContext<ShellState>({
   setFix: nothing,
   setLevel: nothing,
   celebrate: nothing,
+  dev: { play: nothing, climb: nothing, stats: () => null },
 });
 
 export const useShell = (): ShellState => useContext(ShellContext);

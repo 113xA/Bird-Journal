@@ -25,7 +25,12 @@ export async function compiled(
   } finally {
     renderer.render = render;
   }
-  // `isReady` is missing from the types of three.js.
-  const programs = (renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
+  // Both are missing from the types of three.js.
+  const programs = (renderer.info.programs ?? []) as unknown as {
+    isReady(): boolean;
+    getUniforms(): unknown;
+  }[];
   while (!programs.every((p) => p.isReady())) await new Promise((done) => setTimeout(done, 30));
+  // Asked now it takes no time. In the middle of a drawing each question waits for the graphics chip.
+  for (const program of programs) program.getUniforms();
 }

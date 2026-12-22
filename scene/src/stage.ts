@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import type { RarityLevel } from '@/domain/rarity/score';
+import type { SkyMode, SkyPlay, SkyStats, SkyTest } from '@/shell/scene';
 
 import { compiled } from './compile';
 import { handheld } from './device';
@@ -20,7 +21,6 @@ const HEIGHT: Record<RarityLevel, [number, number, number]> = {
   exceptional: [32000, 64000, 0.0],
 };
 
-const NO_SWAY = new THREE.Vector2();
 /** Where the pointer is when there is none. */
 const AWAY = -9999;
 
@@ -35,37 +35,41 @@ interface Frame {
 }
 const newFrame = (): Frame => ({ x: 0, y: 0, w: 0, h: 0, r: 0, there: 0 });
 
-/** Drawings of the whole scene that make one picture: the clouds come together over some thirty. */
-const DRAWINGS = 30;
-/** Enough to look at. The others follow when the reader is at rest. */
-const ROUGH = 10;
-/** Milliseconds between two of them while the page is in use, and between two pictures. */
-const PACE = 130;
-const RENEW = 4 * 60_000;
-/**
- * A drawing of the whole scene holds up a tablet's screen, so none is made until the reader has left
- * the page alone for this long.
- */
+/** Milliseconds of each frame that the next picture may take from the graphics chip. */
+const SLICE = 3;
+/** Part of the cost of the whole scene that goes to the clouds, and to each pass over the screen. */
+const CLOUDS = 0.7;
+const SCREEN = 0.25;
+/** Milliseconds between two pictures. */
+const RENEW = 90_000;
+/** A page in use is not held up to keep its sky for the next visit. */
 const QUIET = 4000;
-/** Another height is what the reader asked for: it only waits until the page is at rest. */
-const SOON = 600;
+/** Milliseconds between two frames, at least: faster only makes the computer hot. On a tablet half. */
+const LEAST = 10.5;
+const LEAST_CALM = 28;
+/** The whole scene for every frame, but only where that takes the chip less than this, as a picture. */
+const QUICK = 15;
 
-/** The resolution this device settled on, so that it is not worked out again on every visit. */
-const PACE_KEY = 'bj-sky-pace';
+/** What the whole scene took on an earlier visit, so that it is not tried out every time. */
+const COST_KEY = 'bj-sky-cost';
 const WEEK = 7 * 86_400_000;
-interface Pace {
-  scale: number;
-  picture: boolean;
+interface Known {
+  /** Milliseconds for a million pixels. */
+  cost: number;
   at: number;
 }
-function knownPace(): Pace | null {
+function knownCost(): number | null {
   try {
-    const known = JSON.parse(localStorage.getItem(PACE_KEY) ?? 'null') as Pace | null;
-    return known && Date.now() - known.at < WEEK ? known : null;
+    const known = JSON.parse(localStorage.getItem(COST_KEY) ?? 'null') as Known | null;
+    return known && Date.now() - known.at < WEEK ? known.cost : null;
   } catch {
     return null;
   }
 }
+
+/** Millions of pixels to draw for a page of this size. */
+const megapixels = (w: number, h: number, most = 2) =>
+  Math.min((w * h * Math.min(devicePixelRatio, 1.5) ** 2) / 1e6, most);
 
 /** Seconds the glass takes from the windows of one page to those of the next. */
 const MORPH = 0.85;
@@ -97,10 +101,6 @@ export class Stage {
   onFeather: ((at: { x: number; y: number } | null) => void) | null = null;
   /** Where the birds on the windows are, one entry per kind; null while it is not sitting. */
   onPerch: ((birds: ({ x: number; y: number } | null)[]) => void) | null = null;
-  /** A picture of the sky, and half the frames at rest. */
-  private readonly handheld = handheld;
-  /** Resolution, lowered while the device cannot keep up. */
-  scale = this.handheld ? 0.78 : 1;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly sway = new THREE.Vector2();
@@ -113,29 +113,34 @@ export class Stage {
   private last = 0;
   private raf = 0;
   private samples: number[] = [];
-  private before: number | null = null;
-  private better = 1;
-  private settled = false;
   private nextFeather = 9;
   private hadFeather = false;
   private frames = 0;
   private storm = { wait: 3, t: 9, near: true };
-  /** The sky as a picture that is renewed now and then, where the real one is too much. */
+  /** The sky as a picture that is renewed now and then. Null: the whole scene, for every frame. */
   private plate: Plate | null = null;
-  private drawings = ROUGH;
-  /** This picture is a rough one, and the reader is waiting for it. */
-  private rough = true;
-  private lastDrawing = 0;
-  private renewAt = 0;
-  /** The same, because the reader climbed to another height. */
-  private moveAt = 0;
+  /** The next picture, while it is being drawn. */
+  private work: Generator<boolean, void> | null = null;
+  /** Nothing of it can be seen yet. */
+  private waiting = false;
+  private due = 0;
+  /** Something changed, and a rough picture of it now is better than a fine one later. */
+  private hurry = true;
+  private lastPicture = 0;
   private level: RarityLevel = 'common';
   /** The level that is on the picture. */
   private drawnLevel: RarityLevel = 'common';
-  /** How high the sky on the screen was drawn: a picture lags behind the view. */
-  private shownAltitude = 0;
+  /** By night, and up where the sky is black. A picture lags behind the view. */
+  private shownDark = false;
   /** The shaders are there. */
   private prepared: 'no' | 'busy' | 'yes' = 'no';
+  /** Milliseconds the graphics chip takes for a million pixels of the whole scene, as a picture. */
+  private cost = knownCost();
+  /** What suits this device, and what the developer panel wants instead. */
+  private usual: SkyMode = 'picture';
+  private forced: SkyMode | null = null;
+  /** Counts the frames of this second, and the last one. */
+  private readonly second = { from: 0, frames: 0, longest: 0, last: { fps: 0, longest: 0 } };
   /** When the reader last touched, scrolled or changed something. */
   private busyAt = -Infinity;
   private measureUntil = 0;
@@ -170,23 +175,19 @@ export class Stage {
     });
     this.sky.still = this.still;
     // A page that already shows its last sky goes on from there; else the view comes down on the land.
-    const there = this.still || this.settledView || this.handheld;
+    const there = this.still || this.settledView || handheld;
     this.sky.altitude = there ? 125 : 100;
     this.sky.pitch = there ? HEIGHT.common[2] : 0.42;
-    const known = this.handheld ? null : knownPace();
-    if (known) {
-      this.scale = known.scale;
-      this.settled = true;
-    }
-    if (this.handheld || known?.picture) this.freeze();
-    this.resize();
+    // Not on the visit that finds out: everything would be compiled twice.
+    const quick = this.cost != null && this.cost * megapixels(innerWidth, innerHeight) < QUICK;
+    if (quick && !handheld) this.usual = 'live';
+    this.use(this.usual);
     addEventListener('resize', this.resize);
     addEventListener('pointermove', this.point, { passive: true });
     addEventListener('pointerdown', this.point, { passive: true });
     addEventListener('pointerup', this.lift, { passive: true });
     addEventListener('pointercancel', this.lift, { passive: true });
     document.addEventListener('scroll', this.scrolled, { passive: true, capture: true });
-    document.addEventListener('input', this.touch, { passive: true, capture: true });
     document.addEventListener('visibilitychange', this.wake);
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -199,7 +200,6 @@ export class Stage {
     removeEventListener('pointerup', this.lift);
     removeEventListener('pointercancel', this.lift);
     document.removeEventListener('scroll', this.scrolled, { capture: true });
-    document.removeEventListener('input', this.touch, { capture: true });
     this.watch.disconnect();
     this.plate?.dispose();
     document.removeEventListener('visibilitychange', this.wake);
@@ -233,19 +233,18 @@ export class Stage {
     this.renew(0);
   }
 
-  /** From here on the sky is a picture. */
-  private freeze(): void {
-    this.plate = new Plate(this.renderer, this.sky, this.glass);
-    this.begin(true);
-    this.scale = Math.min(this.scale, 0.78);
-    this.settled = false;
-    this.sky.jump();
+  get mode(): SkyMode {
+    return this.plate ? 'picture' : 'live';
   }
 
-  /** Starts a picture from nothing. */
-  private begin(rough: boolean): void {
-    this.rough = rough;
-    this.drawings = rough ? ROUGH : DRAWINGS;
+  private use(mode: SkyMode): void {
+    this.plate?.dispose();
+    this.work = null;
+    this.prepared = 'no';
+    this.samples = [];
+    this.sky.apart = false;
+    this.plate = mode === 'picture' ? new Plate(this.renderer, this.sky, this.glass) : null;
+    this.resize();
   }
 
   private async prepare(): Promise<void> {
@@ -257,19 +256,43 @@ export class Stage {
       before = count();
       await compiled(renderer, () => {
         sky.setTime(this.date ?? new Date());
-        sky.render(0, NO_SWAY);
+        sky.render(0);
         sky.drawBirds();
         this.plate?.warm();
       });
       // Some passes find out in one drawing what the next one needs.
     } while (count() > before);
+    if (this.cost == null) await this.measureCost();
     sky.jump();
+    this.last = 0;
     this.prepared = 'yes';
+    if (this.plate) this.start();
+  }
+
+  /** Tries the whole scene, to know how much of it fits in a frame. */
+  private async measureCost(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const time = async () => {
+      const from = performance.now();
+      this.sky.render(0);
+      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      while (done && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED)
+        await new Promise((ok) => setTimeout(ok, 1));
+      return performance.now() - from;
+    };
+    await time(); // sends the textures along
+    let took = await time();
+    if (took < 40) took = Math.min(took, await time());
+    const { width, height } = this.renderer.domElement;
+    this.cost = (took / (width * height)) * 1e6;
+    if (!document.hidden) this.remember();
   }
 
   /** Asks for a new picture of the sky, that many milliseconds from now. */
   private renew(wait: number): void {
-    this.renewAt = Math.min(this.renewAt || Infinity, performance.now() + wait);
+    this.due = Math.min(this.due, performance.now() + wait);
+    if (wait < RENEW) this.hurry = true;
   }
 
   /** The windows may be moving: look where they are for a while. */
@@ -295,11 +318,9 @@ export class Stage {
     const [low, high, pitch] = HEIGHT[level];
     this.goal = { altitude: low * Math.pow(high / low, part), pitch };
     this.level = level;
-    if (!this.plate) return;
     // A picture serves for all heights that look alike, and waits until the reader stops scrolling.
     const near = Math.abs(Math.log(this.goal.altitude / this.sky.altitude)) < 0.5;
-    const far = !near || level !== this.drawnLevel;
-    this.moveAt = far ? performance.now() + 450 : 0;
+    if (!near || level !== this.drawnLevel) this.renew(150);
   }
 
   setPaused(paused: boolean): void {
@@ -325,7 +346,6 @@ export class Stage {
 
   private readonly wake = () => {
     this.last = 0;
-    this.touch();
   };
 
   private readonly point = (e: PointerEvent) => {
@@ -342,11 +362,6 @@ export class Stage {
     this.busyAt = performance.now();
   };
 
-  /** The reader is doing something: no heavy drawing for a while. */
-  readonly touch = () => {
-    this.busyAt = performance.now();
-  };
-
   private readonly scrolled = () => {
     this.busyAt = performance.now();
     this.measure();
@@ -355,42 +370,42 @@ export class Stage {
   private readonly resize = () => {
     const w = innerWidth,
       h = innerHeight;
-    // Text is ordinary page text, so the sky can stop at 2.6 million pixels without looking soft.
-    const full = Math.min(devicePixelRatio, 1.5, Math.sqrt(2.6e6 / (w * h)));
-    this.renderer.setPixelRatio(full * this.scale);
-    this.sky.quality = this.scale < 0.6 ? 'low' : this.scale < 0.8 ? 'medium' : 'high';
-    // Light shafts are nearly half the cost of a frame, so a slower computer loses them first.
-    this.sky.clouds.lightShafts = this.scale === 1;
+    // Text is ordinary page text, so the sky can stop at two million pixels or so without looking soft.
+    const pixels = megapixels(w, h, this.plate && !handheld ? 2 : 2.6);
+    this.renderer.setPixelRatio(Math.sqrt((pixels * 1e6) / (w * h)) * (handheld ? 0.78 : 1));
+    this.sky.quality = this.plate ? 'medium' : 'high';
     this.renderer.setSize(w, h, false);
     this.sky.setSize(w, h);
     this.sky.lightAt = w > 1000 ? 0.315 : 0.5;
     this.glass.uniforms.uScale.value = this.renderer.getPixelRatio();
-    this.feather.setSize(w, h, this.handheld ? 1.5 : 2);
+    this.feather.setSize(w, h, 1.5);
     this.perched = '';
     this.measure();
     if (this.plate) {
       this.plate.resized();
-      this.begin(true);
-      this.renewAt = 0;
+      this.hurry = true;
+      if (this.prepared === 'yes') this.start();
     }
   };
 
   private readonly frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.sky.ready) return;
+    const mode = this.forced ?? this.usual;
+    if (mode !== this.mode && this.prepared !== 'busy') this.use(mode);
     if (this.prepared === 'no') void this.prepare();
     if (this.prepared !== 'yes') return;
     const raw = this.last ? now - this.last : 16;
-    const calm =
-      this.handheld && this.opened && this.morph === 1 && this.gone === (this.peek ? 1 : 0);
-    if (calm && raw < 28) return;
+    const calm = handheld && this.opened && this.morph === 1 && this.gone === (this.peek ? 1 : 0);
+    if (raw < (calm ? LEAST_CALM : LEAST)) return;
     this.last = now;
+    this.count(now, raw);
     const dt = Math.min(0.05, raw / 1000);
     if (this.plate) {
-      this.picture(this.plate, dt, now, calm ? raw - 16.7 : raw);
+      this.picture(this.plate, dt, now, raw);
       return;
     }
-    this.adapt(calm ? raw - 16.7 : raw);
+    this.adapt(raw);
     if (!this.opened) {
       this.opening = this.still
         ? 1
@@ -417,52 +432,59 @@ export class Stage {
     if (++this.frames === (this.settledView ? 60 : 8)) this.onOpened?.();
   };
 
+  /** Begins the next picture. */
+  private start(): void {
+    const { sky } = this;
+    const now = performance.now();
+    this.due = Infinity;
+    this.waiting = true;
+    sky.altitude = this.goal.altitude;
+    sky.pitch = this.goal.pitch;
+    sky.jump();
+    sky.setTime(this.date ?? new Date());
+    this.drawnLevel = this.level;
+    // The clouds catch up with the time since the last picture.
+    const passed = this.still ? 0 : Math.min(60, (now - this.lastPicture) / 1000);
+    this.lastPicture = now;
+    this.work = sky.parts(passed, this.hurry, this.strips, () => !this.plate?.fading);
+    this.hurry = false;
+  }
+
+  /** In how many parts to cut a drawing, so that each fits beside a frame. */
+  private readonly strips = () => {
+    const { width, height } = this.renderer.domElement;
+    const whole = ((this.cost ?? 25) * width * height) / 1e6;
+    const parts = (share: number) =>
+      THREE.MathUtils.clamp(Math.ceil((whole * share) / SLICE), 1, 48);
+    return { clouds: parts(CLOUDS), screens: parts(SCREEN) };
+  };
+
   /** One frame of a sky that is a picture. */
   private picture(plate: Plate, dt: number, now: number, raw: number): void {
-    const { sky } = this;
-    // Without a last sky on the page there is nothing to look at yet: then the first picture goes on.
-    const shown = plate.ready || this.settledView;
-    const due = (at: number) => at > 0 && now > at;
-    const move = due(this.moveAt);
-    const rest = move || (this.rough && this.drawings > 0) ? SOON : QUIET;
-    const busy =
-      shown &&
-      (now - this.busyAt < rest || (plate.ready && (this.morph < 1 || this.gone % 1 !== 0)));
-    if ((due(this.renewAt) || move) && !plate.fading && !busy) {
-      this.renewAt = this.moveAt = 0;
-      this.begin(move);
-      sky.jump();
-    } else if (this.rough && this.drawings === 0 && !plate.fading && !busy) {
-      // The clouds of the rough picture go on coming together.
-      this.rough = false;
-      this.drawings = DRAWINGS - ROUGH;
-    }
-    let drew = false;
-    if (this.drawings > 0 && !plate.fading) {
-      const pace = plate.ready ? PACE : this.settledView ? PACE / 2 : 0;
-      if (!busy && now - this.lastDrawing > pace) {
-        drew = true;
-        sky.altitude = this.goal.altitude;
-        sky.pitch = this.goal.pitch;
-        sky.setTime(this.date ?? new Date());
-        // The clouds catch up with the time since the last picture, then come together.
-        const passed = Math.min(60, (now - this.lastDrawing) / 1000);
-        const first = this.drawings === (this.rough ? ROUGH : DRAWINGS);
-        if (first) this.drawnLevel = this.level;
-        sky.render(this.still ? 0 : first ? passed : 1 / 20, NO_SWAY);
-        this.lastDrawing = now;
-        if (--this.drawings === 0) {
-          plate.take();
-          this.shownAltitude = sky.altitude;
-          this.renew(RENEW);
-        }
+    // One that nobody has seen yet is finished first: else a clock that runs would never show.
+    if (now > this.due && !(this.work && this.waiting)) this.start();
+    // Until there is something to look at, nothing else needs the time. A tablet draws half as often.
+    for (
+      let n = plate.ready ? (handheld ? 2 : 1) : this.settledView ? 3 : 12;
+      n > 0 && this.work;
+      n--
+    ) {
+      const part = this.work.next();
+      if (part.done) {
+        this.work = null;
+        this.renew(RENEW);
+      } else if (part.value) {
+        plate.take();
+        this.waiting = false;
+        this.shownDark = this.isDark();
+        break;
       }
     }
     if (!plate.ready && !plate.fading) return; // nothing to look at yet
     if (!this.opened) {
       this.opening = this.still ? 1 : Math.min(1, this.opening + dt / 0.9);
     }
-    if (!drew && this.drawings === 0) this.adapt(raw);
+    this.adapt(raw);
     this.follow(dt);
     this.fly(dt);
     this.thunder(dt);
@@ -475,6 +497,10 @@ export class Stage {
       this.told = true;
       this.onOpened?.();
     }
+  }
+
+  private isDark(): boolean {
+    return this.sky.sunAltitude < -3.5 || this.sky.altitude > 24000;
   }
 
   /** The light on the glass follows the pointer. */
@@ -490,41 +516,53 @@ export class Stage {
     flock.uniforms.uSun.value.copy(sky.lightColor);
   }
 
+  private lightning(): void {
+    const { strike } = this.sky,
+      s = this.storm;
+    s.wait = 5 + Math.random() * 11;
+    s.t = 0;
+    s.near = Math.random() < 0.6;
+    strike.at = 0.06 + Math.random() * 0.88;
+    strike.seed = Math.random() * 50;
+  }
+
   /** Lightning every few seconds: two soft pulses at most, never a fast flicker. */
   private thunder(dt: number): void {
     const { strike, weather } = this.sky,
       s = this.storm;
     s.t += dt;
-    if (weather.thunder && !this.still && (s.wait -= dt) < 0) {
-      s.wait = 5 + Math.random() * 11;
-      s.t = 0;
-      s.near = Math.random() < 0.6;
-      strike.at = 0.06 + Math.random() * 0.88;
-      strike.seed = Math.random() * 50;
-    }
+    if (weather.thunder && !this.still && (s.wait -= dt) < 0) this.lightning();
     const pulse = (from: number, fade: number) => (s.t < from ? 0 : Math.exp((from - s.t) / fade));
     strike.flash = s.t > 3 ? 0 : 0.45 * pulse(0, 0.16) + 0.8 * pulse(0.42, 0.3);
     strike.bolt = s.near && s.t < 1.2 ? pulse(0.42, 0.12) + 0.35 * pulse(0, 0.07) : 0;
   }
 
   /** The sky alone, without glass, to show at once on the next visit. Null while it is not at rest. */
-  snapshot(): string | null {
+  async snapshot(): Promise<string | null> {
     const { sky } = this;
-    if (performance.now() - this.busyAt < QUIET) return null;
+    if (performance.now() - this.busyAt < QUIET || this.prepared !== 'yes') return null;
     if (!this.opened || sky.altitude > 250 || sky.strike.flash > 0.01 || this.plate?.fading)
       return null;
+    if (this.date) return null; // not the real sky
     const shapes = this.glass.shapes.map((v) => v.y);
     this.glass.shapes.forEach((v) => v.setY(0));
     const draw = () => (this.plate ? this.plate.draw(0) : sky.render(0, this.sway));
     draw();
     const from = this.renderer.domElement;
     const copy = document.createElement('canvas');
-    copy.width = Math.min(1440, from.width);
+    copy.width = Math.min(1280, from.width);
     copy.height = Math.round((copy.width * from.height) / from.width);
     copy.getContext('2d')?.drawImage(from, 0, 0, copy.width, copy.height);
     this.glass.shapes.forEach((v, i) => v.setY(shapes[i] ?? 0));
     draw();
-    return copy.toDataURL('image/jpeg', 0.74);
+    const jpeg = await new Promise<Blob | null>((ok) => copy.toBlob(ok, 'image/jpeg', 0.74));
+    if (!jpeg) return null;
+    return new Promise((ok) => {
+      const reader = new FileReader();
+      reader.onload = () => ok(reader.result as string);
+      reader.onerror = () => ok(null);
+      reader.readAsDataURL(jpeg);
+    });
   }
 
   private pour(dt: number): void {
@@ -584,8 +622,7 @@ export class Stage {
     }
     const sky = this.sky;
     // Text turns light with the sky behind it, not before.
-    const altitude = this.plate ? this.shownAltitude : sky.altitude;
-    const dark = sky.sunAltitude < -3.5 || altitude > 24000;
+    const dark = this.plate ? this.shownDark : this.isDark();
     if (dark !== this.dark) {
       if (this.dark == null) u.uDark.value = dark ? 1 : 0;
       this.dark = dark;
@@ -649,10 +686,7 @@ export class Stage {
     this.onPerch?.(this.perch.guests.map((g) => (g.state === 'sit' ? { x: g.x, y: g.y } : null)));
   }
 
-  /**
-   * Sustained slow frames lower the resolution. If that does not help, the browser is holding the
-   * frame rate back and not the scene, so the full resolution comes back for good.
-   */
+  /** Sustained slow frames: a picture instead of the whole scene, and after that no sky at all. */
   private adapt(raw: number): void {
     if (!this.opened || raw > 2000 || document.hidden) return;
     this.samples.push(raw);
@@ -661,71 +695,60 @@ export class Stage {
     const typical = this.samples.sort((a, b) => a - b)[this.samples.length >> 1] ?? 16;
     this.samples = [];
     if (this.plate) {
-      // Even a picture is too much.
       if (typical > 60) this.onFailed?.('slow');
-      return;
-    }
-    if (this.settled) {
-      // Fast enough before, but not today: on battery, for example. Only for this visit.
-      if (typical > 45) {
-        this.freeze();
-        this.resize();
-      }
-      return;
-    }
-    if (this.before != null && typical > this.before * 0.88) {
-      this.scale = this.better;
-      if (typical > 45) {
-        this.freeze();
-        this.remember(true);
-      } else this.settle();
-      this.resize();
-    } else if (typical > 21 && this.scale > 0.5) {
-      this.before = typical;
-      this.better = this.scale;
-      this.scale -= 0.18;
-      this.resize();
-    } else {
-      if (typical > 45) {
-        this.freeze();
-        this.remember(true);
-        this.resize();
-      } else this.settle();
-      this.before = null;
+    } else if (typical > 20 && !this.forced) {
+      this.cost = Math.max(this.cost ?? 0, 25);
+      this.remember();
+      this.usual = 'picture';
     }
   }
 
-  /**
-   * Keeps this resolution. Another one means other shaders, and compiling those stops the page for a
-   * second or two: not for one slow moment later on.
-   */
-  private settle(): void {
-    this.settled = true;
-    this.remember(false);
-  }
-
-  private remember(picture: boolean): void {
-    if (this.handheld) return;
-    const pace: Pace = { scale: this.scale, picture, at: Date.now() };
+  private remember(): void {
+    if (this.cost == null) return;
     try {
-      localStorage.setItem(PACE_KEY, JSON.stringify(pace));
+      const known: Known = { cost: this.cost, at: Date.now() };
+      localStorage.setItem(COST_KEY, JSON.stringify(known));
     } catch {
-      // Without storage it is worked out again next time.
+      // Without storage it is tried out again next time.
     }
   }
 
-  /** Milliseconds the GPU needs for a frame, for checks from the console. */
-  time(n = 12): number {
-    const gl = this.renderer.getContext();
-    const px = new Uint8Array(4);
-    const run = () => {
-      this.sky.render(0.016, this.sway);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  private count(now: number, raw: number): void {
+    const s = this.second;
+    s.frames++;
+    s.longest = Math.max(s.longest, raw);
+    if (now - s.from < 1000) return;
+    s.last = { fps: (s.frames * 1000) / (now - s.from), longest: s.longest };
+    Object.assign(s, { from: now, frames: 0, longest: 0 });
+  }
+
+  /** What the developer panel asks for. */
+  setTest(test: SkyTest | null): void {
+    const at = test?.at ?? null;
+    if (at !== (this.date?.getTime() ?? null)) {
+      this.date = at == null ? null : new Date(at);
+      this.renew(0);
+    }
+    this.forced = test?.mode ?? null;
+  }
+
+  play(what: SkyPlay): void {
+    if (what === 'feather') this.feather.drop(innerWidth * 0.5, innerHeight * 0.1);
+    else if (what === 'lightning') this.lightning();
+    else this.renew(0);
+  }
+
+  stats(): SkyStats {
+    const { domElement: canvas } = this.renderer,
+      gl = this.renderer.getContext();
+    const names = gl.getExtension('WEBGL_debug_renderer_info');
+    return {
+      ...this.second.last,
+      mode: this.mode,
+      cost: this.cost,
+      width: canvas.width,
+      height: canvas.height,
+      chip: String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
     };
-    run();
-    run();
-    const t = performance.now();
-    for (let i = 0; i < n; i++) run();
-    return (performance.now() - t) / n;
   }
 }

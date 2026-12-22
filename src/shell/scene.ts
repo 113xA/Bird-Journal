@@ -42,15 +42,41 @@ export interface SkyScene {
   greet(visitor: number): Spot | null;
   /** Catches the falling feather. */
   catchFeather(): void;
-  /** The reader is busy outside the scene's own page: heavy drawing waits. */
-  touch(): void;
+  /** For the developer panel: another time, or another way to draw. Null: as it really is. */
+  setTest(test: SkyTest | null): void;
+  /** For the developer panel: one of these now. */
+  play(what: SkyPlay): void;
+  /** For the developer panel: what the last second was like. */
+  stats(): SkyStats;
   /** Skips the opening. */
   skip(): void;
   /** The sky without windows as a JPEG data URL; null while the view is on its way or up high. */
-  snapshot(): string | null;
+  snapshot(): Promise<string | null>;
   /** Stops drawing while the page is not shown. */
   setPaused(paused: boolean): void;
   dispose(): void;
+}
+
+export interface SkyTest {
+  /** Milliseconds since 1970. Null: now. */
+  at: number | null;
+  /** Drawn whole for every frame, or as a picture on which things move. Null: what suits the device. */
+  mode: SkyMode | null;
+}
+export type SkyMode = 'live' | 'picture';
+export type SkyPlay = 'feather' | 'lightning' | 'redraw';
+
+export interface SkyStats {
+  /** Frames in the last second, and the longest wait between two of them in milliseconds. */
+  fps: number;
+  longest: number;
+  mode: SkyMode;
+  /** Milliseconds the graphics chip takes for a million pixels of the whole scene; null: not known. */
+  cost: number | null;
+  /** Size of the drawing in pixels, and the graphics chip. */
+  width: number;
+  height: number;
+  chip: string;
 }
 
 export interface SkyEvents {

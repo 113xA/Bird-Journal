@@ -126,7 +126,8 @@ export class Plate {
     }),
   );
   private shown = 0;
-  private source: THREE.Texture | null = null;
+  /** A new picture is coming through the old one. */
+  fading = false;
   /** There is a picture to look at. */
   ready = false;
   /** The blurred copies were lost with a change of size. */
@@ -137,14 +138,9 @@ export class Plate {
     private readonly sky: Sky,
     private readonly glass: GlassPass,
   ) {
-    glass.keep = true;
     sky.apart = true;
     this.uniforms.uBirds.value = sky.birds.texture;
     this.uniforms.uSoft.value = glass.soft.texture;
-  }
-
-  get fading(): boolean {
-    return this.source != null;
   }
 
   /** Asks for everything `draw` needs once, for `Stage.prepare`. */
@@ -158,15 +154,21 @@ export class Plate {
   /** The buffers were made anew: a picture that was fading in is gone. */
   resized(): void {
     this.stale = true;
-    this.source = null;
+    this.fading = false;
   }
 
-  /** The scene that was drawn last becomes the picture. Nothing else may be drawn until it is in. */
+  /** The scene that was drawn last becomes the picture. No other may be put together until it is in. */
   take(): void {
-    this.source = this.glass.kept;
-    this.lay.material.uniforms.uScene!.value = this.source;
-    this.lay.material.uniforms.uDepth!.value = this.glass.depth;
-    this.lay.material.uniforms.uClouds!.value = this.sky.cloudMap;
+    const { sky, uniforms: u } = this;
+    this.fading = true;
+    this.lay.material.uniforms.uScene!.value = sky.fresh.texture;
+    this.lay.material.uniforms.uDepth!.value = sky.depth;
+    this.lay.material.uniforms.uClouds!.value = sky.cloudMap;
+    u.uNight.value = sky.night;
+    u.uSun.value.copy(sky.sunAt);
+    u.uSkyline.value = sky.skyline;
+    u.uExposure.value = sky.openness;
+    u.uMist.value = sky.mist;
     this.shown = 0;
     const { width, height } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     if (this.picture.width !== width || this.picture.height !== height) {
@@ -177,7 +179,7 @@ export class Plate {
   }
 
   draw(dt: number): void {
-    if (this.source) {
+    if (this.fading) {
       const next = this.ready ? Math.min(1, this.shown + dt / FADE) : 1;
       // Each step covers its part of what is left, so together they make an even fade.
       this.lay.material.blendAlpha = next >= 1 ? 1 : (next - this.shown) / (1 - this.shown);
@@ -185,7 +187,7 @@ export class Plate {
       this.glass.soften(this.renderer, this.picture.texture);
       this.shown = next;
       this.ready = true;
-      if (next >= 1) this.source = null;
+      if (next >= 1) this.fading = false;
       this.stale = false;
     }
     if (this.stale) {
@@ -200,11 +202,6 @@ export class Plate {
       u.clock.value += dt;
     }
     u.uDrift.value = sky.still ? 0 : 0.08 * Math.min(1.5, Math.max(0.8, wind / 14));
-    u.uNight.value = sky.night;
-    u.uSun.value.set(sky.sunAt.x, sky.sunAt.y);
-    u.uSkyline.value = sky.skyline;
-    u.uExposure.value = sky.openness;
-    u.uMist.value = sky.mist;
     u.aspect.value = sky.camera.aspect;
     u.texelSize.value.set(1 / this.alive.width, 1 / this.alive.height);
     u.rain.value = sky.still ? 0 : sky.rainHere;

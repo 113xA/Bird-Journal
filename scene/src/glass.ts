@@ -22,10 +22,6 @@ export class GlassPass extends Pass {
     uTime: { value: 0 },
     uRain: { value: 0 },
   };
-  /** Keep the scene that comes in instead of drawing it: a Plate shows it. */
-  keep = false;
-  kept: THREE.Texture | null = null;
-  depth: THREE.Texture | null = null;
   readonly soft = new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType,
     generateMipmaps: true,
@@ -149,14 +145,8 @@ export class GlassPass extends Pass {
 
   override render(renderer: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget | null): void {
     if (!input) return;
-    this.kept = input.texture;
-    if (this.keep) return;
     this.soften(renderer, input.texture);
     this.pour(renderer, input.texture);
-  }
-
-  override setDepthTexture(depth: THREE.Texture): void {
-    this.depth = depth;
   }
 
   /** Makes the blurred copies the glass looks through. */

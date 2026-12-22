@@ -293,3 +293,22 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - On the web Google's session lasts an hour. When it ends while the app stays open, Settings says so. It is renewed when the app is opened again or returned to after a minute, never while a form is open.
 - On a touch screen the sky stays a picture. A change of rarity level now shows after about ten drawings instead of thirty, as soon as the page is at rest, and the picture gets finer later. The clouds in it drift many times faster than before, and at night too, where only thick clouds move so that the stars hold still. A thick cloud now covers the stars behind it.
 - On the web the journal is migrated without stopping the page (`migrateWithoutBlocking`), with the same table as Drizzle.
+
+## Which edit wins between devices, 2026-12-22
+
+- An edit is stamped with the time of the device, but always later than the edit it replaces (`editedAt`). A device whose clock is behind no longer loses its changes to what another one saved. Two devices that change the same sighting while both are offline are still compared by their clocks.
+- The species chosen for an imported name has a time too (`name_mapping.updated_at`, migration 0002) and the newest choice goes to the other devices. Choices made before this have no time, and lose to any newer one.
+
+## A sky that never holds up the page, developer mode, 2026-12-22
+
+- Cause of the lag: a computer first drew the whole scene for every frame and stepped down slowly. Measured on the graphics chip inside a Ryzen 9800X3D (weaker than most laptops): 4 frames a second for 17 s, then 7. Now every device starts with the picture, and the sky keeps 80 frames a second there.
+- The next picture is drawn in strips of about 3 ms, one per frame, beside the moving sky (`Sky.parts`). Clouds, rain, birds and lightning no longer wait for it, and it no longer waits for a reader at rest. A change shows a rough picture first (4 rounds of clouds), then the fine one (16). A new picture comes every 90 s instead of every 4 minutes.
+- The first visit measures what the whole scene costs (`bj-sky-cost`, kept a week). Below 15 ms the next visits draw it live, camera flight included. The switch waits for the next visit, so that nothing is compiled twice.
+- No more than about 80 frames a second, and about 35 on a tablet at rest: more only makes the device hot.
+- The light shafts of the cloud library are gone: nearly half the cost of a live frame, and the scene draws sun rays of its own.
+- The start no longer stops the page twice for 0.7 s: the land is read back without waiting, and shaders are asked for their variables before the first drawing.
+- `parts` uses private members of `@takram/three-clouds` 0.7.6 (pinned) and `postprocessing`: look at `Sky.gather` when updating them.
+- Looked at and left alone: `backdrop-filter` and masks on computers. Without them the frame times were the same.
+- Ten quick taps on the version at the bottom of Settings switch on developer mode: time, weather, height, live or picture, feather, lightning, and figures. It stays on this device and out of backups.
+- Sightings that come in from another device show for 6 seconds on every page except Settings, which has its own line.
+- With a year chosen in the journal, a bird keeps its all-time number.

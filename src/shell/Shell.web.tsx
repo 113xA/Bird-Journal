@@ -4,6 +4,7 @@ import { router, ThemeProvider, usePathname } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { type DevBridge, useDevMode } from '@/features/dev/devMode';
 import { useLifeList } from '@/features/journal/useLifeList';
 import { ThemeContext } from '@/ui/theme';
 import { readLastSky } from '@/web/curtain.web';
@@ -81,7 +82,12 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (running && lat != null && lon != null) skyRef.current?.setPlace(lat, lon);
   }, [skyRef, running, lat, lon]);
-  const weather = useWeather(fix, running);
+  const dev = useDevMode();
+  const realWeather = useWeather(fix, running);
+  const weather = dev.weather ?? realWeather;
+  useEffect(() => {
+    if (running) skyRef.current?.setTest(dev.on ? dev.test : null);
+  }, [skyRef, running, dev.on, dev.test]);
   useEffect(() => {
     if (running) skyRef.current?.setWeather(weather);
   }, [skyRef, running, weather]);
@@ -107,9 +113,17 @@ export function Shell({ children }: { children: ReactNode }) {
     setFixState((was) => (was?.lat === next.lat && was.lon === next.lon ? was : next));
     localStorage.setItem(PLACE_KEY, JSON.stringify(next));
   }, []);
+  const bridge = useMemo<DevBridge>(
+    () => ({
+      play: (what) => skyRef.current?.play(what),
+      climb: (level) => skyRef.current?.climb(level, 0.2),
+      stats: () => skyRef.current?.stats() ?? null,
+    }),
+    [skyRef],
+  );
   const state = useMemo<ShellState>(
-    () => ({ skyRef, running, overlay, listen, setReady, setFix }),
-    [skyRef, running, overlay, listen, setReady, setFix],
+    () => ({ skyRef, running, overlay, listen, setReady, setFix, dev: bridge }),
+    [skyRef, running, overlay, listen, setReady, setFix, bridge],
   );
 
   const go = (to: (typeof WAYS)[number]['to']) => {

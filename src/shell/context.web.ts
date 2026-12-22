@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { createContext, type RefObject, useCallback, useContext, useEffect } from 'react';
 
 import type { RarityLevel } from '@/domain/rarity/score';
+import type { DevBridge } from '@/features/dev/devMode';
 import type { SkyEvents, SkyScene } from './scene';
 
 export interface Fix {
@@ -23,6 +24,8 @@ export interface ShellState {
   /** The page in front has something to show. */
   setReady: () => void;
   setFix: (fix: Fix) => void;
+  /** For the developer panel. */
+  dev: DevBridge;
 }
 
 /** Where the two windows of a page become one: the same width as in the style sheets. */

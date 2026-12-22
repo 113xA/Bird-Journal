@@ -240,7 +240,7 @@ export class Land {
     uGloom: { value: 0 },
   };
   private readonly near = new THREE.Group();
-  private readonly shadows: THREE.Mesh;
+  private shadows!: THREE.Mesh;
 
   static async make(renderer: THREE.WebGLRenderer): Promise<Land> {
     const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
@@ -248,14 +248,17 @@ export class Land {
     await compiled(renderer, () => {
       for (const material of materials) cover(renderer, material, target);
     });
-    const land = new Land(renderer);
+    const land = new Land();
+    await land.build(renderer);
     // Only now: a shader lasts as long as something uses it.
     for (const material of materials) material.dispose();
     target.dispose();
     return land;
   }
 
-  private constructor(renderer: THREE.WebGLRenderer) {
+  private constructor() {}
+
+  private async build(renderer: THREE.WebGLRenderer): Promise<void> {
     const small = handheld || innerWidth < 800;
     const village = VILLAGES.map(([x, z], i) => new THREE.Vector3(x, z, i * 1.37));
     const map = bake(
@@ -280,7 +283,8 @@ export class Land {
     this.uniforms.uTrees.value = trees.texture;
 
     const where = new Uint8Array(1024 * 1024 * 4);
-    renderer.readRenderTargetPixels(mask, 0, 0, 1024, 1024, where);
+    // The page goes on while the chip paints.
+    await renderer.readRenderTargetPixelsAsync(mask, 0, 0, 1024, 1024, where);
     const spots = this.plant(where, small ? 26000 : 120000);
     this.shadows = this.makeShadows(spots);
     this.near.add(this.shadows, this.makeTrees(spots), this.makeHouses(village));
