@@ -51,7 +51,7 @@ export class Fog extends Effect {
   constructor() {
     super(
       'Fog',
-      `uniform sampler2D birdMap, strip; uniform float skyline, density, mist, deck, gray, drift;
+      `uniform sampler2D birdMap, strip; uniform float skyline, density, mist, deck, gray, drift, night, dusk, ceiling;
       float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float lumps(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -61,6 +61,16 @@ export class Fog extends Effect {
         outputColor = inputColor;
         float amount;
         vec3 haze = texture2D(strip, vec2(uv.x, 0.5)).rgb;
+        float lift = 1.0;
+        if (deck > 0.004) {
+          // A closed sky is lit all over, wherever the sun stands, and the eye gets used to it.
+          vec3 all = vec3(0.0);
+          for (int i = 0; i < 6; i++) all += texture2D(strip, vec2((float(i) + 0.5) / 6.0, 0.5)).rgb / 6.0;
+          haze = mix(haze, all, deck * 0.9);
+          float now = dot(haze, vec3(0.2126, 0.7152, 0.0722));
+          lift = mix(1.0, clamp(ceiling / max(now, 1e-3), 0.5, 5.0), deck * (1.0 - night));
+          haze *= lift;
+        }
         // Fog and a closed sky scatter light until it has little color left.
         haze = mix(haze, vec3(0.94, 0.985, 1.05) * dot(haze, vec3(0.2126, 0.7152, 0.0722)), max(mist * 0.6, deck * 0.88)) * gray;
         float up = max(uv.y - skyline, 0.0);
@@ -77,6 +87,16 @@ export class Fog extends Effect {
           // Thick fog also swallows the sky, the low part first.
           amount = mist * exp(-up * mix(9.0, 0.7, mist));
         } else {
+          if (deck > 0.004) {
+            // Under a closed sky no low sun sets the air alight: the glow it would lay over the land
+            // goes, more of it the more air lies in between, and nothing outshines the sky.
+            float far = 1.0 - exp(getViewZ(depth) / 900.0);
+            outputColor.rgb *= mix(1.0, max(lift, 1.0), 0.8);
+            float l = dot(outputColor.rgb, vec3(0.2126, 0.7152, 0.0722)), h = dot(haze, vec3(0.2126, 0.7152, 0.0722));
+            float held = l / (1.0 + l / max(h * 0.75, 1e-4));
+            vec3 dull = mix(outputColor.rgb * held / max(l, 1e-4), vec3(0.94, 0.985, 1.05) * held, 0.25 + 0.7 * far);
+            outputColor.rgb = mix(outputColor.rgb, dull, deck * (1.0 - dusk) * (1.0 - texture2D(birdMap, uv).a));
+          }
           if (density < 0.003) return;
           amount = min(1.0 - exp(-pow(-getViewZ(depth) * density / 5200.0, 1.45)), 0.985);
         }
@@ -94,6 +114,9 @@ export class Fog extends Effect {
           ['mist', new THREE.Uniform(0)],
           ['deck', new THREE.Uniform(0)],
           ['gray', new THREE.Uniform(1)],
+          ['night', new THREE.Uniform(0)],
+          ['dusk', new THREE.Uniform(0)],
+          ['ceiling', new THREE.Uniform(0.4)],
           ['drift', new THREE.Uniform(0)],
         ]),
       },

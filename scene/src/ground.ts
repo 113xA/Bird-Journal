@@ -228,6 +228,8 @@ export class Land {
     uLight: { value: new THREE.Vector3(0, 1, 0) },
     uSun: { value: new THREE.Color() },
     uNight: { value: 0 },
+    /** Lit windows and street lamps, already set against the exposure. */
+    uLamp: { value: 0 },
     uOff: { value: new THREE.Vector2(START.x, START.z) },
     uLeaf: { value: LEAVES.map((v) => new THREE.Vector3(...v)) },
     uTime: { value: 0 },
@@ -425,12 +427,12 @@ export class Land {
         lit = mix(lit, airlight * 1.6, 0.16 * smoothstep(620.0, 60.0, bank) * smoothstep(0.35, 0.75, noise(wide * 70.0 + uTime * 0.01, 70)) * smoothstep(300.0, 1500.0, dist));
         lit = mix(lit, airlight, mist * 0.75); wet = mix(wet, airlight, mist * 0.6);
         vec3 glow = vec3(0.0);
-        if (uNight > 0.0) {
+        if (uLamp > 0.0) {
           float town = max(texture(uMask, uv).b, smoothstep(0.50, 0.80, fbm(wide, 8, 3) + 0.12) * smoothstep(2500.0, 6000.0, dist));
           // Lamps merge into larger points with distance; two sizes cross over so none of them pops.
           float level = max(0.0, log2(dist / 1500.0)), k = floor(level);
           vec3 fine = lamps(p, 32.0 * exp2(k), town), coarse = lamps(p, 64.0 * exp2(k), town);
-          glow = (mix(fine, coarse, smoothstep(0.55, 1.0, level - k)) * 3.4 + vec3(1.0, 0.6, 0.3) * town * 0.02) * uNight;
+          glow = (mix(fine, coarse, smoothstep(0.55, 1.0, level - k)) * 3.4 + vec3(1.0, 0.6, 0.3) * town * 0.02) * uLamp;
         }
         c = vec4(mix(lit, wet, water) + glow * (1.0 - water), 1.0);
       }`,
@@ -644,7 +646,7 @@ export class Land {
         vec3 a = mix(mix(wall, roof, vPart), vec3(0.03, 0.035, 0.045), window);
         float up = max(uLight.y, 0.0);
         vec3 lit = a * (uSun * max(dot(n, uLight), 0.0) * smoothstep(-0.02, 0.04, uLight.y) + ambient(uSun, up) * (0.75 + 0.45 * n.y)) / 3.14159;
-        lit += vec3(1.0, 0.62, 0.26) * uNight * mix(0.35, window * 2.6, fade) * step(0.4, fract(vRand * 23.0)) * (1.0 - vPart) * step(vType, 0.5);
+        lit += vec3(1.0, 0.62, 0.26) * uLamp * mix(0.35, window * 2.6, fade) * step(0.4, fract(vRand * 23.0)) * (1.0 - vPart) * step(vType, 0.5);
         c = vec4(lit, 1.0);
       }`,
     );
@@ -677,7 +679,7 @@ export class Land {
         a = mix(a, vec3(0.02), window);
         float up = max(uLight.y, 0.0), low = smoothstep(-6.0, 22.0, vP.y);
         vec3 lit = a * (uSun * max(dot(n, uLight), 0.0) * smoothstep(-0.02, 0.04, uLight.y) + ambient(uSun, up) * (0.75 + 0.45 * n.y) * mix(0.55, 1.0, low)) / 3.14159;
-        lit += vec3(1.0, 0.60, 0.25) * uNight * (window * step(0.62, r.y) * 3.0 + (1.0 - low) * 0.05 * step(uAt.z, 0.5));
+        lit += vec3(1.0, 0.60, 0.25) * uLamp * (window * step(0.62, r.y) * 3.0 + (1.0 - low) * 0.05 * step(uAt.z, 0.5));
         c = vec4(lit, 1.0);
       }`,
     );
@@ -692,7 +694,7 @@ export class Land {
     fragment: string,
     soft = false,
   ): THREE.Mesh {
-    const head = `precision highp float; precision highp int; uniform vec2 uOff; uniform vec3 uLight, uSun; uniform float uNight, uTime, uWet, uSnow, uGloom; ${COMMON}\n`;
+    const head = `precision highp float; precision highp int; uniform vec2 uOff; uniform vec3 uLight, uSun; uniform float uNight, uLamp, uTime, uWet, uSnow, uGloom; ${COMMON}\n`;
     const mesh = new THREE.Mesh(
       geometry,
       new THREE.ShaderMaterial({

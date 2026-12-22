@@ -205,8 +205,15 @@ export class Sky {
   /** Toward the light that rules now, in scene axes, and its color as seen from the camera. */
   readonly light = new THREE.Vector3(0, 1, 0);
   readonly lightColor = new THREE.Color(1, 1, 1);
+  /** Sun or moon alone, without the light of the sky. */
+  private readonly direct = new THREE.Color(1, 1, 1);
   /** 0 by day, 1 by night. */
   night = 0;
+  private byMoon = false;
+  private lid = 1;
+  private lastTime = 0;
+  private lamps = 0;
+  private skylight = 0;
   /** Meters above the ground, and how far the view looks up, in radians. */
   altitude = 400;
   pitch = 0.2;
@@ -226,6 +233,7 @@ export class Sky {
   /** Lightning: its light, the bolt itself, where across the view (0 to 1) and its shape. */
   readonly strike = { flash: 0, bolt: 0, at: 0.5, seed: 0 };
   private settle = true;
+  private readonly landLight = new THREE.Color();
   /** Nothing moves (the reader asked for less motion): no falling rain then. */
   still = false;
   private clock = 0;
@@ -238,7 +246,8 @@ export class Sky {
   private textures: PrecomputedTextures | null = null;
   private atmosphere: PrecomputedTexturesGenerator | null = null;
   private heading: number | null = null;
-  private exposure = 10;
+  /** 0 until the first look at the clock. */
+  private exposure = 0;
   private level: CloudsEffect['qualityPreset'] | null = null;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
@@ -427,29 +436,52 @@ export class Sky {
     const moonAlt = radToDeg(Math.asin(moon.y));
     this.sunAltitude = sunAlt;
     this.night = smoothstep(-sunAlt, 7, 10.5);
-    const byMoon = sunAlt < -9;
-    // By night the moon plays the sun's part, through a much darker lens.
+    // By night the moon plays the sun's part, through a much darker lens. The eye blinks as they change
+    // places: a second or two, and none at the start.
+    if (this.exposure === 0) this.byMoon = sunAlt < -9;
+    const swap = this.byMoon !== sunAlt < -9;
+    const passed = Math.min(0.05, (performance.now() - this.lastTime) / 1000);
+    this.lastTime = performance.now();
+    this.lid = clamp(this.lid + (swap ? -passed : passed) / 1.1, 0, 1);
+    if (swap && (this.lid === 0 || this.still)) this.byMoon = !this.byMoon;
+    const { byMoon } = this;
     this.light.copy(byMoon ? moon : sun);
     if (byMoon && moonAlt < 8) this.light.setY(Math.sin(radians(8))).normalize();
-    this.exposure = byMoon
-      ? 0.95 * smoothstep(-sunAlt, 9, 13)
-      : between(EXPOSURE, sunAlt) * (1 - smoothstep(-sunAlt, 6.5, 9));
+    const open = byMoon ? 0.95 : between(EXPOSURE, sunAlt);
+    this.exposure = open * Math.max(this.still ? 1 : smoothstep(this.lid, 0, 1), 0.001);
+    // What shines by itself is set against how wide the eye is open.
+    this.lamps = (0.95 * smoothstep(-sunAlt, 1, 8)) / open;
+    // After sunset the sky still lights the land, with nothing direct.
+    this.skylight = byMoon ? 0 : (4.2 * smoothstep(-sunAlt, -5, 1)) / open;
     const dir = this.light.clone().transformDirection(this.toECEF);
     this.clouds.sunDirection.copy(dir);
     this.aerial.sunDirection.copy(dir);
-    this.eye.put('disc', byMoon ? 0 : 1 - Math.max(this.now.rain, this.now.fog, this.now.snow));
+    this.eye.put(
+      'disc',
+      byMoon
+        ? 0
+        : 1 -
+            Math.max(
+              this.now.rain,
+              this.now.fog,
+              this.now.snow,
+              smoothstep(this.now.clouds, 0.72, 0.98),
+            ),
+    );
     this.moon.visible = moonAlt > -1;
     this.moon.position.copy(moon).multiplyScalar(FAR * 0.8);
     this.moon.lookAt(0, 0, 0);
     this.moon.scale.setScalar(FAR * 0.8 * Math.tan(radians(0.5)) * 2);
     this.moon.material.uniforms.uSun?.value.copy(sun);
-    this.moon.material.uniforms.uPower?.value.setScalar(lerp(0.02, 9, this.night));
+    this.moon.material.uniforms.uPower?.value.setScalar(
+      lerp(0.17, 8.5, smoothstep(-sunAlt, 0, 9)) / open,
+    );
     if (this.stars) {
       this.stars.setRotationFromMatrix(
         getECIToECEFRotationMatrix(date).premultiply(this.fromECEF.clone().setPosition(0, 0, 0)),
       );
       this.stars.material.sunDirection.copy(dir);
-      this.stars.material.intensity = lerp(1, 160, this.night);
+      this.stars.material.intensity = (150 * smoothstep(-sunAlt, 3, 10.5)) / open;
       this.stars.visible = sunAlt < -3 || this.altitude > 25000;
     }
     // The view keeps the light a little left of center, between the two windows.
@@ -474,25 +506,38 @@ export class Sky {
       Math.sin(h) * Math.cos(p),
     );
     this.camera.updateMatrixWorld();
-    if (this.textures)
+    if (this.textures) {
       getSunLightColor(
         this.textures.transmittanceTexture,
         this.camera.position.clone().applyMatrix4(this.toECEF),
         this.clouds.sunDirection,
         this.lightColor,
       );
+      this.direct.copy(this.lightColor);
+      this.lightColor.r += 0.62 * this.skylight;
+      this.lightColor.g += 0.68 * this.skylight;
+      this.lightColor.b += 0.85 * this.skylight;
+    }
     this.bring(dt);
     // Under a closed sky no light comes straight from the sun: the land goes flat and dim.
     const { clouds, rain, snow, fog } = this.now;
     const gloom = Math.max(smoothstep(clouds, 0.7, 1) * 0.75, rain, snow * 0.8, fog);
+    this.land.uniforms.uLamp.value = this.lamps;
     this.land.uniforms.uWet.value = rain;
     this.land.uniforms.uSnow.value = this.now.whiteGround;
+    // Clouds let light through without the color of a low sun.
+    const gray = new THREE.Color().setScalar(
+      this.lightColor.r * 0.21 + this.lightColor.g * 0.72 + this.lightColor.b * 0.07,
+    );
     this.land.update(
       dt,
       this.camera,
       this.heading ?? 0,
       this.light,
-      this.lightColor.clone().multiplyScalar(1 - 0.3 * gloom),
+      this.landLight
+        .copy(this.lightColor)
+        .lerp(gray, gloom)
+        .multiplyScalar(1 - 0.3 * gloom),
       this.night,
       gloom,
     );
@@ -516,6 +561,9 @@ export class Sky {
     this.fog.put('mist', under * Math.max(fog, rain * 0.42, snow * 0.6));
     const deck = under * Math.max(smoothstep(clouds, 0.72, 0.98), rain, snow, fog * 0.8);
     this.fog.put('deck', deck);
+    this.fog.put('night', clamp(this.night, 0, 1));
+    this.fog.put('dusk', smoothstep(-this.sunAltitude, 1, 5));
+    this.fog.put('ceiling', lerp(0.09, 0.5, smoothstep(this.sunAltitude, -5, 12)));
     // The glow comes from the clouds behind that ceiling by day; at night from the lamps below it.
     this.bloom.intensity = 0.5 * (1 - deck * (1 - clamp(this.night, 0, 1)));
     this.fog.put('gray', 1 - under * (0.34 * rain + 0.2 * smoothstep(clouds, 0.8, 1)));
@@ -529,10 +577,10 @@ export class Sky {
     this.eye.put('boltAt', this.strike.at);
     this.eye.put('seed', this.strike.seed);
     // Rays need air to show in, and it thins out with height.
-    this.eye.put('air', Math.exp(-this.altitude / 6500) * (1 - gloom * under));
+    this.eye.put('air', Math.exp(-this.altitude / 6500) * (1 - Math.max(gloom * under, deck)));
     const ahead = this.light.dot(this.camera.getWorldDirection(new THREE.Vector3()));
     this.eye.at.set(on.x / 2 + 0.5, on.y / 2 + 0.5, 0.0062, smoothstep(ahead, 0.05, 0.4));
-    const c = this.lightColor,
+    const c = this.direct,
       peak = Math.max(c.r, c.g, c.b, 1e-4);
     this.eye.sun.setRGB(c.r / peak, c.g / peak, c.b / peak);
     this.renderer.setRenderTarget(this.birds);
