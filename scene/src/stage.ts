@@ -53,8 +53,14 @@ export class Stage {
   private settled = false;
   private nextFeather = 9;
   private hadFeather = false;
+  private frames = 0;
+  private storm = { wait: 3, t: 9, near: true };
 
-  constructor(back: HTMLCanvasElement, front: HTMLCanvasElement) {
+  constructor(
+    back: HTMLCanvasElement,
+    front: HTMLCanvasElement,
+    private readonly settledView: boolean,
+  ) {
     this.renderer = new THREE.WebGLRenderer({
       canvas: back,
       antialias: false,
@@ -73,8 +79,10 @@ export class Stage {
     void this.feather.warm().then(() => {
       this.warm = true;
     });
-    this.sky.altitude = this.still ? 125 : 100;
-    this.sky.pitch = this.still ? 0.17 : 0.42;
+    this.sky.still = this.still;
+    // A page that already shows its last sky goes on from there; else the view comes down on the land.
+    this.sky.altitude = this.still || this.settledView ? 125 : 100;
+    this.sky.pitch = this.still || this.settledView ? HEIGHT.common[2] : 0.42;
     this.resize();
     addEventListener('resize', this.resize);
     addEventListener('pointermove', this.point, { passive: true });
@@ -156,8 +164,9 @@ export class Stage {
     this.frameMs += (raw - this.frameMs) * 0.05;
     this.adapt(raw);
     if (!this.opened) {
-      this.opening = this.still ? 1 : Math.min(1, this.opening + dt / 2.8);
-      if (this.opened) this.onOpened?.();
+      this.opening = this.still
+        ? 1
+        : Math.min(1, this.opening + dt / (this.settledView ? 0.9 : 2.8));
     }
 
     const sky = this.sky;
@@ -178,10 +187,47 @@ export class Stage {
       .transformDirection(sky.camera.matrixWorldInverse);
     this.flock.uniforms.uSun.value.copy(sky.lightColor);
 
+    this.thunder(dt);
     this.pour(dt);
     sky.render(this.still ? 0 : dt, this.sway);
     this.shed(dt);
+    // The clouds need a few frames to come together, and a page with its last sky waits for all of it.
+    if (++this.frames === (this.settledView ? 60 : 8)) this.onOpened?.();
   };
+
+  /** Lightning every few seconds: two soft pulses at most, never a fast flicker. */
+  private thunder(dt: number): void {
+    const { strike, weather } = this.sky,
+      s = this.storm;
+    s.t += dt;
+    if (weather.thunder && !this.still && (s.wait -= dt) < 0) {
+      s.wait = 5 + Math.random() * 11;
+      s.t = 0;
+      s.near = Math.random() < 0.6;
+      strike.at = 0.06 + Math.random() * 0.88;
+      strike.seed = Math.random() * 50;
+    }
+    const pulse = (from: number, fade: number) => (s.t < from ? 0 : Math.exp((from - s.t) / fade));
+    strike.flash = s.t > 3 ? 0 : 0.45 * pulse(0, 0.16) + 0.8 * pulse(0.42, 0.3);
+    strike.bolt = s.near && s.t < 1.2 ? pulse(0.42, 0.12) + 0.35 * pulse(0, 0.07) : 0;
+  }
+
+  /** The sky alone, without glass, to show at once on the next visit. Null while it is not at rest. */
+  snapshot(): string | null {
+    const { sky } = this;
+    if (!this.opened || sky.altitude > 250 || sky.strike.flash > 0.01) return null;
+    const shapes = this.glass.shapes.map((v) => v.y);
+    this.glass.shapes.forEach((v) => v.setY(0));
+    sky.render(0, this.sway);
+    const from = this.renderer.domElement;
+    const copy = document.createElement('canvas');
+    copy.width = Math.min(1440, from.width);
+    copy.height = Math.round((copy.width * from.height) / from.width);
+    copy.getContext('2d')?.drawImage(from, 0, 0, copy.width, copy.height);
+    this.glass.shapes.forEach((v, i) => v.setY(shapes[i] ?? 0));
+    sky.render(0, this.sway);
+    return copy.toDataURL('image/jpeg', 0.74);
+  }
 
   private pour(dt: number): void {
     const k = this.renderer.getPixelRatio();
@@ -215,9 +261,9 @@ export class Stage {
     }
     u.uDark.value += ((dark ? 1 : 0) - u.uDark.value) * (1 - Math.exp(-dt * 4));
     u.uTime.value += dt;
+    u.uRain.value = this.still ? 0 : sky.rainHere;
     u.uRipple.value.z += dt;
     u.uPointer.value.set(this.shownMouse.x * k, this.shownMouse.y * k);
-    u.uVeil.value = THREE.MathUtils.smoothstep(this.opening, 0, 0.35);
     const l = sky.light.clone().transformDirection(sky.camera.matrixWorldInverse);
     const flat = Math.hypot(l.x, l.y) + 0.0001;
     u.uLight.value.set(l.x / flat, -l.y / flat, THREE.MathUtils.lerp(0.85, 0.38, sky.night));

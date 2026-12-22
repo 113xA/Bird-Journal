@@ -20,7 +20,6 @@
   },
   "birds": {
     "title": "Birds",
-    "loading": "The sky is on its way…",
     "neighbors": "Neighboring countries",
     "world": "World",
     "otherCountry": "Another country…",
@@ -98,7 +97,8 @@
     },
     "feather": {
       "catch": "Catch the feather",
-      "title": "This feather leads to"
+      "title": "This feather leads to",
+      "list": "To find in the list: {{place}}"
     },
     "close": "Close"
   },
@@ -269,6 +269,7 @@
   },
   "sources": {
     "intro": "The app’s data comes from open sources. Every text, image and recording shows its author and license.",
+    "weather": "Weather: Open-Meteo.com (CC BY 4.0). Your position, rounded to about ten kilometers, is sent to it to show the weather outside.",
     "app": "Fonts: Atkinson Hyperlegible Next and Newsreader (SIL Open Font License)."
   },
   "settings": {

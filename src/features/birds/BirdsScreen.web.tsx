@@ -9,10 +9,18 @@ import { useTranslation } from 'react-i18next';
 
 import { useJournal } from '@/db/DataProvider';
 import type { BirdRow } from '@/db/reference/birdList';
-import { climbAt, countLevels, filterBirds, levelOf, listedName } from '@/domain/catalog/birdList';
+import {
+  birdsToFind,
+  climbAt,
+  countLevels,
+  filterBirds,
+  levelOf,
+  listedName,
+} from '@/domain/catalog/birdList';
 import type { Show, SortBy } from '@/domain/catalog/birdList';
 import { RARITY_LEVELS, type RarityLevel } from '@/domain/rarity/score';
 import { restore, softDelete } from '@/features/journal/repo';
+import { readLastSky } from '@/web/curtain.web';
 
 import { FeatherCard, RemoveCard, type Spot, TickCard, VisitorCard } from './cards.web';
 import { BirdGrid, type View } from './BirdGrid.web';
@@ -20,6 +28,7 @@ import { VISITORS } from './scene';
 import { saveTick, type Tick } from './tick';
 import { type ListChoice, useBirds, useNotice } from './useBirds';
 import { useSky } from './useSky.web';
+import { useWeather } from './useWeather.web';
 
 const LISTS = ['here', 'neighbors', 'continent', 'world'] as const;
 const SHOWS: Show[] = ['all', 'seen', 'missing'];
@@ -58,7 +67,7 @@ export function BirdsScreen() {
   const [query, setQuery] = useState('');
   const [fresh, setFresh] = useState<string | null>(null);
   // Guessed from the clock until the scene knows where the sun is.
-  const [dark, setDark] = useState(() => new Date().getHours() % 19 < 7);
+  const [dark, setDark] = useState(() => readLastSky()?.dark ?? new Date().getHours() % 19 < 7);
   const [ticking, setTicking] = useState<Pick | null>(null);
   const [removing, setRemoving] = useState<Pick | null>(null);
   const [met, setMet] = useState<{ visitor: number; at: Spot } | null>(null);
@@ -77,6 +86,7 @@ export function BirdsScreen() {
     skyRef,
     open: sky3d,
     running,
+    last,
   } = useSky(birds != null, back, front, {
     onTheme: setDark,
     onVisitors: (at) => {
@@ -104,6 +114,10 @@ export function BirdsScreen() {
   useEffect(() => {
     if (running && lat != null && lon != null) skyRef.current?.setPlace(lat, lon);
   }, [skyRef, running, lat, lon]);
+  const weather = useWeather(list.fix, running);
+  useEffect(() => {
+    if (running) skyRef.current?.setWeather(weather);
+  }, [skyRef, running, weather]);
   // The flock is everything seen, wherever.
   useEffect(() => {
     if (running) skyRef.current?.setFlock(seenIds.size);
@@ -142,10 +156,13 @@ export function BirdsScreen() {
   );
   useEffect(() => climb(top.current), [climb, running]);
 
+  const placeName = (l: ListChoice) =>
+    l === 'neighbors' || l === 'world' ? t(`birds.${l}`) : (listName(l) ?? '…');
   const go = (next: ListChoice) => {
     if (next === choice) return;
     setChoice(next);
     setLevel(null);
+    setCaught(null); // it belongs to the list that was there
     skyRef.current?.depart({ x: innerWidth * 0.15, y: innerHeight * 0.3 });
   };
 
@@ -187,9 +204,9 @@ export function BirdsScreen() {
 
   const catchFeather = () => {
     skyRef.current?.catchFeather();
-    // A bird within reach: common or uncommon in the list being looked at.
-    const near = (birds ?? []).filter(
-      (b) => !seenIds.has(b.id) && b.photo && (b.rarity ?? 100) < 40,
+    const near = birdsToFind(
+      (birds ?? []).filter((b) => b.photo),
+      seenIds,
     );
     setCaught(near[Math.floor(Math.random() * near.length)] ?? null);
   };
@@ -224,16 +241,14 @@ export function BirdsScreen() {
         if (sky3d && onSky) skyRef.current?.scatter({ x: e.clientX, y: e.clientY });
       }}
     >
+      {last && <img className="last" src={last.image} alt="" />}
       <canvas ref={back} className="sky" aria-hidden />
-      <p className="loading" aria-hidden={open}>
-        {t('birds.loading')}
-      </p>
 
       <aside ref={left} className="pane count">
         <nav className="lists" aria-label={t('birds.lists')}>
           {LISTS.filter((l) => l !== 'neighbors' || list.hasNeighbors).map((l) => (
             <button key={l} aria-pressed={choice === l} onClick={() => go(l)}>
-              {l === 'neighbors' || l === 'world' ? t(`birds.${l}`) : (listName(l) ?? '…')}
+              {placeName(l)}
             </button>
           ))}
           <select
@@ -408,6 +423,7 @@ export function BirdsScreen() {
           bird={caught}
           name={listedName(caught, lang)}
           level={levelName(caught)}
+          place={placeName(choice)}
           onClose={() => setCaught(null)}
           onSaw={() => {
             setCaught(null);

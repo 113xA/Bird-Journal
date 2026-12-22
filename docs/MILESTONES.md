@@ -90,4 +90,5 @@ Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and 
       in stats, life list, badges and recap.
 - [x] Maestro flow `.maestro/tick-bird.yaml`, written, not run (needs a device).
 - [x] Deployment to the web (`npm run deploy:web`).
+- [x] Real weather in the sky, a loading screen, the last sky shown at once, cleaner light at sunset, feathers for the selected list (2026-12-22).
 - [ ] A check on a phone, and the frame rate on a visible window.

@@ -1,4 +1,5 @@
 import type { RarityLevel } from '@/domain/rarity/score';
+import type { Weather } from '@/domain/weather/weather';
 
 /** A position on the screen, in CSS pixels. */
 export interface Spot {
@@ -18,6 +19,8 @@ export interface SkyScene {
   setWindows(windows: (HTMLElement | null)[]): void;
   /** Where the sky is seen from. */
   setPlace(lat: number, lon: number): void;
+  /** What falls and blows there now. The first call shows at once, later ones over some seconds. */
+  setWeather(weather: Weather): void;
   /** One bird in the flock for each species seen. */
   setFlock(count: number): void;
   /** Climb to a bird's place in the sky: its level, and how far through that level it is, 0–1. */
@@ -34,12 +37,15 @@ export interface SkyScene {
   catchFeather(): void;
   /** Skips the opening. */
   skip(): void;
+  /** The sky without windows as a JPEG data URL; null while the view is on its way or up high. */
+  snapshot(): string | null;
   /** Stops drawing while the page is not shown. */
   setPaused(paused: boolean): void;
   dispose(): void;
 }
 
 export interface SkyEvents {
+  /** There is something to see from now on. */
   onOpened(): void;
   /** The sky turned dark or light: the text on the glass follows. */
   onTheme(dark: boolean): void;
@@ -53,4 +59,6 @@ export type CreateSky = (
   back: HTMLCanvasElement,
   front: HTMLCanvasElement,
   events: SkyEvents,
+  /** The page shows its last sky already: go on from that view instead of flying in. */
+  settled: boolean,
 ) => SkyScene;

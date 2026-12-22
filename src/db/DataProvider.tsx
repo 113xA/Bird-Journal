@@ -9,6 +9,7 @@ import { retryWhileLocked } from '@/db/retryLocked';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { space } from '@/ui/tokens';
+import { liftCurtain } from '@/web/curtain';
 import { ensureIsolated } from '@/web/isolation';
 
 const ReferenceContext = createContext<SQLiteDatabase | null>(null);
@@ -46,7 +47,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       )
       .then(
         ([ref, journal]) => live && setDbs({ ref, journal }),
-        (e: unknown) => live && setError(e instanceof Error ? e.message : String(e)),
+        (e: unknown) => {
+          if (!live) return;
+          setError(e instanceof Error ? e.message : String(e));
+          liftCurtain();
+        },
       );
     return () => {
       live = false;

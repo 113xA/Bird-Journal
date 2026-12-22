@@ -20,7 +20,7 @@ export class GlassPass extends Pass {
     uPointer: { value: new THREE.Vector2(-9999, -9999) },
     uRipple: { value: new THREE.Vector4(0, 0, 99, 0) },
     uTime: { value: 0 },
-    uVeil: { value: 1 },
+    uRain: { value: 0 },
   };
   private readonly soft = new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType,
@@ -46,7 +46,7 @@ export class GlassPass extends Pass {
     depthTest: false,
     depthWrite: false,
     fragmentShader: /* glsl */ `precision highp float;
-      uniform sampler2D uScene, uSoft; uniform vec2 uRes, uPointer; uniform float uScale, uDark, uTime, uVeil;
+      uniform sampler2D uScene, uSoft; uniform vec2 uRes, uPointer; uniform float uScale, uDark, uTime, uRain;
       uniform vec4 uPane[${MAX_PANES}], uShape[${MAX_PANES}], uRipple; uniform vec3 uLight, uTint;
       out vec4 outColor;
       float box(vec2 p, vec2 b, float r) {
@@ -79,6 +79,22 @@ export class GlassPass extends Pass {
           // The pane shades what lies behind it, away from the light.
           float under = box(p - vec2(-uLight.x * 10.0, 16.0) * u, b, r);
           col *= 1.0 - 0.26 * here * exp(-max(under, 0.0) / (22.0 * u)) * smoothstep(-0.5, 0.5, d);
+          // Rain bounces off the top edge.
+          float above = -(p.y + b.y);
+          if (uRain > 0.02 && above > -1.0 * u && above < 14.0 * u && abs(p.x) < b.x - r * 0.75) {
+            float spark = 0.0;
+            for (int k = 0; k < 2; k++) {
+              float cell = (px.x / u + float(k) * 6.0) / 12.0, id = floor(cell);
+              float clock = uTime * (1.7 + noise(vec2(id, float(k) * 31.0))) + id * 0.37;
+              float t = fract(clock), a = noise(vec2(id * 3.0 + float(k), floor(clock)));
+              if (a > uRain * 0.75) continue;
+              for (int s = -1; s < 2; s++) {
+                vec2 at = vec2(float(s) * (3.0 + 6.0 * a) * t, (22.0 + 26.0 * fract(a * 7.0) - 6.0 * abs(float(s))) * t * (1.0 - t));
+                spark += smoothstep(1.5, 0.4, length(vec2((cell - id - 0.5) * 12.0, above / u) - at)) * (1.0 - t);
+              }
+            }
+            col += (soft(gl_FragCoord.xy / uRes, 4.0) * 0.8 + 0.12) * min(spark, 1.0) * 0.8 * here;
+          }
           if (d > 1.0) continue;
           vec2 e = vec2(1.0, 0.0);
           vec2 n = normalize(vec2(box(p + e.xy, b, r) - box(p - e.xy, b, r), box(p + e.yx, b, r) - box(p - e.yx, b, r)) + 1e-5);
@@ -110,7 +126,6 @@ export class GlassPass extends Pass {
           g += shine * ring * 0.34;
           col = mix(col, g, here * smoothstep(0.7, -0.7, d));
         }
-        col = mix(vec3(0.0), col, uVeil);
         col = clamp(col, 0.0, 1.0);
         col = mix(12.92 * col, 1.055 * pow(col, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
         outColor = vec4(col + (noise(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);

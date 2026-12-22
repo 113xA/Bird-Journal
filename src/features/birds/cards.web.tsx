@@ -229,6 +229,8 @@ export function FeatherCard(p: {
   bird: BirdRow;
   name: string;
   level: string;
+  /** The name of the list it comes from. */
+  place: string;
   onSaw: () => void;
   onClose: () => void;
 }) {
@@ -242,6 +244,7 @@ export function FeatherCard(p: {
         <h2>{p.name}</h2>
         <p className="sci">{p.bird.sci}</p>
         <p className="auto">{t('birds.visitor.missing', { level: p.level })}</p>
+        <p className="auto">{t('birds.feather.list', { place: p.place })}</p>
         {photo && (
           <p className="by">
             {p.bird.photoBy ?? t('common.notAvailable')}, {p.bird.photoLicense}

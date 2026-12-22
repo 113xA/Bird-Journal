@@ -204,3 +204,11 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - 2026-12-22: The country used by the list: the position's country, else the last one used (setting `birds.country`), else Belgium.
 - 2026-12-22: The web core database keeps the main photo of every species, with its author and license.
 - 2026-12-22: Natural Earth lists Australia and Kazakhstan twice (Ashmore and Cartier Islands, Baikonur). The last entry used to replace the country's name and outline. The two are now merged (`mergeCountries` in `data-pipeline/src/lib/regions-helpers.ts`).
+
+## Weather and loading, 2026-12-22
+
+- 2026-12-22: The sky on the web shows the real weather: cloud cover, rain, snow, fog, wind, lightning and snow on the ground. Source: Open-Meteo (free for non-commercial use, no key, CC BY 4.0, credited under Settings, Sources). Only a position rounded to 0.1 degree (about 10 km) is sent. It is asked every 15 minutes while the page is visible. Without a position or a connection: the last weather if younger than 3 hours, else a fair day.
+- 2026-12-22: Rain, snow and fog stay below the clouds: climbing to the rarer birds leaves them behind. Lightning is two soft pulses every 5 to 16 seconds, never a fast flicker, and none of it moves with "reduce motion". Thunder has no sound until milestone 13.
+- 2026-12-22: The page never shows windows on an empty sky. A picture of the sky is kept in `localStorage` for each three hours of the day (about 80 kB each, 8 at most) and shown at once on the next visit, until the 3D sky fades in. Without one, a loading screen (`#curtain` in `public/index.html`, there before the app) stays until the sky is drawn, 10 seconds at most after the list is ready.
+- 2026-12-22: A caught feather leads to a bird that lives where the selected list is about, not seen yet, and common or uncommon. If none is left: the rarer ones, then the visitors.
+- 2026-12-22: The haze takes its color from a small strip of sky gathered above the horizon, smoothed over time. It was read column by column before, so towers and trees drew stripes in it. Clouds are drawn at half resolution: along the skyline they are filled in from the same side of the edge (`scene/src/mend.ts`), else the bright sky showed as an outline.

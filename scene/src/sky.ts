@@ -36,7 +36,11 @@ import {
 } from 'postprocessing';
 import * as THREE from 'three';
 
+import { FAIR, type Weather } from '@/domain/weather/weather';
+
+import { Falling, Fog } from './fog';
 import { Land } from './ground';
+import { Mend } from './mend';
 
 const { clamp, lerp, smoothstep, radToDeg } = THREE.MathUtils;
 
@@ -79,10 +83,19 @@ class Eye extends Effect {
   constructor() {
     super(
       'Eye',
-      `uniform float exposure, night, disc, skyline, air;
+      `uniform float exposure, night, disc, skyline, air, flash, bolt, boltAt, seed;
       uniform vec4 at; // sun on screen: uv, radius, 1 when in front of us
       uniform vec3 sun;
       uniform sampler2D cloudMap, birdMap;
+      float jag(float y, float s) {
+        float x = 0.0, a = 0.035, f = 5.0;
+        for (int i = 0; i < 5; i++) {
+          float q = y * f + s * 17.0 + float(i) * 5.0, k = floor(q);
+          x += (mix(fract(sin(k * 78.233 + s) * 43758.5453), fract(sin((k + 1.0) * 78.233 + s) * 43758.5453), fract(q)) - 0.5) * a * 2.0;
+          a *= 0.52; f *= 2.3;
+        }
+        return x;
+      }
       float open(vec2 p) { return smoothstep(skyline - 0.004, skyline + 0.012, p.y) * (1.0 - smoothstep(0.0, 0.97, texture2D(cloudMap, clamp(p, 0.001, 0.999)).a)); }
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         vec4 birds = texture2D(birdMap, uv);
@@ -106,6 +119,25 @@ class Eye extends Effect {
             c += sun * 90.0 * disc * seen * seen * smoothstep(at.z, at.z * 0.72, dist);
           }
         }
+        if (flash > 0.001) {
+          vec2 from = (vec2(boltAt, skyline + 0.34) - uv) * ratio;
+          float fall = exp(-dot(from, from) * 4.0);
+          float cloud = texture2D(cloudMap, uv).a;
+          vec3 blue = vec3(0.62, 0.72, 1.0);
+          if (depth >= 1.0) c += blue * flash * (cloud * (0.25 + 1.9 * fall) + 0.2 * fall);
+          // The land shows for a moment what it looks like by day, through a little lit rain.
+          else c = c * (1.0 + flash * (3.0 + 6.0 * fall)) + vec3(0.8, 0.88, 1.0) * flash * (0.02 + 0.05 * fall);
+          float y = (uv.y - skyline + 0.02) / 0.36;
+          if (depth >= 1.0 && bolt > 0.001 && y > 0.0 && y < 1.0) {
+            float x = (uv.x - boltAt) * aspect;
+            float main = abs(x - jag(y, seed) * (1.3 - y));
+            // One branch leaves it halfway down.
+            float side = y < 0.55 ? abs(x - jag(0.55, seed) * 0.75 - (jag(y, seed + 3.0) - jag(0.55, seed + 3.0)) - (0.55 - y) * 0.24) : 1.0;
+            float line = smoothstep(0.0022, 0.0004, main) + 0.5 * smoothstep(0.0016, 0.0003, side) * smoothstep(0.12, 0.3, y);
+            float glow = exp(-main * 55.0) * 0.5;
+            c += blue * bolt * (line * 16.0 + glow) * smoothstep(1.0, 0.8, y);
+          }
+        }
         c = c * (1.0 - birds.a) + birds.rgb * exposure;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c *= min(1.0, 60.0 / max(l, 1e-4));
@@ -122,6 +154,10 @@ class Eye extends Effect {
           ['disc', new THREE.Uniform(1)],
           ['skyline', new THREE.Uniform(0)],
           ['air', new THREE.Uniform(1)],
+          ['flash', new THREE.Uniform(0)],
+          ['bolt', new THREE.Uniform(0)],
+          ['boltAt', new THREE.Uniform(0.5)],
+          ['seed', new THREE.Uniform(0)],
           ['cloudMap', new THREE.Uniform(null)],
           ['birdMap', new THREE.Uniform(null)],
         ]),
@@ -130,44 +166,6 @@ class Eye extends Effect {
     this.uniforms.set('at', new THREE.Uniform(this.at));
     this.uniforms.set('sun', new THREE.Uniform(this.sun));
   }
-  put(name: string, value: unknown): void {
-    const u = this.uniforms.get(name);
-    if (u) u.value = value;
-  }
-}
-
-/** Haze that takes its color from the sky just above the horizon, so far land melts into the light it stands in. */
-class Fog extends Effect {
-  constructor() {
-    super(
-      'Fog',
-      `uniform sampler2D birdMap; uniform float skyline, density;
-      void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
-        outputColor = inputColor;
-        if (depth > 0.9999999 || density < 0.003) return;
-        float far = -getViewZ(depth);
-        float amount = 1.0 - exp(-pow(far * density / 5200.0, 1.45));
-        amount = min(amount, 0.985) * (1.0 - texture2D(birdMap, uv).a);
-        if (amount < 0.004) return;
-        vec3 sum = vec3(0.0); float n = 0.0001;
-        for (int y = 0; y < 3; y++) for (int x = -2; x <= 2; x++) {
-          vec2 at = vec2(clamp(uv.x + float(x) * 0.022, 0.002, 0.998), clamp(skyline + 0.012 + float(y * y) * 0.016, 0.002, 0.998));
-          float sky = step(0.9999, readDepth(at));
-          sum += min(texture2D(inputBuffer, at).rgb, vec3(1.4)) * sky; n += sky;
-        }
-        outputColor.rgb = mix(inputColor.rgb, n > 0.5 ? sum / n : inputColor.rgb, amount);
-      }`,
-      {
-        attributes: EffectAttribute.DEPTH,
-        uniforms: new Map<string, THREE.Uniform>([
-          ['birdMap', new THREE.Uniform(null)],
-          ['skyline', new THREE.Uniform(0)],
-          ['density', new THREE.Uniform(1)],
-        ]),
-      },
-    );
-  }
-
   put(name: string, value: unknown): void {
     const u = this.uniforms.get(name);
     if (u) u.value = value;
@@ -219,6 +217,18 @@ export class Sky {
   private readonly aerial: AerialPerspectiveEffect;
   private readonly eye = new Eye();
   private readonly fog = new Fog();
+  private readonly falling = new Falling(this.fog.strip.texture);
+  private readonly mend = new Mend();
+  private readonly bloom: BloomEffect;
+  /** The weather outside, and what the sky shows of it now: it changes over some seconds. */
+  weather: Weather = FAIR;
+  private readonly now: Weather = { ...FAIR };
+  /** Lightning: its light, the bolt itself, where across the view (0 to 1) and its shape. */
+  readonly strike = { flash: 0, bolt: 0, at: 0.5, seed: 0 };
+  private settle = true;
+  /** Nothing moves (the reader asked for less motion): no falling rain then. */
+  still = false;
+  private clock = 0;
   private readonly toECEF = new THREE.Matrix4();
   private readonly fromECEF = new THREE.Matrix4();
   private readonly origin = new THREE.Vector3();
@@ -261,18 +271,21 @@ export class Sky {
       multisampling: 4,
     });
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(new EffectPass(this.camera, this.clouds, this.aerial, this.eye));
-    const bloom = new BloomEffect({
+    this.composer.addPass(
+      new EffectPass(this.camera, this.clouds, this.mend, this.aerial, this.eye),
+    );
+    const bloom = (this.bloom = new BloomEffect({
       mipmapBlur: true,
       luminanceThreshold: 1.1,
       luminanceSmoothing: 0.9,
       intensity: 0.5,
       radius: 0.78,
-    });
+    }));
     this.composer.addPass(
       new EffectPass(
         this.camera,
         this.fog,
+        this.falling,
         bloom,
         new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
         new Grade(),
@@ -284,6 +297,11 @@ export class Sky {
   }
 
   /** Stands the scene somewhere on Earth: the sun, the moon and the stars follow. */
+  /** Rain that reaches the windows: none above the clouds. */
+  get rainHere(): number {
+    return this.now.rain * (1 - smoothstep(this.altitude, 1300, 2600));
+  }
+
   setPlace(lat: number, lon: number): void {
     new Geodetic(radians(lon), radians(lat)).toECEF(this.origin);
     Ellipsoid.WGS84.getNorthUpEastFrame(this.origin, this.toECEF);
@@ -305,8 +323,10 @@ export class Sky {
   }
 
   private readonly link = () => {
-    this.aerial.overlay = this.clouds.atmosphereOverlay;
-    this.eye.put('cloudMap', this.clouds.atmosphereOverlay?.map ?? null);
+    const { atmosphereOverlay: overlay } = this.clouds;
+    this.mend.source = overlay?.map ?? null;
+    this.aerial.overlay = overlay ? { ...overlay, map: this.mend.target.texture } : null;
+    this.eye.put('cloudMap', overlay ? this.mend.target.texture : null);
     this.aerial.shadow = this.clouds.atmosphereShadow;
     this.aerial.shadowLength = this.clouds.atmosphereShadowLength;
   };
@@ -417,7 +437,7 @@ export class Sky {
     const dir = this.light.clone().transformDirection(this.toECEF);
     this.clouds.sunDirection.copy(dir);
     this.aerial.sunDirection.copy(dir);
-    this.eye.put('disc', byMoon ? 0 : 1);
+    this.eye.put('disc', byMoon ? 0 : 1 - Math.max(this.now.rain, this.now.fog, this.now.snow));
     this.moon.visible = moonAlt > -1;
     this.moon.position.copy(moon).multiplyScalar(FAR * 0.8);
     this.moon.lookAt(0, 0, 0);
@@ -461,7 +481,21 @@ export class Sky {
         this.clouds.sunDirection,
         this.lightColor,
       );
-    this.land.update(dt, this.camera, this.heading ?? 0, this.light, this.lightColor, this.night);
+    this.bring(dt);
+    // Under a closed sky no light comes straight from the sun: the land goes flat and dim.
+    const { clouds, rain, snow, fog } = this.now;
+    const gloom = Math.max(smoothstep(clouds, 0.7, 1) * 0.75, rain, snow * 0.8, fog);
+    this.land.uniforms.uWet.value = rain;
+    this.land.uniforms.uSnow.value = this.now.whiteGround;
+    this.land.update(
+      dt,
+      this.camera,
+      this.heading ?? 0,
+      this.light,
+      this.lightColor.clone().multiplyScalar(1 - 0.3 * gloom),
+      this.night,
+      gloom,
+    );
     this.eye.put('exposure', clamp(this.exposure, 0.02, 400));
     this.eye.put('night', this.night);
     const on = this.light
@@ -473,9 +507,29 @@ export class Sky {
     const skyline = 0.5 + Math.tan(dip - p) / Math.tan(radians(this.camera.fov / 2)) / 2;
     this.eye.put('skyline', skyline);
     this.fog.put('skyline', skyline);
-    this.fog.put('density', Math.exp(-this.altitude / 1700));
+    // Rain and fog stay under the clouds: climb, and you leave them below.
+    const under = 1 - smoothstep(this.altitude, 1300, 2600);
+    this.fog.put(
+      'density',
+      Math.exp(-this.altitude / 1700) * (1 + 1.6 * rain + 2.2 * snow + 11 * fog * fog),
+    );
+    this.fog.put('mist', under * Math.max(fog, rain * 0.42, snow * 0.6));
+    const deck = under * Math.max(smoothstep(clouds, 0.72, 0.98), rain, snow, fog * 0.8);
+    this.fog.put('deck', deck);
+    // The glow comes from the clouds behind that ceiling by day; at night from the lamps below it.
+    this.bloom.intensity = 0.5 * (1 - deck * (1 - clamp(this.night, 0, 1)));
+    this.fog.put('gray', 1 - under * (0.34 * rain + 0.2 * smoothstep(clouds, 0.8, 1)));
+    this.fog.put('drift', this.clock * this.now.wind * 0.0009);
+    this.falling.put('rain', this.still ? 0 : rain * under);
+    this.falling.put('snow', this.still ? 0 : snow * under);
+    this.falling.put('slant', clamp(this.now.wind / 110, 0.03, 0.5));
+    this.falling.put('clock', (this.clock += dt));
+    this.eye.put('flash', this.strike.flash);
+    this.eye.put('bolt', this.strike.bolt * under);
+    this.eye.put('boltAt', this.strike.at);
+    this.eye.put('seed', this.strike.seed);
     // Rays need air to show in, and it thins out with height.
-    this.eye.put('air', Math.exp(-this.altitude / 6500));
+    this.eye.put('air', Math.exp(-this.altitude / 6500) * (1 - gloom * under));
     const ahead = this.light.dot(this.camera.getWorldDirection(new THREE.Vector3()));
     this.eye.at.set(on.x / 2 + 0.5, on.y / 2 + 0.5, 0.0062, smoothstep(ahead, 0.05, 0.4));
     const c = this.lightColor,
@@ -487,6 +541,18 @@ export class Sky {
     this.renderer.render(this.air, this.airEye);
     this.renderer.setRenderTarget(null);
     this.composer.render(dt);
+  }
+
+  /** Moves the shown weather toward the real one. */
+  private bring(dt: number): void {
+    const k = this.settle ? 1 : 1 - Math.exp(-dt / 3);
+    if (dt > 0) this.settle = false;
+    for (const key of ['clouds', 'rain', 'snow', 'fog', 'wind', 'whiteGround'] as const)
+      this.now[key] += (this.weather[key] - this.now[key]) * k;
+    const { clouds, rain, snow } = this.now;
+    this.clouds.coverage = lerp(0.12, 0.42, clouds) + 0.08 * Math.max(rain, snow);
+    const drift = clamp(this.now.wind / 12, 0.4, 5);
+    this.clouds.localWeatherVelocity.set(0.00042 * drift, 0.00006 * drift);
   }
 
   private makeMoon() {
@@ -513,6 +579,7 @@ export class Sky {
 
   dispose(): void {
     this.composer.dispose();
+    this.birds.dispose();
     this.atmosphere?.dispose();
   }
 }

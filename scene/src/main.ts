@@ -3,8 +3,8 @@ import type { CreateSky } from '@/features/birds/scene';
 import { Stage } from './stage';
 
 /** Builds the sky for the app. Everything about three.js stays behind this function. */
-export const createSky: CreateSky = (back, front, events) => {
-  const stage = new Stage(back, front);
+export const createSky: CreateSky = (back, front, events, settled) => {
+  const stage = new Stage(back, front, settled);
   stage.onOpened = events.onOpened;
   stage.onTheme = events.onTheme;
   stage.onPerch = events.onVisitors;
@@ -20,6 +20,10 @@ export const createSky: CreateSky = (back, front, events) => {
       stage.panes = windows.filter((w) => w != null);
     },
     setPlace: (lat, lon) => stage.sky.setPlace(lat, lon),
+    setWeather: (weather) => {
+      stage.sky.weather = weather;
+    },
+    snapshot: () => stage.snapshot(),
     setFlock: (count) => {
       flock = count;
       // The first birds arrive once the sky is there.

@@ -30,6 +30,12 @@ export function SourcesScreen() {
           </View>
         ))}
       <Hairline />
+      <Pressable
+        onPress={() => Linking.openURL('https://open-meteo.com/')}
+        accessibilityRole="link"
+      >
+        <Text variant="caption">{t('sources.weather')}</Text>
+      </Pressable>
       <Text variant="caption">{t('sources.app')}</Text>
     </ScrollView>
   );

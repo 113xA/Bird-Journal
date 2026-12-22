@@ -231,6 +231,9 @@ export class Land {
     uOff: { value: new THREE.Vector2(START.x, START.z) },
     uLeaf: { value: LEAVES.map((v) => new THREE.Vector3(...v)) },
     uTime: { value: 0 },
+    uWet: { value: 0 },
+    uSnow: { value: 0 },
+    uGloom: { value: 0 },
   };
   private readonly near = new THREE.Group();
   private readonly shadows: THREE.Mesh;
@@ -276,18 +279,20 @@ export class Land {
     light: THREE.Vector3,
     sun: THREE.Color,
     night: number,
+    gloom: number,
   ): void {
     const u = this.uniforms;
     this.group.rotation.y = -heading;
     u.uLight.value.copy(light).applyAxisAngle(UP, heading);
     u.uSun.value.copy(sun);
     u.uNight.value = night;
+    u.uGloom.value = gloom;
     const t = (u.uTime.value += dt);
     // A slow drift: near things slide past far ones.
     u.uOff.value.set(START.x + 170 * Math.sin(t / 42), START.z + 60 * Math.sin(t / 59));
     // Trees are smaller than a pixel from up there.
     this.near.visible = camera.position.y < 3200;
-    this.shadows.visible = light.y > 0.02;
+    this.shadows.visible = light.y > 0.02 && gloom < 0.4;
   }
 
   /** Trees where the painting shows woods, hedges and lines of trees. */
@@ -402,16 +407,18 @@ export class Land {
         a = mix(a, vec3(0.070, 0.085, 0.040), smoothstep(40.0, 26.0, bank));
         vec3 slope = normalize(vN);
         a = mix(a, vec3(0.19, 0.175, 0.15) * (0.6 + 0.8 * noise(uv * 700.0, 700)), smoothstep(0.93, 0.86, slope.y + (noise(uv * 190.0, 190) - 0.5) * 0.12));
-        float up = max(uLight.y, 0.0), face = max(dot(slope, uLight), 0.0) * smoothstep(-0.02, 0.04, uLight.y);
+        a *= 1.0 - 0.30 * uWet;
+        a = mix(a, vec3(0.62, 0.66, 0.72), uSnow * smoothstep(0.80, 0.95, slope.y) * (0.72 + 0.28 * noise(uv * 300.0, 300)));
+        float up = max(uLight.y, 0.0), face = max(dot(slope, uLight), 0.0) * smoothstep(-0.02, 0.04, uLight.y) * (1.0 - 0.85 * uGloom);
         // Clouds passing over dapple the fields.
         float shade = smoothstep(0.42, 0.62, noise(wide * 23.0 + uTime * 0.004, 23) * 0.65 + noise(wide * 51.0 + uTime * 0.006, 51) * 0.35);
-        vec3 lit = a * (uSun * face * mix(1.0, 0.35, shade) + ambient(uSun, up)) / 3.14159;
+        vec3 lit = a * (uSun * face * mix(1.0, 0.35, shade) + ambient(uSun, up) * (1.0 + 0.6 * uGloom)) / 3.14159;
         vec3 V = normalize(cameraPosition - vW);
         float calm = 1.0 - smoothstep(1.0, 14.0, texel);
         vec2 wave = (vec2(noise(uv * 2048.0 + uTime * 0.5, 2048), noise(uv * 2048.0 + 40.0 - uTime * 0.4, 2048)) - 0.5) * 0.05 * calm;
         vec3 N = normalize(vec3(wave.x, 1.0, wave.y)), H = normalize(V + uLight);
         float F = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-        vec3 wet = vec3(0.32, 0.46, 0.66) * dot(uSun, vec3(0.33)) * (0.05 + 0.32 * up) * (0.12 + F) + uSun * pow(max(dot(N, H), 0.0), 380.0) * (0.4 + 3.0 * F);
+        vec3 wet = vec3(0.32, 0.46, 0.66) * dot(uSun, vec3(0.33)) * (0.05 + 0.32 * up) * (0.12 + F) + uSun * pow(max(dot(N, H), 0.0), 380.0) * (0.4 + 3.0 * F) * (1.0 - 0.98 * uGloom);
         float mist = (1.0 - exp(-dist / 15000.0)) * exp(-max(cameraPosition.y, 0.0) / 5000.0);
         vec3 airlight = (vec3(0.30, 0.42, 0.58) * dot(uSun, vec3(0.33)) * (0.13 + 0.8 * up) + uSun * 0.018) / 3.14159;
         // Thin mist lies along the river.
@@ -462,10 +469,11 @@ export class Land {
         int kind = int(vKind + 0.5); bool fir = kind == 15 || (kind > 5 && kind < 10);
         vec3 leaf = uLeaf[kind] * mix(vec3(0.82, 0.92, 1.0), vec3(1.30, 1.06, 0.86), vRand);
         leaf = mix(leaf, vec3(dot(leaf, vec3(0.3, 0.55, 0.15))), uNight * 0.75);
-        leaf *= 0.8 + 0.4 * fract(vRand * 13.0);
+        leaf *= (0.8 + 0.4 * fract(vRand * 13.0)) * (1.0 - 0.25 * uWet);
+        leaf = mix(leaf, vec3(0.60, 0.64, 0.70), uSnow * smoothstep(0.15, 0.75, n.y + t.b * 0.4) * 0.85);
         float up = max(uLight.y, 0.0), front = dot(n, uLight);
         float through = pow(max(dot(-vTo, uLight), 0.0), 3.0) * (fir ? 0.10 : 0.30);
-        vec3 lit = leaf * (uSun * (max(front * 0.8 + 0.2, 0.0) * ao + through * ao * ao) * smoothstep(-0.02, 0.05, uLight.y) + ambient(uSun, up) * (0.6 + 0.6 * n.y) * ao * 1.8) / 3.14159;
+        vec3 lit = leaf * (uSun * (max(front * 0.8 + 0.2, 0.0) * ao + through * ao * ao) * smoothstep(-0.02, 0.05, uLight.y) * (1.0 - 0.85 * uGloom) + ambient(uSun, up) * (1.0 + 0.6 * uGloom) * (0.6 + 0.6 * n.y) * ao * 1.8) / 3.14159;
         c = vec4(lit, a);
       }`,
       true,
@@ -684,7 +692,7 @@ export class Land {
     fragment: string,
     soft = false,
   ): THREE.Mesh {
-    const head = `precision highp float; precision highp int; uniform vec2 uOff; uniform vec3 uLight, uSun; uniform float uNight, uTime; ${COMMON}\n`;
+    const head = `precision highp float; precision highp int; uniform vec2 uOff; uniform vec3 uLight, uSun; uniform float uNight, uTime, uWet, uSnow, uGloom; ${COMMON}\n`;
     const mesh = new THREE.Mesh(
       geometry,
       new THREE.ShaderMaterial({

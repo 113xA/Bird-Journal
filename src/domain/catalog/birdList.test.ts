@@ -1,4 +1,11 @@
-import { climbAt, countLevels, filterBirds, type ListedBird, type ListFilter } from './birdList';
+import {
+  birdsToFind,
+  climbAt,
+  countLevels,
+  filterBirds,
+  type ListedBird,
+  type ListFilter,
+} from './birdList';
 
 const bird = (id: string, nameFr: string, nameEn: string, rarity: number | null): ListedBird => ({
   id,
@@ -72,5 +79,21 @@ describe('climbAt', () => {
     expect(climbAt(down, 1, score, 'rarity')).toEqual({ level: 'common', part: 1 });
     expect(climbAt(run, 1, score, 'name')).toBeNull();
     expect(climbAt([], 0, score, 'common')).toBeNull();
+  });
+});
+
+describe('birdsToFind', () => {
+  const away = { ...bird('ibis', 'Ibis sacré', 'Sacred Ibis', 12), homeId: 'EG', homeKm: 3000 };
+  const from = (seen: string[]) => birdsToFind([...birds, away], new Set(seen)).map((b) => b.id);
+
+  it('gives birds within reach that live in the place of the list', () => {
+    expect(from([])).toEqual(['owl', 'robin']);
+    expect(from(['robin'])).toEqual(['owl']);
+  });
+
+  it('goes on to rarer birds, then to birds from elsewhere', () => {
+    expect(from(['owl', 'robin'])).toEqual(['jay', 'egret']);
+    expect(from(['owl', 'robin', 'jay', 'egret'])).toEqual(['ibis']);
+    expect(from(['owl', 'robin', 'jay', 'egret', 'ibis'])).toEqual([]);
   });
 });

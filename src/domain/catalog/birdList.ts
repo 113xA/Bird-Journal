@@ -27,6 +27,17 @@ export interface ListFilter {
   lang: 'fr' | 'en';
 }
 
+/**
+ * The birds a found feather may come from: not seen yet, living where the list is about, and common
+ * enough to go and find. A place with none of those left gives its rarer birds, then its visitors.
+ */
+export function birdsToFind<B extends ListedBird>(birds: B[], seen: ReadonlySet<string>): B[] {
+  const missing = birds.filter((b) => !seen.has(b.id));
+  const local = missing.filter((b) => b.homeId == null);
+  const near = local.filter((b) => (b.rarity ?? 100) < 40);
+  return near.length ? near : local.length ? local : missing;
+}
+
 /** Rarity of a bird: where it was seen, else in the list being looked at. */
 export type ScoreOf = (b: ListedBird) => number | null;
 

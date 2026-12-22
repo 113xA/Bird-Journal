@@ -20,7 +20,6 @@
   },
   "birds": {
     "title": "Oiseaux",
-    "loading": "Le ciel arrive…",
     "neighbors": "Pays voisins",
     "world": "Monde",
     "otherCountry": "Autre pays…",
@@ -98,7 +97,8 @@
     },
     "feather": {
       "catch": "Attraper la plume",
-      "title": "Cette plume vous mène à"
+      "title": "Cette plume vous mène à",
+      "list": "À trouver dans la liste : {{place}}"
     },
     "close": "Fermer"
   },
@@ -269,6 +269,7 @@
   },
   "sources": {
     "intro": "Les données de l’application viennent de sources ouvertes. Chaque texte, image et enregistrement indique son auteur et sa licence.",
+    "weather": "Météo : Open-Meteo.com (CC BY 4.0). Votre position arrondie à une dizaine de kilomètres lui est envoyée pour afficher le temps qu’il fait.",
     "app": "Polices : Atkinson Hyperlegible Next et Newsreader (SIL Open Font License)."
   },
   "settings": {

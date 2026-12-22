@@ -28,12 +28,136 @@
         height: 100%;
         flex: 1;
       }
+      /* The loading screen: the last sky if there is one, else birds crossing a sky of the hour. */
+      #curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 30px;
+        color: #f4f8fc;
+        background: linear-gradient(var(--high), var(--mid) 58%, var(--low));
+        font:
+          800 34px/1 system-ui,
+          sans-serif;
+        letter-spacing: -0.02em;
+        transition:
+          opacity 0.9s,
+          visibility 0.9s;
+      }
+      #curtain[hidden] {
+        display: grid;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #curtain.last {
+        background: center / cover;
+      }
+      #curtain.last > * {
+        display: none;
+      }
+      #curtain p {
+        margin: 0;
+        text-shadow: 0 1px 14px rgb(8 20 40 / 0.45);
+      }
+      #curtain svg {
+        width: min(300px, 60vw);
+        overflow: visible;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        animation: curtain-glide 5s ease-in-out infinite alternate;
+      }
+      #curtain path {
+        transform-box: fill-box;
+        transform-origin: 50% 70%;
+        animation: curtain-flap 0.62s ease-in-out infinite alternate;
+      }
+      @keyframes curtain-flap {
+        to {
+          transform: scaleY(-0.45);
+        }
+      }
+      @keyframes curtain-glide {
+        from {
+          transform: translate(-14px, 7px);
+        }
+        to {
+          transform: translate(14px, -7px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #curtain svg,
+        #curtain path {
+          animation: none;
+        }
+      }
     </style>
   </head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="curtain" role="status" hidden>
+      <svg viewBox="0 0 300 110" aria-hidden="true">
+        <path d="M6 88Q22 70 34 86Q46 70 62 88" />
+        <path d="M66 60Q84 40 98 58Q112 40 130 60" style="animation-delay: -0.21s" />
+        <path d="M134 30Q154 6 170 28Q186 6 206 30" style="animation-delay: -0.4s" />
+        <path d="M196 66Q212 48 224 64Q236 48 252 66" style="animation-delay: -0.1s" />
+        <path d="M248 98Q261 84 271 96Q281 84 294 98" style="animation-delay: -0.52s" />
+      </svg>
+      <p>Bird Journal</p>
+    </div>
+    <script>
+      // Runs before the app is loaded, so the first thing on screen is a sky.
+      (() => {
+        const el = document.getElementById('curtain');
+        const hour = new Date().getHours();
+        const [high, mid, low] =
+          hour < 6 || hour > 20
+            ? ['#081120', '#14243c', '#2c3f58']
+            : hour < 9 || hour > 16
+              ? ['#33466e', '#8a6f8c', '#e0a27c']
+              : ['#2f6fb3', '#6fa8d8', '#b9d6ea'];
+        el.style.setProperty('--high', high);
+        el.style.setProperty('--mid', mid);
+        el.style.setProperty('--low', low);
+        window.curtain = {
+          raise: () => (el.hidden = false),
+          lift: () => (el.hidden = true),
+        };
+        // One picture is kept for every three hours of the day; the neighboring one is close enough.
+        const slot = () => Math.floor(new Date().getHours() / 3);
+        window.lastSky = {
+          read: () => {
+            for (const d of [0, 7, 1]) {
+              try {
+                const sky = JSON.parse(localStorage.getItem(`bj-sky-${(slot() + d) % 8}`));
+                if (sky) return sky;
+              } catch {}
+            }
+            return null;
+          },
+          save: (sky) => {
+            try {
+              localStorage.setItem(`bj-sky-${slot()}`, JSON.stringify(sky));
+            } catch {} // no room: the next visit gets the loading screen
+          },
+        };
+        if (location.pathname !== '/') return;
+        const sky = innerWidth > 860 ? window.lastSky.read() : null;
+        if (sky) {
+          el.className = 'last';
+          el.style.backgroundImage = `url(${sky.image})`;
+        }
+        window.curtain.raise();
+      })();
+    </script>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
   </body>
