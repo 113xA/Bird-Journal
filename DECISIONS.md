@@ -232,3 +232,6 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - A phone page is one glass window that does not move while its content scrolls: glass that follows scrolled elements would lag one frame behind.
 - The windows of a page have a fixed place in the scene (small, large), null when missing. Before, a page with one window took the glass of the small one.
 - A page is taken off the document before the next one has its windows. The scene then waits: measuring a detached element gave a window without size and corners that never recovered.
+- Android shows the sky of the website in a web view instead of a second 3D engine: the same look, no extra megabytes in the APK, and a better sky without a new build. It needs a connection the first time; the app itself works without. The website learns nothing but the request; Open-Meteo gets the position rounded to 10 km, as on the web.
+- On Android the shell draws one window and the navigator lives inside it. Its place never changes, so the glass in the web view and the pages on top cannot drift apart. The stack headers and the tab bar are gone: every page has its own title and way back, as on the web.
+- Every tab and page is declared in its layout: this Expo version shows nothing for a route that is not.

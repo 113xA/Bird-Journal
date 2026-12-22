@@ -15,6 +15,7 @@ jest.mock('./SightingsMap', () => ({
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), setParams: jest.fn() },
   useLocalSearchParams: () => ({}),
+  useFocusEffect: () => undefined,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,

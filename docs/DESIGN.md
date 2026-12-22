@@ -2,7 +2,7 @@
 
 Status: the direction is set in `docs/PLAN_V2.md` (approved 2026-12-21). This file describes that direction and keeps the parts of the earlier design that still apply.
 
-Milestone 9 gave the main page this look, milestone 10 every other page. Milestone 11 adds phones: done for the web app, the Android app has the new colors, type and components.
+Milestone 9 gave the main page this look, milestone 10 every other page. Milestone 11 brought it to phones, in the web app and the Android app.
 
 ## Subject, audience, job
 

@@ -27,6 +27,7 @@ export default defineConfig({
       name: 'sky-assets',
       closeBundle() {
         mkdirSync(join(out, 'sky'), { recursive: true });
+        cpSync(join(root, 'app.html'), join(out, 'app.html'));
         for (const [pack, files] of Object.entries(ASSETS))
           for (const f of files) cpSync(join(library, pack, 'assets', f), join(out, 'sky', f));
         const shape = readFileSync(join(library, 'three-clouds', 'assets', 'shape.bin'));

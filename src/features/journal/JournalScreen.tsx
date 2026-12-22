@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { isDated } from '@/domain/lifelist/lifelist';
 import type { Lang } from '@/i18n';
@@ -9,7 +9,6 @@ import { useBackupDue } from '@/features/backup/useBackupDue';
 import { formatDay } from '@/features/places/formatDay';
 import { displayNames } from '@/features/species/names';
 import { SpeciesRow } from '@/features/species/SpeciesRow';
-import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Chips } from '@/ui/Chips';
 import { Counted } from '@/ui/Counted';
@@ -70,12 +69,6 @@ export function JournalScreen() {
             <Chip key={y} label={String(y)} selected={year === y} onPress={() => setYear(y)} />
           ))}
         </Chips>
-      )}
-      {/* On the web the way to the settings is always there. */}
-      {Platform.OS !== 'web' && (
-        <View style={styles.settings}>
-          <Button label={t('settings.title')} onPress={() => router.push('/settings')} />
-        </View>
       )}
       {backupDue && (
         <Pressable
@@ -141,7 +134,6 @@ export function JournalScreen() {
 }
 
 const styles = StyleSheet.create({
-  settings: { alignSelf: 'flex-start' },
   reminder: { minHeight: minTouchTarget, justifyContent: 'center', marginTop: space.s },
   list: { paddingHorizontal: GUTTER, paddingTop: space.s, paddingBottom: space.xl },
   month: { paddingTop: space.l, paddingBottom: space.s },

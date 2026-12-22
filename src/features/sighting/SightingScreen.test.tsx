@@ -9,6 +9,7 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
   router: { canGoBack: () => true, back: () => mockBack() },
   useLocalSearchParams: () => ({ id: 'o1' }),
+  useFocusEffect: () => undefined,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,

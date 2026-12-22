@@ -5,7 +5,10 @@ import i18n from '@/i18n';
 import { RaritiesView } from './RaritiesView';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ router: { push: (p: unknown) => mockPush(p) } }));
+jest.mock('expo-router', () => ({
+  router: { push: (p: unknown) => mockPush(p) },
+  useFocusEffect: () => undefined,
+}));
 jest.mock('@/features/species/Thumb', () => ({ Thumb: () => null }));
 jest.mock('@/features/places/useRegionNames', () => ({
   useRegionNames: () =>

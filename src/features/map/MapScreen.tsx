@@ -115,6 +115,6 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: Platform.OS === 'web' ? 38 : 0,
+    borderRadius: Platform.OS === 'web' ? 38 : 24,
   },
 });

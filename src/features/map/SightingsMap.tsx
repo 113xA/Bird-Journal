@@ -47,6 +47,8 @@ export function SightingsMap({
       mapStyle={ONLINE_STYLE_URL}
       accessibilityLabel={accessibilityLabel}
       attribution
+      // Unlike a surface view, this one keeps to the round corners of the window.
+      androidView="texture"
     >
       <Camera ref={camera} initialViewState={{ center: [10, 48], zoom: 3 }} />
       <GeoJSONSource

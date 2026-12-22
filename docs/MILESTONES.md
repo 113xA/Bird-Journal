@@ -110,4 +110,6 @@ Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and 
       its side. Painted sky where the device cannot keep up.
 - [x] Windows closer together, glass that keeps its shape between pages, a button to see the view.
 - [ ] Seen on a real iPhone: only a narrow desktop browser was tested.
-- [ ] Android: the sky behind the app, vibration on ticks, a new build.
+- [x] Android: the sky behind the app, one glass window, the same six ways, the button to see the
+      view, vibration on ticks. Looked at in a browser with the native screens.
+- [ ] Android: seen on a real phone (smoothness, map corners, back gesture).

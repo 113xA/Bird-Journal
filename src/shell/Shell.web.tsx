@@ -1,15 +1,15 @@
 import './shell.css';
 
-import { DefaultTheme, router, ThemeProvider, usePathname } from 'expo-router';
+import { router, ThemeProvider, usePathname } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useLifeList } from '@/features/journal/useLifeList';
 import { ThemeContext } from '@/ui/theme';
-import { type Theme, themes } from '@/ui/tokens';
 import { readLastSky } from '@/web/curtain.web';
 
 import { type Fix, type Handlers, ShellContext, type ShellState } from './context.web';
+import { CLEAR, GLASS } from './glass';
 import { useSky } from './useSky.web';
 import { useWeather } from './useWeather.web';
 
@@ -46,18 +46,6 @@ const Icon = ({ d }: { d: string }) => (
     />
   </svg>
 );
-
-/** On glass there is no ground of its own; what lies on it is a sheet that lets some sky through. */
-const GLASS: Record<'light' | 'dark', Theme> = {
-  light: { ...themes.light, surface: 'rgba(238, 245, 251, 0.86)' },
-  dark: { ...themes.dark, surface: 'rgba(20, 30, 44, 0.86)' },
-};
-
-/** The navigator draws no ground either. */
-const CLEAR = {
-  ...DefaultTheme,
-  colors: { ...DefaultTheme.colors, background: 'transparent' },
-};
 
 const PLACE_KEY = 'bj-place';
 /** Where the sky was last seen from, so that every page opens under the right one. */

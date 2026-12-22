@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { type Conditions, FAIR, type Weather, weatherOf } from '@/domain/weather/weather';
 
+import { fetchWeather } from './fetchWeather';
+
 const KEY = 'bj-weather';
 const FRESH_MS = 15 * 60_000;
 /** Older than this, a fair day is a better guess. */
@@ -21,25 +23,14 @@ function kept(): Kept | null {
   }
 }
 
-/** Current conditions at a place, from Open-Meteo (CC BY 4.0, no key). */
-async function fetchWeather(place: string): Promise<Conditions> {
-  const [latitude = '', longitude = ''] = place.split(',');
-  const query = new URLSearchParams({
-    latitude,
-    longitude,
-    current: 'weather_code,cloud_cover,visibility,wind_speed_10m,snow_depth',
-  });
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`);
-  if (!res.ok) throw new Error(`Weather: ${res.status}`);
-  const { current } = (await res.json()) as { current?: Conditions };
-  if (!current) throw new Error('Weather: no current conditions');
-  const at = { place, at: Date.now(), now: current } satisfies Kept;
+async function lookOutside(place: string): Promise<Conditions> {
+  const now = await fetchWeather(place);
   try {
-    localStorage.setItem(KEY, JSON.stringify(at));
+    localStorage.setItem(KEY, JSON.stringify({ place, at: Date.now(), now } satisfies Kept));
   } catch {
     // No room: it is asked again next time.
   }
-  return current;
+  return now;
 }
 
 /**
@@ -58,7 +49,7 @@ export function useWeather(fix: { lat: number; lon: number } | null, active: boo
     const look = () => {
       const last = kept();
       if (document.hidden || (last?.place === place && Date.now() - last.at < FRESH_MS)) return;
-      fetchWeather(place).then(
+      lookOutside(place).then(
         (now) => live && setWeather(weatherOf(now)),
         () => undefined, // offline: what is shown stays
       );

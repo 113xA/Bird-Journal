@@ -9,6 +9,7 @@ const mockReview = jest.fn();
 const mockRun = jest.fn(() => Promise.resolve(1));
 const mockSave = jest.fn(() => Promise.resolve());
 const mockDb = {};
+jest.mock('expo-router', () => ({ router: {}, useFocusEffect: () => undefined }));
 jest.mock('@/db/DataProvider', () => ({ useJournal: () => mockDb, useReference: () => mockDb }));
 jest.mock('@/features/backup/files', () => ({ pickTable: () => mockPick() }));
 jest.mock('./ImportHistory', () => ({ ImportHistory: () => null }));

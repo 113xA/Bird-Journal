@@ -186,7 +186,7 @@ export function AddScreen() {
   }
   return (
     <Page
-      back={Platform.OS === 'web'}
+      back
       title={photo ? undefined : t('tabs.add')}
       kind={taxon ? 'whole' : 'list'}
       layout={photo ? 'photo' : undefined}

@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useJournal } from '@/db/DataProvider';
 import {
@@ -18,7 +17,12 @@ import { isDated } from '@/domain/lifelist/lifelist';
 import { RARITY_LEVELS, type RarityLevel } from '@/domain/rarity/score';
 import { formatDay } from '@/features/places/formatDay';
 import { observationById, restore, softDelete } from '@/features/journal/repo';
+import { useShell } from '@/shell/context';
+import { BigNumber } from '@/ui/BigNumber';
+import { Chip } from '@/ui/Chip';
+import { Chips } from '@/ui/Chips';
 import { Segmented } from '@/ui/Segmented';
+import { tap } from '@/ui/tap';
 import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
 import { minTouchTarget, space, typeScale } from '@/ui/tokens';
@@ -75,6 +79,12 @@ export function BirdsScreen() {
     [scoreOf, t],
   );
 
+  const { setFix, celebrate } = useShell();
+  const { fix } = list;
+  useEffect(() => {
+    if (fix) setFix(fix);
+  }, [fix, setFix]);
+
   const removeSighting = useCallback(
     async (bird: ListedBird, id: string) => {
       try {
@@ -127,6 +137,8 @@ export function BirdsScreen() {
   const saveNew = async (bird: ListedBird, tick: Omit<Tick, 'speciesId'>) => {
     const id = await saveTick(journal, list.ref, { ...tick, speciesId: bird.id });
     setTicking(null);
+    celebrate();
+    tap();
     setNotice({
       text: t('birds.added', { name: listedName(bird, lang) }),
       undo: () => softDelete(journal, id),
@@ -174,39 +186,36 @@ export function BirdsScreen() {
 
   const header = (
     <View style={styles.header} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
-      <View style={styles.chips}>
-        {LISTS.filter((l) => l !== 'neighbors' || list.hasNeighbors).map((l) => {
-          const selected = choice === l;
-          return (
-            <Pressable
-              key={l}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => go(l)}
-              style={[
-                styles.chip,
-                { borderColor: theme.action },
-                selected && { backgroundColor: theme.action },
-              ]}
-            >
-              <Text tone={selected ? 'onAction' : 'action'} weight="medium">
-                {l === 'neighbors' || l === 'world' ? t(`birds.${l}`) : (listName(l) ?? '…')}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.count}>
+        <View accessible style={styles.counted}>
+          <BigNumber value={seenHere} />
+          <Text variant="secondary">
+            {t('birds.of', { count: birds?.length ?? 0, total: num.format(birds?.length ?? 0) })}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(placeId ? `/region/${placeId}` : '/places')}
+          style={styles.link}
+        >
+          <Text tone="action" weight="medium">
+            {t('birds.places')}
+          </Text>
+        </Pressable>
       </View>
 
-      <View>
-        <Text variant="title" style={styles.big}>
-          {num.format(seenHere)}
-        </Text>
-        <Text variant="secondary">
-          {t('birds.of', { count: birds?.length ?? 0, total: num.format(birds?.length ?? 0) })}
-        </Text>
-      </View>
+      <Chips>
+        {LISTS.filter((l) => l !== 'neighbors' || list.hasNeighbors).map((l) => (
+          <Chip
+            key={l}
+            label={l === 'neighbors' || l === 'world' ? t(`birds.${l}`) : (listName(l) ?? '…')}
+            selected={choice === l}
+            onPress={() => go(l)}
+          />
+        ))}
+      </Chips>
 
-      <View>
+      <Chips>
         {[...RARITY_LEVELS].reverse().map((l) => {
           const n = counts[l];
           const width = n.total ? Math.max(n.seen ? 2 : 0, (n.seen / n.total) * 100) : 0;
@@ -216,10 +225,12 @@ export function BirdsScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: level === l }}
               onPress={() => setLevel(level === l ? null : l)}
-              style={styles.levelRow}
+              style={[styles.level, level === l && { backgroundColor: theme.well }]}
             >
               <View style={styles.levelLine}>
-                <Text style={styles.flex}>{t(`rarity.levels.${l}`)}</Text>
+                <Text variant="secondary" weight="medium">
+                  {t(`rarity.levels.${l}`)}
+                </Text>
                 <Text variant="secondary">{`${num.format(n.seen)} / ${num.format(n.total)}`}</Text>
               </View>
               <View style={[styles.bar, { backgroundColor: theme.hairline }]}>
@@ -230,17 +241,7 @@ export function BirdsScreen() {
             </Pressable>
           );
         })}
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push(placeId ? `/region/${placeId}` : '/places')}
-        style={styles.link}
-      >
-        <Text tone="action" weight="medium">
-          {t('birds.places')}
-        </Text>
-      </Pressable>
+      </Chips>
 
       <TextInput
         value={query}
@@ -253,7 +254,7 @@ export function BirdsScreen() {
         returnKeyType="search"
         style={[
           styles.input,
-          { color: theme.ink, borderColor: theme.hairline, fontFamily: fonts.regular },
+          { color: theme.ink, backgroundColor: theme.well, fontFamily: fonts.regular },
         ]}
       />
       <Text variant="caption">
@@ -278,7 +279,7 @@ export function BirdsScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: theme.surface }]} edges={['top']}>
+    <View style={styles.root}>
       <FlatList
         data={shown}
         keyExtractor={(b) => b.id}
@@ -337,30 +338,34 @@ export function BirdsScreen() {
           </Pressable>
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { padding: space.m, gap: space.m },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: {
-    minHeight: minTouchTarget,
-    paddingHorizontal: space.m,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: minTouchTarget / 2,
+  count: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  big: { fontSize: 44, lineHeight: 52 },
-  levelRow: { minHeight: minTouchTarget, justifyContent: 'center', gap: space.xs },
-  levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  counted: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  level: {
+    minWidth: 118,
+    minHeight: minTouchTarget,
+    justifyContent: 'center',
+    gap: space.xs,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+  },
+  levelLine: { flexDirection: 'row', justifyContent: 'space-between', gap: space.s },
+  bar: { height: 5, borderRadius: 3, overflow: 'hidden' },
   link: { minHeight: minTouchTarget, justifyContent: 'center' },
   input: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderRadius: 8,
+    minHeight: minTouchTarget,
+    borderRadius: minTouchTarget / 2,
     paddingHorizontal: space.m,
     fontSize: typeScale.body,
   },
@@ -368,9 +373,10 @@ const styles = StyleSheet.create({
   empty: { padding: space.m, gap: space.s },
   notice: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: space.s,
+    right: space.s,
+    bottom: space.s,
+    borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.m,

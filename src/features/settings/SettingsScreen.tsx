@@ -141,7 +141,7 @@ export function SettingsScreen() {
   );
 
   return (
-    <Page back={Platform.OS !== 'web'} title={t('settings.title')}>
+    <Page title={t('settings.title')}>
       <View style={styles.root}>
         <View style={styles.section}>
           <Text variant="heading" accessibilityRole="header">
