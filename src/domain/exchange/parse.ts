@@ -31,6 +31,7 @@ export interface ParsedRow {
   place: string | null;
   certainty: 'certain' | 'probable' | 'possible';
   isEscape: boolean;
+  heardOnly: boolean;
   externalId: string | null;
 }
 
@@ -216,6 +217,7 @@ export function parseTable(table: Table, columns: Columns = table.columns): Pars
       place: cell(r, 'place') || null,
       certainty: certaintyOf(cell(r, 'uncertain')),
       isEscape: (clean?.escape ?? false) || isYes(cell(r, 'escape')),
+      heardOnly: isYes(cell(r, 'heardOnly')),
       // An eBird submission is a whole checklist, so its id needs the species to be unique.
       externalId: !id ? null : table.origin === 'ebird' ? `${id}:${rawSci || name}` : id,
     });

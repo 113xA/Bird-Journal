@@ -274,3 +274,13 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Until the 3D sky is there, pages always have their frosted windows, also over the last sky.
 - A computer that was slow once is tried again after a week, and one that is slow today gets the picture for this visit.
 - Left as they are: a wrong species chosen for an imported name cannot be changed later; in the journal, the numbers of a single year count that year only.
+
+## Drive from the first start, and three limits gone, 2026-12-22
+
+- The app asks once, when it first opens, whether to save to Google Drive. "Not now" is kept on that device only, so another device still asks. Settings keeps the same button.
+- Drive on Android uses `@react-native-google-signin/google-signin` (free, MIT). Google's page cannot come back to an Android app the way it does on the web without a server, and the phone's own account picker renews its token by itself.
+- That library's Expo plugin is left out: without options it sets up Firebase, which this app does not use, and Android needs none of it.
+- The Android OAuth client is known to Google by package name and SHA-1. Its ID is not in the app, so a client made later works without a new build. It must be in the same Google Cloud project as the web client, for both to see the same private folder on Drive.
+- A species chosen for an imported name can be changed on the import page. The sightings imported under that name change too, except those given another species by hand since. The choice itself does not go to other devices, the corrected sightings do.
+- "Heard only" is read back from our own CSV.
+- On Android any country's list can be opened, and a bird of another day can be ticked in any country, as on the web.

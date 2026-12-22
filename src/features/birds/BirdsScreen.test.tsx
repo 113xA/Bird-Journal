@@ -67,8 +67,8 @@ jest.mock('./useBirds', () => {
       seenIds: new Set(mockSeen.keys()),
       scoreOf: (b: { rarity: number | null }) => b.rarity,
       lang: 'en',
-      countryNames: new Map([['BE', 'Belgique']]),
-      listName: () => 'Belgique',
+      countryNames: mockCountries,
+      listName: (c: string) => mockCountries.get(c) ?? 'Belgique',
       countryId: 'BE',
       hasNeighbors: false,
       fix: null,
@@ -81,6 +81,10 @@ jest.mock('./useBirds', () => {
 // Read by the mock factory above at render time.
 const mockBirds = birds;
 const mockSeen = seen;
+const mockCountries = new Map([
+  ['BE', 'Belgique'],
+  ['PE', 'Pérou'],
+]);
 
 beforeAll(() => i18n.changeLanguage('en'));
 
@@ -113,6 +117,30 @@ describe('BirdsScreen', () => {
     );
     expect(screen.getByText('Tawny Owl is on your list')).toBeTruthy();
     expect(screen.getByText('Undo')).toBeTruthy();
+  });
+
+  it('shows the list of another country, found without its accents', async () => {
+    await render(<BirdsScreen />);
+    await fireEvent.press(screen.getByText('Another country…'));
+    await fireEvent.changeText(screen.getByLabelText('Search a country'), 'perou');
+    await fireEvent.press(screen.getByText('Pérou'));
+    expect(screen.queryByLabelText('Search a country')).toBeNull();
+    expect(screen.getByText('Pérou')).toBeTruthy();
+    expect(screen.queryByText('Another country…')).toBeNull();
+  });
+
+  it('ticks a bird of another day in the country chosen', async () => {
+    await render(<BirdsScreen />);
+    await fireEvent.press(screen.getByLabelText('Tick Tawny Owl'));
+    await fireEvent.press(screen.getByText('I don’t remember'));
+    await fireEvent.press(screen.getByText('Not given'));
+    await fireEvent.press(screen.getByText('Pérou'));
+    await fireEvent.press(screen.getByText('Confirm'));
+    expect(saveTick).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ seen: { when: 'unknown', countryId: 'PE' } }),
+    );
   });
 
   it('a bird with several sightings opens its page', async () => {

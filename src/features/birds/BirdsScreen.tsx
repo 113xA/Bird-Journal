@@ -28,6 +28,7 @@ import { fonts, useTheme } from '@/ui/theme';
 import { minTouchTarget, space, typeScale } from '@/ui/tokens';
 
 import { BirdLine, ROW_HEIGHT } from './BirdLine';
+import { CountryPicker } from './CountryPicker';
 import { TickSheet } from './TickSheet';
 import { type Tick, saveTick } from './tick';
 import { type ListChoice, useBirds, useNotice } from './useBirds';
@@ -57,6 +58,7 @@ export function BirdsScreen() {
   const [query, setQuery] = useState('');
   /** The filters are behind a button, to leave the room to the birds. */
   const [filters, setFilters] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [ticking, setTicking] = useState<ListedBird | null>(null);
   const [notice, setNotice] = useNotice<Notice>();
 
@@ -153,8 +155,13 @@ export function BirdsScreen() {
     setLevel(null);
   };
 
+  const isCountry = !LISTS.some((l) => l === choice);
+  const countries = useMemo(
+    () => [...countryNames].sort((a, b) => a[1].localeCompare(b[1], lang)),
+    [countryNames, lang],
+  );
   // Where the "places" link leads: the country of the list, else the places list.
-  const placeId = choice === 'here' ? list.countryId : null;
+  const placeId = choice === 'here' ? list.countryId : isCountry ? choice : null;
 
   const renderItem = useCallback(
     ({ item }: { item: ListedBird }) => {
@@ -215,6 +222,11 @@ export function BirdsScreen() {
             onPress={() => go(l)}
           />
         ))}
+        <Chip
+          label={(isCountry && listName(choice)) || t('birds.otherCountry')}
+          selected={isCountry}
+          onPress={() => setChoosing(true)}
+        />
       </Chips>
 
       <View style={styles.search}>
@@ -327,15 +339,23 @@ export function BirdsScreen() {
         contentContainerStyle={{ paddingBottom: notice ? 120 : space.l }}
       />
 
+      {choosing && (
+        <CountryPicker
+          countries={countries}
+          onPick={(id) => {
+            go(id && id !== list.countryId ? id : 'here');
+            setChoosing(false);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+
       {ticking && (
         <TickSheet
           name={listedName(ticking, lang)}
           fix={list.fix}
-          here={
-            list.hereId
-              ? { id: list.hereId, name: list.countryNames.get(list.hereId) ?? list.hereId }
-              : null
-          }
+          here={list.hereId}
+          countries={countries}
           onSave={(tick) => saveNew(ticking, tick)}
           onDetails={() => {
             const id = ticking.id;

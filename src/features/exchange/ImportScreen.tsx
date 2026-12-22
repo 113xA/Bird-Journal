@@ -1,15 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import type { Columns, Table } from '@/domain/exchange/formats';
 import type { Skip } from '@/domain/exchange/parse';
-import type { UnmatchedName } from '@/domain/exchange/plan';
+import { nameKey, type UnmatchedName } from '@/domain/exchange/plan';
 import { pickTable } from '@/features/backup/files';
-import { SpeciesPicker } from '@/features/observe/SpeciesPicker';
 import { formatDay } from '@/features/places/formatDay';
 import { displayNames } from '@/features/species/names';
 import type { Lang } from '@/i18n';
@@ -33,6 +31,7 @@ import {
   suggestFor,
 } from './importFile';
 import { ImportHistory } from './ImportHistory';
+import { MatchedNames, MatchPicker } from './MatchedNames';
 
 interface Opened {
   fileName: string;
@@ -120,6 +119,7 @@ export function ImportScreen() {
             <Text variant="secondary">{t('exchange.intro')}</Text>
             <Button label={t('exchange.pick')} onPress={pick} primary />
             <ImportHistory />
+            <MatchedNames />
           </>
         )}
         {state.kind === 'busy' && <Text accessibilityLiveRegion="polite">{state.text}</Text>}
@@ -137,6 +137,7 @@ export function ImportScreen() {
             opened={state.opened}
             review={state.review}
             onMap={(name, taxonId) => map(state.opened, name, taxonId)}
+            onChanged={() => run(t('exchange.reading'), () => toReview(state.opened))}
             onConfirm={(withDuplicates) => confirm(state.opened, state.review, withDuplicates)}
             onPickOther={pick}
           />
@@ -163,11 +164,13 @@ interface ReviewProps {
   opened: Opened;
   review: Review;
   onMap: (name: UnmatchedName, taxonId: string) => void;
+  /** Another species was chosen for a name. */
+  onChanged: () => void;
   onConfirm: (withDuplicates: boolean) => void;
   onPickOther: () => void;
 }
 
-function ReviewStep({ opened, review, onMap, onConfirm, onPickOther }: ReviewProps) {
+function ReviewStep({ opened, review, onMap, onChanged, onConfirm, onPickOther }: ReviewProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { file, plan } = review;
@@ -259,6 +262,11 @@ function ReviewStep({ opened, review, onMap, onConfirm, onPickOther }: ReviewPro
         </View>
       )}
 
+      <MatchedNames
+        file={{ origin: file.origin, names: new Set(file.rows.map(nameKey)) }}
+        onChanged={onChanged}
+      />
+
       {file.skipped.length > 0 && (
         <View style={styles.group}>
           <Hairline />
@@ -287,38 +295,17 @@ function ReviewStep({ opened, review, onMap, onConfirm, onPickOther }: ReviewPro
       )}
       <Button label={t('exchange.pickOther')} onPress={onPickOther} />
 
-      <Modal
-        visible={searching != null}
-        animationType="slide"
-        onRequestClose={() => setSearching(null)}
-      >
-        <SafeAreaView style={[styles.fill, { backgroundColor: theme.surface }]}>
-          <View style={styles.modalHead}>
-            <Text weight="bold" style={styles.fill} accessibilityRole="header">
-              {t('exchange.mapTitle', { name: searching?.key })}
-            </Text>
-            <Pressable
-              onPress={() => setSearching(null)}
-              accessibilityRole="button"
-              style={styles.close}
-            >
-              <Text tone="action" weight="bold">
-                {t('common.cancel')}
-              </Text>
-            </Pressable>
-          </View>
-          {searching && (
-            <SpeciesPicker
-              regionId={null}
-              initialQuery={searching.name ?? searching.sci?.split(' ')[0]}
-              onPick={(taxon) => {
-                setSearching(null);
-                onMap(searching, taxon.id);
-              }}
-            />
-          )}
-        </SafeAreaView>
-      </Modal>
+      {searching && (
+        <MatchPicker
+          name={searching.key}
+          initialQuery={searching.name ?? searching.sci?.split(' ')[0]}
+          onPick={(taxonId) => {
+            setSearching(null);
+            onMap(searching, taxonId);
+          }}
+          onClose={() => setSearching(null)}
+        />
+      )}
     </>
   );
 }
@@ -367,6 +354,5 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', minHeight: minTouchTarget },
   unmatched: { paddingVertical: space.s },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingTop: space.xs },
-  modalHead: { flexDirection: 'row', alignItems: 'center', padding: space.m, gap: space.m },
   close: { minHeight: minTouchTarget, justifyContent: 'center', paddingHorizontal: space.s },
 });

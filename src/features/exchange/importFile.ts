@@ -117,6 +117,36 @@ export async function saveMapping(
 }
 
 /**
+ * Corrects a choice, also in the sightings imported under that name. One the user has given another
+ * species since keeps it.
+ * shortcut: the choice itself stays on this device, only the sightings sync; give name_mapping an
+ * updatedAt when people import on several devices.
+ */
+export function changeMapping(
+  journal: JournalDb,
+  { origin, rawName, taxonId: before }: typeof nameMapping.$inferSelect,
+  taxonId: string,
+): void {
+  journal.transaction((tx) => {
+    tx.update(nameMapping)
+      .set({ taxonId })
+      .where(and(eq(nameMapping.origin, origin), eq(nameMapping.rawName, rawName)))
+      .run();
+    tx.update(observation)
+      .set({ taxonId, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(observation.origin, origin as ImportOrigin),
+          eq(observation.taxonRaw, rawName),
+          eq(observation.taxonId, before),
+          isNull(observation.deletedAt),
+        ),
+      )
+      .run();
+  });
+}
+
+/**
  * The file gives wall-clock time only. It keeps that time, with this device's offset on that day;
  * the app never converts it, so the day and hour stay as written.
  */
@@ -180,6 +210,7 @@ export async function runImport(
       notes: r.notes,
       certainty: r.certainty,
       isEscape: r.isEscape,
+      heardOnly: r.heardOnly,
       origin: file.origin,
       externalId: r.externalId,
       importBatchId: batchId,

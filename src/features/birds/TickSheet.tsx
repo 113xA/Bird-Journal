@@ -10,6 +10,7 @@ import { Text } from '@/ui/Text';
 import { fonts, useTheme } from '@/ui/theme';
 import { minTouchTarget, radius, space, typeScale } from '@/ui/tokens';
 
+import { CountryPicker } from './CountryPicker';
 import type { Seen, Tick } from './tick';
 
 type When = Seen['when'];
@@ -20,20 +21,22 @@ interface Props {
   name: string;
   fix: Fix | null;
   /** The country you are in, for a bird seen another day. */
-  here: { id: string; name: string } | null;
+  here: string | null;
+  countries: [string, string][];
   /** Rejects when the sighting is not saved; the sheet then stays open. */
   onSave: (tick: Omit<Tick, 'speciesId'>) => Promise<void>;
   onDetails: () => void;
   onClose: () => void;
 }
 
-/** Bottom sheet to tick a bird: when it was seen, in this country or not, heard only. */
-export function TickSheet({ name, fix, here, onSave, onDetails, onClose }: Props) {
+/** Bottom sheet to tick a bird: when it was seen, in which country, heard only. */
+export function TickSheet({ name, fix, here, countries, onSave, onDetails, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [when, setWhen] = useState<When>('now');
   const [day, setDay] = useState('');
-  const [inHere, setInHere] = useState(here != null);
+  const [countryId, setCountryId] = useState(here);
+  const [choosing, setChoosing] = useState(false);
   const [heardOnly, setHeardOnly] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
 
@@ -44,7 +47,6 @@ export function TickSheet({ name, fix, here, onSave, onDetails, onClose }: Props
   const save = async () => {
     if (state === 'saving' || (when === 'day' && !dayValid)) return;
     setState('saving');
-    const countryId = inHere ? (here?.id ?? null) : null;
     const seen: Seen =
       when === 'now'
         ? { when, fix }
@@ -100,17 +102,17 @@ export function TickSheet({ name, fix, here, onSave, onDetails, onClose }: Props
             </View>
           )}
           {when === 'unknown' && <Text variant="secondary">{t('birds.card.undated')}</Text>}
-          {when !== 'now' && here && (
-            <View style={styles.row}>
+          {when !== 'now' && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setChoosing(true)}
+              style={styles.row}
+            >
               <Text style={styles.flex}>{t('birds.card.country')}</Text>
-              <Text variant="secondary">{here.name}</Text>
-              <Switch
-                accessibilityLabel={here.name}
-                value={inHere}
-                onValueChange={setInHere}
-                trackColor={{ true: theme.action }}
-              />
-            </View>
+              <Text tone="action" weight="medium">
+                {countries.find(([id]) => id === countryId)?.[1] ?? t('birds.card.noCountry')}
+              </Text>
+            </Pressable>
           )}
           <View style={styles.row}>
             <Text style={styles.flex}>{t('birds.card.heard')}</Text>
@@ -132,6 +134,17 @@ export function TickSheet({ name, fix, here, onSave, onDetails, onClose }: Props
           <Button label={t('birds.card.cancel')} onPress={onClose} />
         </View>
       </View>
+      {choosing && (
+        <CountryPicker
+          countries={countries}
+          none={t('birds.card.noCountry')}
+          onPick={(id) => {
+            setCountryId(id);
+            setChoosing(false);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </Modal>
   );
 }

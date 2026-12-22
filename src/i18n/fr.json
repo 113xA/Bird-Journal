@@ -103,7 +103,8 @@
       "list": "À trouver dans la liste : {{place}}"
     },
     "close": "Fermer",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "searchCountry": "Chercher un pays"
   },
   "journal": {
     "title": "Journal",
@@ -295,7 +296,10 @@
       "savedAt": "Sauvegardé sur Drive le {{date}}.",
       "waiting": "Pas encore sauvegardé sur Drive.",
       "signInFailed": "La connexion à Google a échoué.",
-      "unreadable": "La copie sur Drive est illisible. Elle est restée telle quelle et rien n’y est sauvegardé. Fermez l’app et rouvrez-la pour avoir la dernière version."
+      "unreadable": "La copie sur Drive est illisible. Elle est restée telle quelle et rien n’y est sauvegardé. Fermez l’app et rouvrez-la pour avoir la dernière version.",
+      "askTitle": "Sauvegarder votre journal sur Google Drive ?",
+      "ask": "Chaque oiseau ajouté ou modifié y est alors sauvegardé tout seul, et arrive aussi sur vos autres appareils. L’app ne voit que son propre dossier privé.",
+      "later": "Plus tard"
     }
   },
   "stats": {
@@ -711,7 +715,11 @@
     "undoAsk_one": "Retirer {{count}} observation de votre journal ?",
     "undoAsk_other": "Retirer {{count}} observations de votre journal ?",
     "undoConfirm": "Retirer",
-    "exportFailed": "L’export a échoué. {{message}}"
+    "exportFailed": "L’export a échoué. {{message}}",
+    "matched": "Noms que vous avez associés",
+    "matchedWhy": "Si vous choisissez une autre espèce, les observations déjà importées sous ce nom changent aussi.",
+    "matchedFailed": "L’espèce n’a pas pu être changée. Réessayez.",
+    "change": "Changer l’espèce"
   },
   "sighting": {
     "title": "Observation",

@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 
 import { DataProvider } from '@/db/DataProvider';
 import { useAutoSave } from '@/features/backup/autoSave';
+import { DrivePrompt } from '@/features/backup/DrivePrompt';
 import { Shell } from '@/shell/Shell';
 
 function AutoSave() {
@@ -51,6 +52,7 @@ export default function RootLayout() {
           <Stack.Screen name="import" />
           <Stack.Screen name="settings" />
         </Stack>
+        <DrivePrompt />
       </Shell>
     </DataProvider>
   );

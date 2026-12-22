@@ -25,6 +25,7 @@ export type Field =
   | 'secondHand'
   | 'uncertain'
   | 'escape'
+  | 'heardOnly'
   | 'observer';
 
 /** Column index per field. */
@@ -100,6 +101,7 @@ const HEADERS: Record<Field, string[]> = {
   secondHand: ['Donnée de seconde main', 'SECOND_HAND'],
   uncertain: ['uncertain', 'unsure', 'is uncertain', 'Incertain', 'onzeker', 'Certainty'],
   escape: ['escape', 'is escape', 'Échappé', 'ontsnapt'],
+  heardOnly: ['Heard Only'],
   observer: ['Nom', 'ID universel observateur', 'observer', 'waarnemer'],
 };
 

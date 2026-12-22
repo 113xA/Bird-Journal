@@ -21,8 +21,7 @@ Each milestone ends with a dev build, green CI and a short note here.
 - Verified by hand: the web app on Vercel loads, species search works, and Drive sign-in, backup
   and restore work on localhost and on Vercel.
 - Not yet done:
-  - Drive on Android. It needs an Android OAuth client, which needs the EAS keystore SHA-1, and
-    native sign-in.
+  - Drive on Android is in the app, but not tried: it needs the owner's Android OAuth client.
   - The Maestro add-flow test. It needs a device or emulator.
 
 ## 3. Map and stats (done, 2026-12-16)

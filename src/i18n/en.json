@@ -103,7 +103,8 @@
       "list": "To find in the list: {{place}}"
     },
     "close": "Close",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "searchCountry": "Search a country"
   },
   "journal": {
     "title": "Journal",
@@ -295,7 +296,10 @@
       "savedAt": "Saved to Drive on {{date}}.",
       "waiting": "Not saved to Drive yet.",
       "signInFailed": "Google sign-in failed.",
-      "unreadable": "The copy on Drive cannot be read. It was left as it is, and nothing is saved there. Close the app and open it again to get the latest version."
+      "unreadable": "The copy on Drive cannot be read. It was left as it is, and nothing is saved there. Close the app and open it again to get the latest version.",
+      "askTitle": "Save your journal to Google Drive?",
+      "ask": "Every bird you add or change is then saved there by itself, and your other devices get it too. The app only sees its own private folder.",
+      "later": "Not now"
     }
   },
   "stats": {
@@ -711,7 +715,11 @@
     "undoAsk_one": "Remove {{count}} sighting from your journal?",
     "undoAsk_other": "Remove {{count}} sightings from your journal?",
     "undoConfirm": "Remove",
-    "exportFailed": "The export failed. {{message}}"
+    "exportFailed": "The export failed. {{message}}",
+    "matched": "Names you matched",
+    "matchedWhy": "If you choose another species, the sightings already imported under this name change too.",
+    "matchedFailed": "The species could not be changed. Try again.",
+    "change": "Change the species"
   },
   "sighting": {
     "title": "Sighting",

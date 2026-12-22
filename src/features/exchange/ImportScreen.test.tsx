@@ -13,6 +13,7 @@ jest.mock('expo-router', () => ({ router: {}, useFocusEffect: () => undefined })
 jest.mock('@/db/DataProvider', () => ({ useJournal: () => mockDb, useReference: () => mockDb }));
 jest.mock('@/features/backup/files', () => ({ pickTable: () => mockPick() }));
 jest.mock('./ImportHistory', () => ({ ImportHistory: () => null }));
+jest.mock('./MatchedNames', () => ({ MatchedNames: () => null, MatchPicker: () => null }));
 jest.mock('@/features/observe/SpeciesPicker', () => ({ SpeciesPicker: () => null }));
 jest.mock('./importFile', () => {
   const { isUsable, readTable } = jest.requireActual('@/domain/exchange/formats');

@@ -107,6 +107,19 @@ export function SettingsScreen() {
       return { kind: 'message', text: t('backup.imported', plan.sightings) };
     });
 
+  const connect = () =>
+    run(async () => {
+      try {
+        if (await signInToDrive()) {
+          setLinked(true);
+          void saveNow(db);
+        }
+        return { kind: 'idle' };
+      } catch {
+        return { kind: 'message', text: t('backup.drive.signInFailed') };
+      }
+    });
+
   const busy = state.kind === 'busy';
   const button = (label: string, onPress: () => void, primary = false) => (
     <Button label={label} onPress={onPress} primary={primary} disabled={busy} />
@@ -167,7 +180,7 @@ export function SettingsScreen() {
                   disabled={saving === 'saving'}
                 />
               ) : (
-                button(t('backup.drive.connect'), () => void signInToDrive())
+                button(t('backup.drive.connect'), connect)
               )}
               {linked &&
                 button(t('backup.drive.stop'), () => {

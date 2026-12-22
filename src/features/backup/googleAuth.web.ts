@@ -75,10 +75,11 @@ function leave(extra: Record<string, string>): void {
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
 }
 
-/** Goes to Google's consent page. */
-export async function signInToDrive(): Promise<void> {
+/** Goes to Google's consent page. False: it is not done yet when this returns. */
+export async function signInToDrive(): Promise<boolean> {
   sessionStorage.removeItem(BACK_KEY);
   leave({});
+  return false;
 }
 
 /** Whether Google answers: leaving without a connection would end on the browser's error page. */

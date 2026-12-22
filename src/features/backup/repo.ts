@@ -25,7 +25,11 @@ const SCHEMA = { site, observation, photo, importBatch, nameMapping, badgeAward,
 const CHUNK = 200;
 
 /** Settings about this device's own copy on Drive: they stay out of every backup. */
-export const DEVICE_KEYS = { seen: 'drive.seen', dirty: 'drive.dirty' } as const;
+export const DEVICE_KEYS = {
+  seen: 'drive.seen',
+  dirty: 'drive.dirty',
+  asked: 'drive.asked',
+} as const;
 
 /** Every journal table. */
 export async function readTables(db: JournalDb): Promise<Tables> {

@@ -241,6 +241,10 @@ describe('exports', () => {
     const file = read(journalCsv(levels.map((certainty) => ({ ...row, certainty }))).slice(1));
     expect(file.rows.map((r) => r.certainty)).toEqual(levels);
   });
+  it('reads back that a bird was only heard', () => {
+    const file = read(journalCsv([row, { ...row, heardOnly: true }]).slice(1));
+    expect(file.rows.map((r) => r.heardOnly)).toEqual([false, true]);
+  });
   it('writes 19 plain columns for eBird and leaves out what it should', () => {
     const out = ebirdCsv([row, { ...row, certainty: 'possible' }, { ...row, origin: 'ebird' }]);
     expect(out).toMatchObject({ rows: 1, leftOut: 2 });

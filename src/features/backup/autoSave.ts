@@ -79,16 +79,16 @@ function saveToDrive(db: JournalDb): Promise<void> {
 /** Saves because the user asked for it: an old Google session is renewed first. */
 export async function saveNow(db: JournalDb): Promise<void> {
   await renewDrive();
-  if (await driveToken()) await saveToDrive(db);
+  if (await driveToken().catch(() => null)) await saveToDrive(db);
   else setStatus(driveLost() ? 'signedOut' : 'failed');
 }
 
 async function save(db: JournalDb): Promise<void> {
-  const token = await driveToken();
-  // A token that ran out is renewed the next time the app opens.
-  if (!token) return setStatus(driveLost() ? 'signedOut' : 'idle');
-  setStatus('saving');
   try {
+    const token = await driveToken();
+    // On the web a token that ran out is renewed the next time the app opens.
+    if (!token) return setStatus(driveLost() ? 'signedOut' : 'idle');
+    setStatus('saving');
     void rememberAccount(token);
     let before = changes;
     const now = new Date().toISOString();
