@@ -23,6 +23,9 @@ export interface ShellState {
   setFix: (fix: Fix) => void;
 }
 
+/** Where the two windows of a page become one: the same width as in the style sheets. */
+export const NARROW = '(max-width: 860px), (max-height: 480px)';
+
 export const ShellContext = createContext<ShellState | null>(null);
 
 export function useShell(): ShellState {
@@ -52,8 +55,18 @@ export function useWindows(
     useCallback(() => {
       const sky = skyRef.current;
       if (!running || !sky) return;
-      sky.setWindows(windows.map((w) => w.current));
+      // On a phone the page is one window with everything in it.
+      const narrow = matchMedia(NARROW);
+      const pour = () =>
+        sky.setWindows(
+          narrow.matches
+            ? [null, windows[1]?.current?.parentElement ?? null]
+            : windows.map((w) => w.current),
+        );
+      pour();
       if (level) sky.climb(level, 0.2);
+      narrow.addEventListener('change', pour);
+      return () => narrow.removeEventListener('change', pour);
       // The refs stay the same; `split` tells when another one is filled.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [skyRef, running, level, split]),

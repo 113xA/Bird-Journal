@@ -1,5 +1,7 @@
 {
   "tabs": {
+    "view": "Voir le paysage",
+    "viewEnd": "Revenir",
     "journal": "Journal",
     "places": "Lieux",
     "add": "Ajouter",

@@ -10,7 +10,7 @@ import { useLifeList } from '@/features/journal/useLifeList';
 import { usePlacedSightings } from '@/features/places/usePlacedSightings';
 import { SiteRows } from '@/features/sites/SiteRows';
 import { useSites } from '@/features/sites/useSites';
-import { BigNumber } from '@/ui/BigNumber';
+import { Counted } from '@/ui/Counted';
 import { Columns } from '@/ui/Columns';
 import { Hairline } from '@/ui/Hairline';
 import { Page } from '@/ui/Page';
@@ -66,13 +66,12 @@ export function StatsView({ header }: { header: ReactNode }) {
   const aside = (
     <>
       {header}
-      <View
-        style={styles.big}
-        accessible
-        accessibilityLabel={`${sum.species} ${t('stats.unit.species', { count: sum.species })}`}
-      >
-        <BigNumber value={sum.species} />
-        <Text variant="secondary">{t('stats.unit.species', { count: sum.species })}</Text>
+      <View style={styles.big}>
+        <Counted
+          value={sum.species}
+          unit={t('stats.unit.species', { count: sum.species })}
+          label={`${sum.species} ${t('stats.unit.species', { count: sum.species })}`}
+        />
       </View>
       <View style={styles.totals}>
         <Total value={sum.sightings} unit={t('stats.unit.sightings', { count: sum.sightings })} />
@@ -235,8 +234,8 @@ function Bars({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space.s },
   big: { marginTop: space.m },
+  section: { gap: space.s },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.m },
   total: { flexGrow: 1 },
   wrapped: {

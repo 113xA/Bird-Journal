@@ -1,5 +1,7 @@
 {
   "tabs": {
+    "view": "See the view",
+    "viewEnd": "Back to the birds",
     "journal": "Journal",
     "places": "Places",
     "add": "Add",

@@ -36,8 +36,15 @@ function loadScene(): Promise<CreateSky> {
   return script;
 }
 
-/** Phones and tablets get the plain page until milestone 11 tunes the scene for them. */
-const suited = () => innerWidth > 860 && matchMedia('(hover: hover) and (pointer: fine)').matches;
+const SLOW_KEY = 'sky-too-slow';
+const WEEK_MS = 7 * 24 * 3600_000;
+/** Not on a device that was too slow for it this week, nor for someone who is saving data. */
+const suited = () => {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return (
+    !connection?.saveData && Date.now() - Number(localStorage.getItem(SLOW_KEY) ?? 0) > WEEK_MS
+  );
+};
 
 /** On a slow connection the page opens without its sky after this long. */
 const PATIENCE_MS = 10_000;
@@ -52,7 +59,7 @@ export function useSky(
   ready: boolean,
   back: RefObject<HTMLCanvasElement | null>,
   front: RefObject<HTMLCanvasElement | null>,
-  events: Omit<SkyEvents, 'onOpened'>,
+  events: Omit<SkyEvents, 'onOpened' | 'onFailed'>,
 ) {
   const skyRef = useRef<SkyScene | null>(null);
   const [open, setOpen] = useState(false);
@@ -105,6 +112,18 @@ export function useSky(
           front.current,
           {
             onOpened: () => setOpen(true),
+            onFailed: (why) => {
+              if (why === 'slow') localStorage.setItem(SLOW_KEY, String(Date.now()));
+              // After the frame that failed, which still uses it.
+              setTimeout(() => {
+                if (!live) return;
+                skyRef.current?.dispose();
+                skyRef.current = null;
+                setRunning(false);
+                setOpen(false);
+                setWithout(true);
+              });
+            },
             onTheme: (dark) => {
               darkNow.current = dark;
               latest.current.onTheme(dark);

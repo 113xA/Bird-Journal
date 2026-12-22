@@ -15,7 +15,10 @@ export const VISITORS = ['Erithacus rubecula', 'Cyanistes caeruleus', 'Turdus me
  * loaded once the list is usable: the app only knows this interface.
  */
 export interface SkyScene {
-  /** Elements to pour in glass: null leaves a window out. The glass flows there from where it was. */
+  /**
+   * Elements to pour in glass, the small window first: null where the page has none. The glass of
+   * each flows there from where it was.
+   */
   setWindows(windows: (HTMLElement | null)[]): void;
   /** Where the sky is seen from. */
   setPlace(lat: number, lon: number): void;
@@ -25,6 +28,8 @@ export interface SkyScene {
   setFlock(count: number): void;
   /** Whether birds may lose a feather: only where it can be caught. */
   setFeathers(on: boolean): void;
+  /** The windows make way for the view, or come back. */
+  setPeek(on: boolean): void;
   /** Climb to a bird's place in the sky: its level, and how far through that level it is, 0–1. */
   climb(level: RarityLevel, part: number): void;
   /** A species was ticked there: the glass ripples and a bird joins the flock. */
@@ -49,6 +54,8 @@ export interface SkyScene {
 export interface SkyEvents {
   /** There is something to see from now on. */
   onOpened(): void;
+  /** This device cannot draw the sky, or only as a slide show: the page goes on without it. */
+  onFailed(why: 'broken' | 'slow'): void;
   /** The sky turned dark or light: the text on the glass follows. */
   onTheme(dark: boolean): void;
   /** Where each visitor sits; null while it is not there. */

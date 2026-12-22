@@ -205,11 +205,60 @@
     color: var(--ink);
     font-family: var(--semi);
   }
+  .ways svg {
+    display: none;
+  }
   .ways button:focus-visible,
+  .view:focus-visible,
   .back:focus-visible,
   .page .inside :focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
+  }
+
+  /* The windows out of the way, to look at the sky. */
+  .pages {
+    transition:
+      opacity 0.35s,
+      visibility 0s;
+  }
+  &.peek .pages,
+  &.peek .ways {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.35s,
+      visibility 0s 0.35s;
+  }
+  .ways {
+    transition: opacity 0.35s;
+  }
+  &.plain .view {
+    display: none;
+  }
+  .view {
+    position: fixed;
+    z-index: 4;
+    right: 4.6vw;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 50px;
+    height: 50px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 25px;
+    color: var(--ink);
+    font: 400 16px/1 var(--semi);
+    cursor: pointer;
+    background: var(--sheet);
+    backdrop-filter: blur(26px) saturate(1.5);
+    box-shadow:
+      0 14px 44px rgb(4 12 24 / 0.28),
+      inset 0 1.5px 1px rgb(255 255 255 / 0.6),
+      inset 0 -1px 1px rgb(255 255 255 / 0.25);
   }
 
   /* One or two windows of a page. The birds sit on their upper edge. */
@@ -217,10 +266,10 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: minmax(270px, 23vw) minmax(480px, min(56vw, 1180px));
-    justify-content: space-between;
-    align-items: center;
-    padding: 58px 4.6vw 92px;
+    grid-template-columns: minmax(270px, 24vw) minmax(480px, 1fr);
+    column-gap: 20px;
+    align-items: start;
+    padding: 58px max(4.6vw, (100% - 1560px) / 2) 92px;
   }
   .page > .pane {
     display: flex;
@@ -239,7 +288,7 @@
     justify-content: end;
   }
   .page.photo {
-    grid-template-columns: minmax(320px, 33vw) minmax(480px, min(50vw, 1040px));
+    grid-template-columns: minmax(320px, 36vw) minmax(480px, 1fr);
   }
   .page.photo > aside {
     height: 100%;
@@ -261,6 +310,7 @@
   /* The navigator keeps the other tabs under the page in front, and pages are transparent. */
   .pages [inert] {
     visibility: hidden;
+    opacity: 0; /* the credits of the map set their own visibility */
   }
   .inside,
   .inside * {
@@ -331,51 +381,130 @@
     backdrop-filter: blur(14px);
   }
 
-  @media (max-width: 860px) {
+  /* A phone: one window with everything in it, a strip of sky above and the ways below. */
+  @media (max-width: 860px), (max-height: 480px) {
+    --low: max(8px, env(safe-area-inset-bottom) - 12px);
+    --dock: calc(var(--low) + 68px);
+
     .number {
-      font-size: 92px;
+      font-size: 56px;
     }
-    .ways {
-      max-width: calc(100vw - 20px);
-    }
-    .ways button {
-      padding: 10px 12px;
-      font-size: 15px;
-    }
-    .ways {
-      width: max-content;
-      overflow: auto hidden;
-      scrollbar-width: none;
+    .page,
+    .page.single,
+    .page.photo,
+    .page.story,
+    .sky-page {
+      inset: calc(env(safe-area-inset-top) + 62px) 8px calc(var(--dock) + 2px);
+      border-radius: 32px;
     }
     .page,
     .page.single,
     .page.photo,
     .page.story {
       display: block;
+      padding: 0;
       overflow: hidden auto;
-      padding: 14px 14px 96px;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    .page.fill {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .page.story {
+      bottom: var(--low);
     }
     .page > .pane {
-      border-radius: 34px;
+      border-radius: 0;
       max-height: none;
-    }
-    .page > .pane + .pane {
-      margin-top: 14px;
-    }
-    .page > main {
-      height: 84dvh;
-    }
-    .page.photo > aside {
-      height: 76dvh;
-    }
-    .page > main:has(> .flow) {
       height: auto;
     }
+    .page.fill > aside {
+      flex: none;
+    }
+    .page.fill > main {
+      flex: 1;
+      min-height: 0;
+    }
+    .page.photo > aside {
+      height: 58dvh;
+    }
+    .page.photo.fill > aside {
+      height: 24dvh;
+    }
+    .page.photo.fill > main {
+      padding-top: 12px;
+    }
+    .inside * {
+      scrollbar-width: none;
+    }
+    &.plain .pane {
+      background: none;
+      backdrop-filter: none;
+    }
+    &.plain .page,
+    &.plain .sky-page {
+      background: var(--sheet);
+      backdrop-filter: blur(26px) saturate(1.4);
+    }
     .inside.flow {
-      padding: 22px 20px 40px;
+      padding: 20px 20px 32px;
+    }
+    aside > .inside.flow {
+      padding: 18px 20px 6px;
     }
     .head {
-      padding: 20px 20px 4px;
+      padding: 18px 20px 4px;
+    }
+
+    .ways {
+      left: 8px;
+      right: 8px;
+      bottom: var(--low);
+      transform: none;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+      padding: 5px;
+      border-radius: 30px;
+    }
+    .ways button {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      min-width: 0;
+      padding: 7px 0 6px;
+      border-radius: 25px;
+      font-size: 11px;
+      line-height: 14px;
+    }
+    .ways svg {
+      display: block;
+    }
+    .view {
+      top: calc(env(safe-area-inset-top) + 9px);
+      right: 10px;
+      bottom: auto;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 11px;
+    }
+  }
+  /* A phone on its side: no room for sky above the window, so the view is beside it. */
+  @media (max-height: 480px) {
+    .page,
+    .page.single,
+    .page.photo,
+    .page.story,
+    .sky-page {
+      inset: 8px calc(env(safe-area-inset-right) + 62px) calc(var(--dock) + 2px)
+        calc(env(safe-area-inset-left) + 8px);
+    }
+    .ways {
+      left: calc(env(safe-area-inset-left) + 8px);
+      right: calc(env(safe-area-inset-right) + 62px);
     }
   }
   @media (prefers-reduced-motion: reduce) {

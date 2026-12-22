@@ -224,3 +224,11 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Rarity on a species page: the score of the rarest sighting, else the score in the country the list is set to, else at home. It sets the height of the sky.
 - On the web, Settings has no back button: it is in the navigation.
 - At night the online map uses OpenFreeMap "Fiord", by day "Liberty". Day or night follows the sky of the app, not the setting of the device.
+
+## Phones, 2026-12-22
+
+- The web app shows the 3D sky on phones too. It starts at a lower resolution without light shafts, and draws at half the frame rate while only the air moves, to save the battery.
+- A device that fails to draw the sky (shader error, lost context) or stays above 60 ms a frame falls back to the painted sky. A slow one is not asked again for a week. With data saving on, the sky is not loaded.
+- A phone page is one glass window that does not move while its content scrolls: glass that follows scrolled elements would lag one frame behind.
+- The windows of a page have a fixed place in the scene (small, large), null when missing. Before, a page with one window took the glass of the small one.
+- A page is taken off the document before the next one has its windows. The scene then waits: measuring a detached element gave a window without size and corners that never recovered.

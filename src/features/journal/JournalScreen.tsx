@@ -9,9 +9,10 @@ import { useBackupDue } from '@/features/backup/useBackupDue';
 import { formatDay } from '@/features/places/formatDay';
 import { displayNames } from '@/features/species/names';
 import { SpeciesRow } from '@/features/species/SpeciesRow';
-import { BigNumber } from '@/ui/BigNumber';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
+import { Chips } from '@/ui/Chips';
+import { Counted } from '@/ui/Counted';
 import { GUTTER, Page } from '@/ui/Page';
 import { Ring } from '@/ui/Ring';
 import { Text } from '@/ui/Text';
@@ -53,12 +54,13 @@ export function JournalScreen() {
 
   const aside = (
     <>
-      <View accessible accessibilityLabel={t('journal.speciesCount', { count: list.length })}>
-        <BigNumber value={list.length} />
-        <Text variant="secondary">{t('stats.unit.species', { count: list.length })}</Text>
-      </View>
+      <Counted
+        value={list.length}
+        unit={t('stats.unit.species', { count: list.length })}
+        label={t('journal.speciesCount', { count: list.length })}
+      />
       {years.length > 0 && (
-        <View style={styles.years}>
+        <Chips>
           <Chip
             label={t('journal.allYears')}
             selected={year == null}
@@ -67,7 +69,7 @@ export function JournalScreen() {
           {years.map((y) => (
             <Chip key={y} label={String(y)} selected={year === y} onPress={() => setYear(y)} />
           ))}
-        </View>
+        </Chips>
       )}
       {/* On the web the way to the settings is always there. */}
       {Platform.OS !== 'web' && (
@@ -139,7 +141,6 @@ export function JournalScreen() {
 }
 
 const styles = StyleSheet.create({
-  years: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.l },
   settings: { alignSelf: 'flex-start' },
   reminder: { minHeight: minTouchTarget, justifyContent: 'center', marginTop: space.s },
   list: { paddingHorizontal: GUTTER, paddingTop: space.s, paddingBottom: space.xl },

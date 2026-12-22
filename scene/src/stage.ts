@@ -38,24 +38,31 @@ export class Stage {
   readonly glass = new GlassPass();
   readonly feather: Feather;
   readonly perch: Perch;
-  /** Windows to pour in glass. */
-  private panes: HTMLElement[] = [];
+  /** Windows to pour in glass, each in its own place: null where a page has none. */
+  private panes: (HTMLElement | null)[] = [];
   /** Where the glass is now, and where it was when the windows last changed. */
   private readonly shown = Array.from({ length: MAX_PANES }, newFrame);
   private readonly from = Array.from({ length: MAX_PANES }, newFrame);
   private morph = 1;
+  /** The windows are out of the way, to look at the sky. */
+  private peek = false;
+  private gone = 0;
   /** Birds may lose a feather. */
   feathers = true;
   /** Null: the real time. */
   date: Date | null = null;
   onTheme: ((dark: boolean) => void) | null = null;
   onOpened: (() => void) | null = null;
+  /** The device cannot draw this sky, or only as a slide show. */
+  onFailed: ((why: 'broken' | 'slow') => void) | null = null;
   onFeather: ((at: { x: number; y: number } | null) => void) | null = null;
   /** Where the birds on the windows are, one entry per kind; null while it is not sitting. */
   onPerch: ((birds: ({ x: number; y: number } | null)[]) => void) | null = null;
   frameMs = 16;
+  /** A phone or a tablet: less to draw, and half the frames while nothing but the air moves. */
+  private readonly handheld = matchMedia('(pointer: coarse)').matches;
   /** Resolution, lowered while the device cannot keep up. */
-  scale = 1;
+  scale = this.handheld ? 0.78 : 1;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly sway = new THREE.Vector2();
@@ -87,6 +94,8 @@ export class Stage {
       depth: false,
       powerPreference: 'high-performance',
     });
+    this.renderer.debug.onShaderError = () => this.onFailed?.('broken');
+    back.addEventListener('webglcontextlost', this.lost);
     this.sky = new Sky(this.renderer);
     this.flock = new Flock(this.sky.airEye);
     this.sky.air.add(this.flock.group);
@@ -115,17 +124,25 @@ export class Stage {
     removeEventListener('resize', this.resize);
     removeEventListener('pointermove', this.point);
     document.removeEventListener('visibilitychange', this.wake);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.lost);
+    this.setPanes([]);
     this.sky.dispose();
     this.feather.dispose();
     this.renderer.dispose();
   }
 
   /** The glass flows from the windows it had to these. */
-  setPanes(panes: HTMLElement[]): void {
+  setPanes(panes: (HTMLElement | null)[]): void {
+    for (const el of this.panes) if (el) el.style.clipPath = '';
     if (panes.length === this.panes.length && panes.every((p, i) => p === this.panes[i])) return;
     this.panes = panes;
     this.shown.forEach((f, i) => Object.assign(this.from[i] ?? {}, f));
     this.morph = this.still ? 1 : 0;
+  }
+
+  setPeek(on: boolean): void {
+    this.peek = on;
+    this.perch.setClosed(on);
   }
 
   get opened(): boolean {
@@ -159,6 +176,10 @@ export class Stage {
     this.glass.uniforms.uRipple.value.set(x * k, y * k, 0, strength);
   }
 
+  private readonly lost = () => {
+    if (this.raf) this.onFailed?.('broken');
+  };
+
   private readonly wake = () => {
     this.last = 0;
   };
@@ -187,10 +208,13 @@ export class Stage {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.sky.ready) return;
     const raw = this.last ? now - this.last : 16;
+    const calm =
+      this.handheld && this.opened && this.morph === 1 && this.gone === (this.peek ? 1 : 0);
+    if (calm && raw < 28) return;
     this.last = now;
     const dt = Math.min(0.05, raw / 1000);
     this.frameMs += (raw - this.frameMs) * 0.05;
-    this.adapt(raw);
+    this.adapt(calm ? raw - 16.7 : raw);
     if (!this.opened) {
       this.opening = this.still
         ? 1
@@ -263,7 +287,12 @@ export class Stage {
     const shown = THREE.MathUtils.smoothstep(this.opening, 0.55, 1);
     this.morph = Math.min(1, this.morph + dt / MORPH);
     const part = 1 - Math.pow(1 - this.morph, 4);
-    const lift = (1 - shown) * 50;
+    const goal = this.peek ? 1 : 0;
+    this.gone = this.still
+      ? goal
+      : this.gone + (goal - this.gone) * (1 - Math.exp(-dt * (this.peek ? 7 : 5)));
+    if (Math.abs(goal - this.gone) < 0.004) this.gone = goal;
+    const lift = (1 - shown) * 50 + this.gone * 26;
     for (let i = 0; i < MAX_PANES; i++) {
       const el = this.panes[i];
       const shape = this.glass.shapes[i],
@@ -271,25 +300,37 @@ export class Stage {
         now = this.shown[i],
         from = this.from[i];
       if (!shape || !pane || !now || !from) continue;
-      if (el) {
-        const r = el.getBoundingClientRect();
+      const r = el?.getBoundingClientRect();
+      // A page on its way out is taken off the document before the next one has its windows: the
+      // glass waits where it is.
+      if (el && !r?.width) continue;
+      if (el && r) {
         const to: Frame = {
           x: r.left + r.width / 2,
           y: r.top + r.height / 2,
           w: r.width / 2,
           h: r.height / 2,
-          r: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+          r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
           there: 1,
         };
         // A window that was not there opens out of its own middle.
         const start = from.there > 0.01 ? from : { ...to, w: to.w * 0.9, h: to.h * 0.9, there: 0 };
         for (const key of ['x', 'y', 'w', 'h', 'r', 'there'] as const)
           now[key] = start[key] + (to[key] - start[key]) * part;
+        // What is written on the window never sticks out of the glass on its way.
+        const cut = (side: number) => `${Math.max(0, side)}px`;
+        el.style.clipPath =
+          this.morph < 1
+            ? `inset(${cut(now.y - now.h - r.top)} ${cut(r.right - now.x - now.w)} ${cut(r.bottom - now.y - now.h)} ${cut(now.x - now.w - r.left)} round ${now.r}px)`
+            : '';
       } else {
-        now.there = from.there * (1 - part);
+        // A window the next page does not have closes on its own middle.
+        now.there = from.there * Math.max(0, 1 - part * 1.6);
+        now.w = from.w * (1 - part * 0.12);
+        now.h = from.h * (1 - part * 0.12);
       }
       pane.set(now.x * k, (now.y + lift) * k, now.w * k, now.h * k);
-      shape.set(now.r * k, now.there * shown, 0, 0);
+      shape.set(now.r * k, now.there * shown * (1 - this.gone), 0, 0);
     }
     const sky = this.sky;
     const dark = sky.sunAltitude < -3.5 || sky.altitude > 24000;
@@ -337,9 +378,9 @@ export class Stage {
       this.perch.update(
         dt,
         // Birds ride the edge of a window that is on the move.
-        this.panes.flatMap((_, i) => {
+        this.panes.map((el, i) => {
           const f = this.shown[i];
-          return f ? [new DOMRect(f.x - f.w, f.y - f.h, f.w * 2, f.h * 2)] : [];
+          return el && f ? new DOMRect(f.x - f.w, f.y - f.h, f.w * 2, f.h * 2) : null;
         }),
         this.mouse,
         l,
@@ -365,12 +406,16 @@ export class Stage {
       this.scale = this.better;
       this.settled = true;
       this.resize();
+      if (typical > 60) this.onFailed?.('slow');
     } else if (typical > 21 && this.scale > 0.45) {
       this.before = typical;
       this.better = this.scale;
       this.scale -= 0.18;
       this.resize();
-    } else this.before = null;
+    } else {
+      if (typical > 60) this.onFailed?.('slow');
+      this.before = null;
+    }
   }
 
   /** Milliseconds the GPU needs for a frame, for checks from the console. */

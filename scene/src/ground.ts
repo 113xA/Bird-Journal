@@ -284,6 +284,8 @@ export class Land {
     gloom: number,
   ): void {
     const u = this.uniforms;
+    // In a tall, narrow view the castle would stand beside the frame.
+    heading += camera instanceof THREE.PerspectiveCamera && camera.aspect < 1 ? 0.22 : 0;
     this.group.rotation.y = -heading;
     u.uLight.value.copy(light).applyAxisAngle(UP, heading);
     u.uSun.value.copy(sun);

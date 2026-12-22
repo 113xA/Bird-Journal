@@ -6,6 +6,7 @@ import { Stage } from './stage';
 export const createSky: CreateSky = (back, front, events, settled) => {
   const stage = new Stage(back, front, settled);
   stage.onOpened = events.onOpened;
+  stage.onFailed = events.onFailed;
   stage.onTheme = events.onTheme;
   stage.onPerch = events.onVisitors;
   stage.onFeather = events.onFeather;
@@ -17,7 +18,7 @@ export const createSky: CreateSky = (back, front, events, settled) => {
   };
   return {
     setWindows: (windows) => {
-      stage.setPanes(windows.filter((w) => w != null));
+      stage.setPanes(windows);
     },
     setPlace: (lat, lon) => stage.sky.setPlace(lat, lon),
     setWeather: (weather) => {
@@ -32,6 +33,7 @@ export const createSky: CreateSky = (back, front, events, settled) => {
     setFeathers: (on) => {
       stage.feathers = on;
     },
+    setPeek: (on) => stage.setPeek(on),
     climb: (level, part) => stage.climb(level, part),
     celebrate: ({ x, y }) => {
       stage.ripple(x, y);

@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useWindows } from '@/shell/context.web';
+import { NARROW, useWindows } from '@/shell/context.web';
 
 import type { PageProps } from './Page';
 
 /** Space between the edge of a list and the edge of its window. */
-export const GUTTER = 32;
+export const GUTTER = matchMedia(NARROW).matches ? 20 : 32;
 
 export function Page({
   title,
@@ -51,8 +51,9 @@ export function Page({
         <h1>{title}</h1>
       </header>
     );
+  const classes = ['page', layout, !aside && !layout && 'single', kind !== 'flow' && 'fill'];
   return (
-    <div className={['page', layout, !aside && !layout && 'single'].filter(Boolean).join(' ')}>
+    <div className={classes.filter(Boolean).join(' ')}>
       {aside != null && (
         <aside ref={small} className="pane">
           <div className={layout === 'photo' ? 'inside' : 'inside flow'}>

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { isDated } from '@/domain/lifelist/lifelist';
 import { bounds, sightingPoints } from '@/domain/map/features';
@@ -10,9 +10,9 @@ import { useLifeList } from '@/features/journal/useLifeList';
 import { displayNames } from '@/features/species/names';
 import { useTaxa } from '@/features/species/useTaxa';
 import { Chip } from '@/ui/Chip';
+import { Chips } from '@/ui/Chips';
 import { Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
-import { space } from '@/ui/tokens';
 
 import { SightingsMap } from './SightingsMap';
 
@@ -109,23 +109,7 @@ export function MapScreen() {
   );
 }
 
-/** Filters: over several lines in a window, in one line that scrolls on a phone. */
-function Chips({ children }: { children: ReactNode }) {
-  if (Platform.OS === 'web') return <View style={styles.wrap}>{children}</View>;
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.line}
-    >
-      {children}
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.l },
-  line: { gap: 6, alignItems: 'center' },
   // The corners follow the window around it.
   map: {
     flex: 1,

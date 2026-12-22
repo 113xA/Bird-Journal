@@ -2,7 +2,7 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
 import { useJournal } from '@/db/DataProvider';
 import { isDated, lifeList } from '@/domain/lifelist/lifelist';
@@ -12,8 +12,9 @@ import { toSighting, useLifeList } from '@/features/journal/useLifeList';
 import { formatDay } from '@/features/places/formatDay';
 import { displayNames } from '@/features/species/names';
 import { SpeciesRow } from '@/features/species/SpeciesRow';
-import { BigNumber } from '@/ui/BigNumber';
 import { Chip } from '@/ui/Chip';
+import { Chips } from '@/ui/Chips';
+import { Counted } from '@/ui/Counted';
 import { GUTTER, Page } from '@/ui/Page';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/tokens';
@@ -43,12 +44,13 @@ export function SiteScreen() {
 
   const aside = (
     <>
-      <View accessible accessibilityLabel={t('journal.speciesCount', { count: list.length })}>
-        <BigNumber value={list.length} />
-        <Text variant="secondary">{t('stats.unit.species', { count: list.length })}</Text>
-      </View>
+      <Counted
+        value={list.length}
+        unit={t('stats.unit.species', { count: list.length })}
+        label={t('journal.speciesCount', { count: list.length })}
+      />
       {years.length > 0 && (
-        <View style={styles.years}>
+        <Chips>
           {[null, ...years].map((y) => (
             <Chip
               key={y ?? 'all'}
@@ -57,7 +59,7 @@ export function SiteScreen() {
               onPress={() => setYear(y)}
             />
           ))}
-        </View>
+        </Chips>
       )}
     </>
   );
@@ -86,6 +88,5 @@ export function SiteScreen() {
 }
 
 const styles = StyleSheet.create({
-  years: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.l },
   list: { paddingHorizontal: GUTTER, paddingTop: space.l, paddingBottom: space.xl },
 });

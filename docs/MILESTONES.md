@@ -103,3 +103,11 @@ Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and 
 - [x] The recap climbs from the trees to space. The shared image has the new colors.
 - [x] New palette, type and components on the phones too (not seen on a device yet).
 - [ ] The page of one site was not looked at with data.
+
+## 11. Phones (web part built, 2026-12-22)
+
+- [x] Web app on a phone: the 3D sky, one window per page, six icons at the bottom, upright and on
+      its side. Painted sky where the device cannot keep up.
+- [x] Windows closer together, glass that keeps its shape between pages, a button to see the view.
+- [ ] Seen on a real iPhone: only a narrow desktop browser was tested.
+- [ ] Android: the sky behind the app, vibration on ticks, a new build.

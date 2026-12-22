@@ -2,7 +2,7 @@
 
 Status: the direction is set in `docs/PLAN_V2.md` (approved 2026-12-21). This file describes that direction and keeps the parts of the earlier design that still apply.
 
-Milestone 9 gave the main page this look, milestone 10 every other page. The phone app has the new colors, type and components; its full design is milestone 11.
+Milestone 9 gave the main page this look, milestone 10 every other page. Milestone 11 adds phones: done for the web app, the Android app has the new colors, type and components.
 
 ## Subject, audience, job
 
@@ -129,7 +129,9 @@ A page is one or two windows. The left one says what the page is about and holds
 | Settings, sources, import, one sighting | none: the sky stays open on the left               | The form                                               | Low                         |
 | Recap                                   | one window in the middle                           |                                                        | Climbs from trees to space  |
 
-At night the glass and the text turn dark and light with the sky. Under 860 px the windows stand one under the other.
+At night the glass and the text turn dark and light with the sky. The windows of a page stand 20 px apart; only the main page keeps a wide gap, for the castle. A round button at the edge puts the windows away to look at the sky, and brings them back.
+
+On a phone (under 860 px wide, or under 480 px high) a page is one window: a strip of sky with the birds above it, the count and filters at the top, the content below, and the ways as six icons with words at the bottom. On its side, the window takes the whole height. The castle moves into the narrow view. A device that cannot draw the 3D sky keeps the painted one.
 
 ### Add a sighting (3 taps: +, species, Save)
 

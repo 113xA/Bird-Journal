@@ -14,12 +14,38 @@ import { useSky } from './useSky.web';
 import { useWeather } from './useWeather.web';
 
 const WAYS = [
-  { to: '/', label: 'tabs.birds' },
-  { to: '/journal', label: 'tabs.journal' },
-  { to: '/map', label: 'tabs.map' },
-  { to: '/stats', label: 'tabs.stats' },
-  { to: '/settings', label: 'settings.title' },
+  { to: '/', label: 'tabs.birds', icon: 'M2.5 14c2.5-5 7.5-6 9.5-1 2-5 7-4 9.5 1' },
+  {
+    to: '/journal',
+    label: 'tabs.journal',
+    icon: 'M5 17.5V6.5A2.5 2.5 0 0 1 7.5 4H19v16H7.5A2.5 2.5 0 0 1 5 17.5 2.5 2.5 0 0 1 7.5 15H19',
+  },
+  {
+    to: '/map',
+    label: 'tabs.map',
+    icon: 'M12 21c4.5-5 7-8.2 7-11.5a7 7 0 0 0-14 0C5 12.8 7.5 16 12 21ZM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  },
+  { to: '/stats', label: 'tabs.stats', icon: 'M5 20v-6M12 20V4M19 20v-10' },
+  {
+    to: '/settings',
+    label: 'settings.title',
+    icon: 'M4 8h8M18 8h2M4 16h2M12 16h8M15 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  },
 ] as const;
+
+/** Shown on a phone, above the word. */
+const Icon = ({ d }: { d: string }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+    <path
+      d={d}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 /** On glass there is no ground of its own; what lies on it is a sheet that lets some sky through. */
 const GLASS: Record<'light' | 'dark', Theme> = {
@@ -102,7 +128,24 @@ export function Shell({ children }: { children: ReactNode }) {
     router.navigate(to);
   };
 
-  const classes = ['shell', ready && 'open', dark && 'dark', !open && !last && 'plain'];
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (running) skyRef.current?.setPeek(peek);
+  }, [peek, running, skyRef]);
+  useEffect(() => {
+    if (!peek) return;
+    const back = (e: KeyboardEvent) => e.key === 'Escape' && setPeek(false);
+    addEventListener('keydown', back);
+    return () => removeEventListener('keydown', back);
+  }, [peek]);
+
+  const classes = [
+    peek && 'peek',
+    'shell',
+    ready && 'open',
+    dark && 'dark',
+    !open && !last && 'plain',
+  ];
   return (
     <ShellContext value={state}>
       <ThemeContext value={GLASS[dark ? 'dark' : 'light']}>
@@ -123,7 +166,8 @@ export function Shell({ children }: { children: ReactNode }) {
           {!path.startsWith('/wrapped') && (
             <nav className="ways" aria-label={t('tabs.ways')}>
               <button className="main" onClick={() => router.push('/add')}>
-                {t('tabs.add')}
+                <Icon d="M12 5v14M5 12h14" />
+                <span>{t('tabs.add')}</span>
               </button>
               {WAYS.map((w) => (
                 <button
@@ -131,11 +175,34 @@ export function Shell({ children }: { children: ReactNode }) {
                   aria-current={path === w.to ? 'page' : undefined}
                   onClick={() => go(w.to)}
                 >
-                  {t(w.label)}
+                  <Icon d={w.icon} />
+                  <span>{t(w.label)}</span>
                 </button>
               ))}
             </nav>
           )}
+          <button
+            className="view"
+            aria-pressed={peek}
+            aria-label={peek ? undefined : t('tabs.view')}
+            title={peek ? undefined : t('tabs.view')}
+            onClick={() => setPeek((on) => !on)}
+          >
+            {peek ? (
+              t('tabs.viewEnd')
+            ) : (
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden fill="none">
+                <circle cx="15.5" cy="6.5" r="2.5" fill="currentColor" />
+                <path
+                  d="M2 17.5 7.8 9l4 5.6 2.4-3 5.8 5.9Z"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </button>
           <canvas ref={front} className="air" aria-hidden />
         </div>
       </ThemeContext>

@@ -28,6 +28,8 @@ interface Guest {
   /** Where along the window's edge, 0 to 1. */
   at: number;
   far: THREE.Vector2;
+  /** Where it sits, or sat last. */
+  seat: THREE.Vector2;
   facing: 1 | -1;
   turn: number;
   look: number;
@@ -198,6 +200,7 @@ export class Perch {
   private readonly seeds: Seed[] = [];
   private readonly hand = new THREE.Vector2();
   private speed = 0;
+  private closed = false;
 
   constructor(scene: THREE.Scene) {
     const plane = new THREE.PlaneGeometry(1, 1);
@@ -240,6 +243,7 @@ export class Perch {
         pane: 0,
         at: 0.5,
         far: new THREE.Vector2(),
+        seat: new THREE.Vector2(),
         facing: 1,
         turn: 0,
         look: 0,
@@ -297,6 +301,13 @@ export class Perch {
     g.left = Math.max(g.left, 15);
   }
 
+  /** No window to sit on for now: everyone flies off, and comes back when there is. */
+  setClosed(closed: boolean): void {
+    this.closed = closed;
+    if (closed) return;
+    for (const g of this.guests) if (g.state === 'away') g.left = 0.6 + Math.random() * 2;
+  }
+
   /** Everyone hops for joy. */
   cheer(): void {
     for (const g of this.guests) if (g.state === 'sit') g.hops = 2 + Math.floor(Math.random() * 2);
@@ -304,7 +315,7 @@ export class Perch {
 
   update(
     dt: number,
-    panes: DOMRect[],
+    panes: (DOMRect | null)[],
     mouse: THREE.Vector2,
     light: THREE.Vector3,
     sun: THREE.Color,
@@ -319,19 +330,16 @@ export class Perch {
     for (const g of this.guests) {
       g.left -= dt;
       const pane = panes[g.pane];
-      const spot = pane ? { x: pane.left + 70 + g.at * (pane.width - 140), y: pane.top } : null;
+      if (pane) g.seat.set(pane.left + 70 + g.at * (pane.width - 140), pane.top);
+      const spot = g.seat;
       if (g.state === 'away') {
         const treat = this.claim(g);
         if (treat && g.left > 0.6) g.left = Math.random() * 0.6;
         if (g.left < 0) this.arrive(g, panes, treat);
         continue;
       }
-      if (!spot) {
-        g.state = 'away';
-        g.left = 10;
-        g.mesh.visible = false;
-        continue;
-      }
+      // The window is closing: off to another one.
+      if ((!pane || this.closed) && g.state === 'sit') this.leave(g, spot.x, innerWidth - spot.x);
       const reach = Math.hypot(mouse.x - spot.x, mouse.y - spot.y + 28);
       if (g.state === 'sit') {
         const fright = reach < 110 && this.speed > 2200;
@@ -419,7 +427,7 @@ export class Perch {
     return (g.food = best);
   }
 
-  private fall(dt: number, panes: DOMRect[], sun: THREE.Color, air: THREE.Color): void {
+  private fall(dt: number, panes: (DOMRect | null)[], sun: THREE.Color, air: THREE.Color): void {
     for (const s of this.seeds) {
       s.mesh.visible = s.live;
       if (!s.live) continue;
@@ -430,7 +438,13 @@ export class Perch {
         const before = s.y;
         s.y += s.vy * dt;
         const on = panes.findIndex(
-          (p) => s.x > p.left + 40 && s.x < p.right - 40 && before <= p.top && s.y >= p.top - 2,
+          (p) =>
+            p &&
+            !this.closed &&
+            s.x > p.left + 40 &&
+            s.x < p.right - 40 &&
+            before <= p.top &&
+            s.y >= p.top - 2,
         );
         if (on >= 0) {
           s.y = (panes[on]?.top ?? 0) - 2;
@@ -539,10 +553,10 @@ export class Perch {
     }
   }
 
-  private arrive(g: Guest, panes: DOMRect[], treat: Seed | null): void {
+  private arrive(g: Guest, panes: (DOMRect | null)[], treat: Seed | null): void {
     const open = panes.map((_, i) => i).filter((i) => (panes[i]?.top ?? 0) > 50);
     const pane = treat?.pane ?? open[Math.floor(Math.random() * open.length)];
-    if (pane == null) {
+    if (pane == null || this.closed) {
       g.left = 5;
       return;
     }
