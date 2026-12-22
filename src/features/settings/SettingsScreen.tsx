@@ -22,7 +22,7 @@ import {
   saveArchive,
   storageCanBeEvicted,
 } from '@/features/backup/files';
-import { saveNow, useDriveStatus } from '@/features/backup/autoSave';
+import { saveNow, useDriveArrivals, useDriveStatus } from '@/features/backup/autoSave';
 import {
   driveConfigured,
   driveLinked,
@@ -55,6 +55,7 @@ export function SettingsScreen() {
   );
   const [linked, setLinked] = useState(driveLinked);
   const saving = useDriveStatus();
+  const arrived = useDriveArrivals();
   const { data: seen } = useLiveQuery(
     db.select().from(setting).where(eq(setting.key, DEVICE_KEYS.seen)),
   );
@@ -171,13 +172,14 @@ export function SettingsScreen() {
                           }),
                         })
                       : t('backup.drive.waiting')}
+                  {arrived > 0 && ` ${t('backup.drive.arrived', { count: arrived })}`}
                 </Text>
               )}
               {linked && saving !== 'signedOut' ? (
                 <Button
                   label={t('backup.drive.now')}
                   onPress={() => void saveNow(db)}
-                  disabled={saving === 'saving'}
+                  disabled={saving === 'saving' || saving === 'looking'}
                 />
               ) : (
                 button(t('backup.drive.connect'), connect)

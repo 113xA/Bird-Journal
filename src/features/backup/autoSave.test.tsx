@@ -25,6 +25,7 @@ jest.mock('./sync', () => ({
   syncWithDrive: jest.fn(async () => ({
     file: { id: 'f', modifiedTime: 'r1' },
     uploaded: true,
+    arrived: 0,
   })),
 }));
 jest.mock('./googleAuth', () => ({
@@ -86,6 +87,16 @@ describe('useAutoSave', () => {
     await wait(20_000);
     expect(mockSelect).not.toHaveBeenCalled();
     expect(syncWithDrive).not.toHaveBeenCalled();
+  });
+
+  it('looks for what other devices saved while it is open, and on every return', async () => {
+    await wait(31_000);
+    expect(syncWithDrive).toHaveBeenCalledTimes(1);
+    appState('background');
+    await wait(100);
+    appState('active');
+    await wait(2000);
+    expect(syncWithDrive).toHaveBeenCalledTimes(2);
   });
 
   it('marks the journal once for a whole import', async () => {

@@ -26,9 +26,12 @@ import { syncWithDrive, UnreadableBackup } from './sync';
 const QUIET_MS = 8000;
 const RETRY_MS = 60_000;
 /** Back after this long, the page may leave for a moment to renew the Google session. */
-const AWAY_MS = 5 * 60_000;
+const AWAY_MS = 60_000;
+/** While the app is open: how often it looks whether another device saved something. */
+const LOOK_MS = 30_000;
 
-export type DriveStatus = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut' | 'unreadable';
+export type DriveStatus =
+  'idle' | 'looking' | 'saving' | 'saved' | 'failed' | 'expired' | 'signedOut' | 'unreadable';
 
 let status: DriveStatus = 'idle';
 const watchers = new Set<() => void>();
@@ -36,14 +39,24 @@ function setStatus(next: DriveStatus) {
   status = next;
   watchers.forEach((w) => w());
 }
+const watch = (w: () => void) => {
+  watchers.add(w);
+  return () => watchers.delete(w);
+};
 export const useDriveStatus = (): DriveStatus =>
   useSyncExternalStore(
-    (w) => {
-      watchers.add(w);
-      return () => watchers.delete(w);
-    },
+    watch,
     () => status,
     () => status,
+  );
+
+/** Sightings that came in from other devices since the app opened. */
+let arrived = 0;
+export const useDriveArrivals = (): number =>
+  useSyncExternalStore(
+    watch,
+    () => arrived,
+    () => arrived,
   );
 
 /** Every use of the journal below goes through here: the page may be on its way out. */
@@ -79,20 +92,26 @@ function saveToDrive(db: JournalDb): Promise<void> {
 /** Saves because the user asked for it: an old Google session is renewed first. */
 export async function saveNow(db: JournalDb): Promise<void> {
   await renewDrive();
-  if (await driveToken().catch(() => null)) await saveToDrive(db);
-  else setStatus(driveLost() ? 'signedOut' : 'failed');
+  if (await driveToken().catch(() => null)) {
+    setStatus('looking');
+    await saveToDrive(db);
+  } else setStatus(driveLost() ? 'signedOut' : 'failed');
 }
 
 async function save(db: JournalDb): Promise<void> {
   try {
     const token = await driveToken();
     // On the web a token that ran out is renewed the next time the app opens.
-    if (!token) return setStatus(driveLost() ? 'signedOut' : 'idle');
-    setStatus('saving');
+    if (!token) return setStatus(driveLost() ? 'signedOut' : 'expired');
+    const seen = await read(db, DEVICE_KEYS.seen);
+    // Later on it looks without a word: most of the time there is nothing new.
+    if (!seen) setStatus('looking');
     void rememberAccount(token);
+    // A journal that was never saved counts as changed.
+    const dirty = (await read(db, DEVICE_KEYS.dirty)) !== '0';
     let before = changes;
     const now = new Date().toISOString();
-    const { file } = await syncWithDrive(
+    const done = await syncWithDrive(
       {
         read: async () => {
           // After a query: the changes a merge just made are counted by then. They need no new save.
@@ -104,20 +123,28 @@ async function save(db: JournalDb): Promise<void> {
       },
       {
         find: () => findBackup(token),
-        download: (id) => downloadBackup(token, id),
-        upload: (bytes, id) => uploadBackup(token, bytes, id),
+        download: (id) => {
+          setStatus('looking');
+          return downloadBackup(token, id);
+        },
+        upload: (bytes, id) => {
+          setStatus('saving');
+          return uploadBackup(token, bytes, id);
+        },
       },
       {
-        seen: await read(db, DEVICE_KEYS.seen),
-        // A journal that was never saved counts as changed.
-        dirty: (await read(db, DEVICE_KEYS.dirty)) !== '0',
+        seen,
+        dirty,
         now,
       },
     );
-    await write(db, DEVICE_KEYS.seen, file.modifiedTime);
-    await write(db, LAST_EXPORT_KEY, now);
+    if (done.uploaded || done.file.modifiedTime !== seen) {
+      await write(db, DEVICE_KEYS.seen, done.file.modifiedTime);
+      await write(db, LAST_EXPORT_KEY, now);
+    }
+    arrived += done.arrived;
     left = changes !== before;
-    if (!left) {
+    if (!left && (marked || dirty)) {
       marked = false;
       await write(db, DEVICE_KEYS.dirty, '0');
     }
@@ -140,6 +167,7 @@ export function useAutoSave(): void {
     if (!driveConfigured) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leftAt = 0;
+    let inFront = true;
     const go = async () => {
       timer = undefined;
       if (!driveLinked() || journalReleased()) return;
@@ -166,9 +194,11 @@ export function useAutoSave(): void {
       });
     });
     const app = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
+      inFront = state === 'active';
+      if (inFront) {
         const away = leftAt ? Date.now() - leftAt : 0;
-        if (away > AWAY_MS && driveLinked()) void renewDrive().then(() => later(1500));
+        // Another device may have been in use meanwhile. A short look elsewhere never leaves the page.
+        void (away > AWAY_MS ? renewDrive() : Promise.resolve()).then(() => later(1500));
         return;
       }
       leftAt = Date.now();
@@ -178,8 +208,13 @@ export function useAutoSave(): void {
         void go();
       }
     });
+    const look = setInterval(() => {
+      // A copy that cannot be read would come down again every time.
+      if (timer === undefined && inFront && status !== 'unreadable') void go();
+    }, LOOK_MS);
     return () => {
       clearTimeout(timer);
+      clearInterval(look);
       listener.remove();
       app.remove();
     };

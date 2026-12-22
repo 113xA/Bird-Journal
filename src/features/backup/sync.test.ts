@@ -47,7 +47,7 @@ describe('syncWithDrive', () => {
       dirty: false,
       now: T,
     });
-    expect(r).toEqual({ file: { id: 'f', modifiedTime: 'r2' }, uploaded: true });
+    expect(r).toEqual({ file: { id: 'f', modifiedTime: 'r2' }, uploaded: true, arrived: 0 });
     expect(d.ids()).toEqual(['a']);
   });
 
@@ -63,7 +63,7 @@ describe('syncWithDrive', () => {
     const d = drive(zip(tables(obs('a'), obs('b'))));
     const j = journal(tables());
     const r = await syncWithDrive(j, d.remote, { seen: null, dirty: true, now: T });
-    expect(r.uploaded).toBe(true);
+    expect(r).toMatchObject({ uploaded: false, arrived: 2 });
     expect(j.ids()).toEqual(['a', 'b']);
     expect(d.ids()).toEqual(['a', 'b']);
   });
