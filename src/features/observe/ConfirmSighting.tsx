@@ -22,7 +22,6 @@ import { fixOf, type LocationState } from './useLocation';
 export interface SightingDraft {
   /** Null only for a sighting that has no date and was not given one. */
   observedAt: Date | null;
-  count: number;
   certainty: Certainty;
   heardOnly: boolean;
   isEscape: boolean;
@@ -66,7 +65,6 @@ export function ConfirmSighting({
   const [start] = useState(() => (initial ? initial.observedAt : new Date()));
   const [date, setDate] = useState(start ? dateField(start) : '');
   const [time, setTime] = useState(start ? timeField(start) : '');
-  const [count, setCount] = useState(initial?.count ?? 1);
   const [certainty, setCertainty] = useState<Certainty>(initial?.certainty ?? 'certain');
   const [heardOnly, setHeardOnly] = useState(initial?.heardOnly ?? false);
   const [isEscape, setIsEscape] = useState(initial?.isEscape ?? false);
@@ -122,34 +120,6 @@ export function ConfirmSighting({
               : `${date} ${time}`}
         </Text>
 
-        <View style={styles.stepper}>
-          <Text>{t('add.count')}</Text>
-          <View style={styles.stepperControls}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('add.decreaseCount')}
-              onPress={() => setCount((c) => Math.max(1, c - 1))}
-              style={styles.stepBtn}
-            >
-              <Text variant="title" tone="action">
-                −
-              </Text>
-            </Pressable>
-            <Text variant="title" style={styles.countText}>
-              {count}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('add.increaseCount')}
-              onPress={() => setCount((c) => c + 1)}
-              style={styles.stepBtn}
-            >
-              <Text variant="title" tone="action">
-                +
-              </Text>
-            </Pressable>
-          </View>
-        </View>
         <Hairline />
 
         <Pressable
@@ -246,7 +216,6 @@ export function ConfirmSighting({
           valid &&
           void onSave({
             observedAt: when,
-            count,
             certainty,
             heardOnly,
             isEscape,
@@ -268,15 +237,6 @@ export function ConfirmSighting({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: GUTTER, gap: space.m },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stepperControls: { flexDirection: 'row', alignItems: 'center' },
-  stepBtn: {
-    minWidth: minTouchTarget,
-    minHeight: minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: { minWidth: 40, textAlign: 'center', fontVariant: ['tabular-nums'] },
   detailsBtn: { minHeight: minTouchTarget, justifyContent: 'center' },
   details: { gap: space.m },
   row: { flexDirection: 'row', gap: space.s, flexWrap: 'wrap' },

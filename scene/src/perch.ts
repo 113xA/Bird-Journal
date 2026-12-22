@@ -6,6 +6,56 @@ const HALF = 1.15;
 
 type State = 'away' | 'in' | 'sit' | 'out';
 
+/** What a bird does by itself, and with a neighbor. */
+type Solo = 'preen' | 'stretch' | 'flutter' | 'flick' | 'sing' | 'wipe' | 'nap';
+type Pair = 'bow' | 'duet' | 'feed' | 'huddle' | 'leap' | 'tag' | 'quarrel';
+
+/** Seconds each takes. */
+const SPAN: Record<Solo | Pair, number> = {
+  preen: 3.4,
+  stretch: 1.9,
+  flutter: 0.9,
+  flick: 1.1,
+  sing: 3.8,
+  wipe: 1.6,
+  nap: 9,
+  bow: 3.6,
+  duet: 5.4,
+  feed: 3,
+  huddle: 11,
+  leap: 1.6,
+  tag: 6,
+  quarrel: 2.2,
+};
+/** How far apart two birds stand for it, in pixels. */
+const APART: Record<Pair, number> = {
+  bow: 92,
+  duet: 96,
+  feed: 70,
+  huddle: 44,
+  leap: 84,
+  tag: 90,
+  quarrel: 80,
+};
+
+interface Act {
+  name: Solo | Pair;
+  /** Seconds since it began; below 0 while the two still hop toward each other. */
+  t: number;
+  /** Seconds before they give up on reaching each other. */
+  patience: number;
+  other: Guest | null;
+  leads: boolean;
+  /** Where it stands for it, along the window in pixels. */
+  spot: number;
+  side: 1 | -1;
+  done: number;
+}
+
+const bump = (t: number, at: number, width: number) =>
+  Math.max(0, 1 - Math.abs((t - at) / width)) ** 0.6;
+const pick = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)]!;
+
 interface Seed {
   mesh: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   x: number;
@@ -44,6 +94,13 @@ interface Guest {
   fluff: number;
   nod: number;
   beat: number;
+  act: Act | null;
+  /** Wings held open while it sits, bill open, tail up: 0 to 1. */
+  flap: number;
+  gape: number;
+  flick: number;
+  /** How high it arcs on its way to another place on a window. */
+  arc: number;
   x: number;
   y: number;
 }
@@ -56,7 +113,7 @@ const vertexShader = `out vec2 vP;
 
 const fragmentShader = `precision highp float; in vec2 vP; out vec4 c;
   uniform mat3 uTurn; uniform vec3 uLight, uSun, uAir;
-  uniform float uPeck, uFluff, uNod, uLook, uFly, uBeat, uTail, uPixel, uAlpha; uniform int uKind;
+  uniform float uPeck, uFluff, uNod, uLook, uFly, uTuck, uGape, uBeat, uTail, uPixel, uAlpha; uniform int uKind;
   float h(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.5453); }
   float n3(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -85,6 +142,7 @@ const fragmentShader = `precision highp float; in vec2 vP; out vec4 c;
     float d = smin(body, head, 0.11) - uFluff * 0.030;
     vec2 r = vec2(d, 0.0);
     float bill = cone(q, vec3(0.125, -0.010, 0.0), vec3(uKind == 2 ? 0.285 : 0.225, -0.030, 0.0), 0.034, 0.004);
+    if (uGape > 0.01) bill = min(bill, cone(q, vec3(0.120, -0.022, 0.0), vec3(uKind == 2 ? 0.262 : 0.206, -0.035 - 0.085 * uGape, 0.0), 0.026, 0.004));
     if (bill < r.x) r = vec2(bill, 2.0);
     vec3 t = p - vec3(-0.22, 0.31, 0.0); t.xy = rot(t.xy, -0.42 + uTail);
     float tail = length(max(abs(t - vec3(-0.22, 0.0, 0.0)) - vec3(0.23, 0.004, 0.030 + 0.030 * smoothstep(0.0, -0.4, t.x) + 0.05 * uFly), 0.0)) - 0.012;
@@ -101,7 +159,7 @@ const fragmentShader = `precision highp float; in vec2 vP; out vec4 c;
       if (open < r.x) r = vec2(open, 1.0);
     }
     m = legs;
-    float tuck = uFly * 0.16;
+    float tuck = uTuck * 0.16;
     vec3 foot = vec3(0.045 - tuck, tuck * 1.5, 0.062);
     float leg = cone(m, vec3(-0.01, 0.25, 0.055), vec3(-0.035, 0.12 + tuck * 0.6, 0.060), 0.022, 0.011);
     leg = min(leg, cone(m, vec3(-0.035, 0.12 + tuck * 0.6, 0.060), foot - vec3(0.03, 0.0, 0.0), 0.011, 0.010));
@@ -161,6 +219,9 @@ const fragmentShader = `precision highp float; in vec2 vP; out vec4 c;
   void main() {
     vec3 rd = uTurn * vec3(0.0, 0.0, -1.0), ro = uTurn * vec3(vP.x, vP.y - 0.42, 1.6);
     ro.y += 0.42;
+    // Most of the square is air: leave it before the long walk.
+    vec3 off = vec3(-0.08, 0.44, 0.0) - ro; float reach = length(off - rd * dot(off, rd));
+    if (reach > (uFly > 0.001 ? 1.12 : 0.78)) discard;
     float t = 0.0, near = 9.0, tn = 0.0; bool hit = false;
     for (int i = 0; i < 64; i++) {
       float d = scene(ro + rd * t).x;
@@ -201,6 +262,10 @@ export class Perch {
   private readonly hand = new THREE.Vector2();
   private speed = 0;
   private closed = false;
+  /** Seconds the pointer has been still, and seconds until somebody has an idea. */
+  private rest = 9;
+  private idea = 5;
+  private night = 0;
 
   constructor(scene: THREE.Scene) {
     const plane = new THREE.PlaneGeometry(1, 1);
@@ -222,6 +287,8 @@ export class Perch {
           uPeck: { value: 0 },
           uFluff: { value: 0 },
           uFly: { value: 0 },
+          uTuck: { value: 0 },
+          uGape: { value: 0 },
           uBeat: { value: 0 },
           uTail: { value: 0 },
           uPixel: { value: 1 / SIZE },
@@ -257,6 +324,11 @@ export class Perch {
         fluff: 0,
         nod: 0,
         beat: 0,
+        act: null,
+        flap: 0,
+        gape: 0,
+        flick: 0,
+        arc: 34,
         x: 0,
         y: 0,
       });
@@ -278,6 +350,28 @@ export class Perch {
     return this.guests.some((g) => g.mesh.visible) || this.seeds.some((s) => s.live);
   }
 
+  /** Everything that shows, rounded to what can be seen: the same text, the same picture. */
+  pose(): string {
+    const out: number[] = [];
+    for (const g of this.guests) {
+      if (!g.mesh.visible) {
+        out.push(-1);
+        continue;
+      }
+      const u = g.mesh.material.uniforms;
+      out.push(Math.round(g.x * 2), Math.round(g.mesh.position.y * 2), g.facing);
+      for (const key of ['uLook', 'uNod', 'uPeck', 'uFluff', 'uFly', 'uGape', 'uTail', 'uAlpha'])
+        out.push(Math.round((u[key]?.value as number) * 90));
+      if (u.uFly?.value) out.push(Math.round((u.uBeat?.value as number) * 60));
+      const { x, y } = u.uLight?.value as THREE.Vector3,
+        sun = u.uSun?.value as THREE.Color;
+      out.push(Math.round(g.turn * 90), Math.round(x * 20), Math.round(y * 20));
+      out.push(Math.round((sun.r + sun.b) * 20));
+    }
+    for (const s of this.seeds) if (s.live) out.push(Math.round(s.x * 2), Math.round(s.y * 2));
+    return out.join();
+  }
+
   /** A pinch of seeds, let go at this point. */
   scatter(x: number, y: number): void {
     for (const s of this.seeds.filter((o) => !o.live).slice(0, 5)) {
@@ -295,6 +389,7 @@ export class Perch {
   greet(kind: number): void {
     const g = this.guests[kind];
     if (g?.state !== 'sit') return;
+    this.stop(g);
     g.hops = 2;
     g.lookGoal = 1.15 * g.facing;
     g.nextLook = 2.5;
@@ -320,13 +415,19 @@ export class Perch {
     light: THREE.Vector3,
     sun: THREE.Color,
     air: THREE.Color,
+    night = 0,
   ): void {
+    this.night = night;
     if (dt > 0) {
-      const now = Math.hypot(mouse.x - this.hand.x, mouse.y - this.hand.y) / dt;
+      // A finger that comes down or goes up did not race across the page.
+      const jumped = mouse.x < -5000 || this.hand.x < -5000;
+      const now = jumped ? 0 : Math.hypot(mouse.x - this.hand.x, mouse.y - this.hand.y) / dt;
+      this.rest = now > 30 ? 0 : this.rest + dt;
       this.speed = Math.max(now, this.speed * Math.exp(-dt * 5));
       this.hand.copy(mouse);
     }
     this.fall(dt, panes, sun, air);
+    if ((this.idea -= dt) < 0) this.think(panes);
     for (const g of this.guests) {
       g.left -= dt;
       const pane = panes[g.pane];
@@ -343,25 +444,35 @@ export class Perch {
       const reach = Math.hypot(mouse.x - spot.x, mouse.y - spot.y + 28);
       if (g.state === 'sit') {
         const fright = reach < 110 && this.speed > 2200;
-        if (fright) this.onFright?.(spot.x, spot.y - 30);
+        if (fright) {
+          this.onFright?.(spot.x, spot.y - 30);
+          // Fear is catching.
+          for (const o of this.guests)
+            if (o !== g && o.state === 'sit' && Math.abs(o.x - g.x) < 320 && !o.food)
+              o.left = Math.min(o.left, 0.12 + Math.random() * 0.35);
+        }
         if (fright || (g.left < 0 && reach > 60 && !g.food)) this.leave(g, spot.x, mouse.x);
         else if (reach < 60) g.left = Math.max(g.left, 6);
       }
       let fly = 0,
         lean = 0,
+        tuck = 0,
         scale = 1;
       if (g.state === 'sit') {
         g.x = spot.x;
         g.y = spot.y;
         this.idle(g, dt, pane!.width - 140, reach, mouse);
+        fly = g.flap;
       } else {
         const t = Math.min(1, 1 - g.left / g.span);
         // k: 0 on the window, 1 far away. Birds brake before landing and burst away on leaving.
         const k = g.state === 'in' ? Math.pow(1 - t, 1.7) : Math.pow(t, 1.5);
         g.x = spot.x + (g.far.x - spot.x) * k;
-        g.y = spot.y + (g.far.y - spot.y) * k - Math.sin(Math.PI * Math.min(1, k * 1.4)) * 34;
-        scale = 1 - 0.45 * k;
-        fly = THREE.MathUtils.smoothstep(k, 0.0, 0.035);
+        g.y = spot.y + (g.far.y - spot.y) * k - Math.sin(Math.PI * Math.min(1, k * 1.4)) * g.arc;
+        // On its way to another place on the windows it comes no closer and goes no further.
+        scale = g.arc > 34 ? 1 : 1 - 0.45 * k;
+        fly = tuck = THREE.MathUtils.smoothstep(k, 0.0, 0.035);
+        g.flap = g.gape = g.flick = g.turn = 0;
         lean = g.state === 'in' ? 0.45 * (1 - k) : 0.35 * (1 - k);
         g.beat += dt * (g.state === 'in' ? 62 : 74);
         g.look += (0 - g.look) * Math.min(1, dt * 10);
@@ -373,6 +484,7 @@ export class Perch {
             g.state = 'sit';
             g.left = 25 + Math.random() * 45;
             g.nextLook = 0.4;
+            g.arc = 34;
             g.hop = g.hops = 0;
           } else {
             g.state = 'away';
@@ -389,9 +501,11 @@ export class Perch {
       g.mesh.scale.set(size, size, 1);
       g.mesh.visible = true;
       const u = g.mesh.material.uniforms;
-      const yaw = g.facing > 0 ? 0.42 : Math.PI - 0.42;
+      // Turned all the way (1), it looks out of the page.
+      const out = 0.42 + g.turn * 0.75;
+      const yaw = g.facing > 0 ? out : Math.PI - out;
       const turned = new THREE.Matrix4()
-        .makeRotationY(-yaw + g.turn)
+        .makeRotationY(-yaw)
         .multiply(new THREE.Matrix4().makeRotationZ(lean * g.facing * fly));
       // The shader goes from view to bird, so it needs the inverse.
       u.uTurn!.value.setFromMatrix4(turned.invert());
@@ -403,11 +517,15 @@ export class Perch {
       u.uFluff!.value = g.fluff;
       u.uPeck!.value = g.peck > 0 ? Math.sin(Math.PI * g.peck) ** 0.7 : 0;
       u.uFly!.value = fly;
+      u.uTuck!.value = tuck;
+      u.uGape!.value = g.gape;
       u.uBeat!.value = Math.sin(g.beat) * 0.95 + 0.15;
-      u.uTail!.value = g.hop > 0 ? Math.sin(g.hop * Math.PI) * 0.3 : 0;
+      u.uTail!.value = (g.hop > 0 ? Math.sin(g.hop * Math.PI) * 0.3 : 0) - g.flick * 0.75;
       u.uPixel!.value = 1 / (SIZE * scale * Math.min(devicePixelRatio, 2));
       u.uAlpha!.value =
-        g.state === 'sit' ? 1 : Math.min(1, (g.state === 'in' ? g.span - g.left : g.left) * 4);
+        g.state === 'sit' || g.arc > 34
+          ? 1
+          : Math.min(1, (g.state === 'in' ? g.span - g.left : g.left) * 4);
     }
   }
 
@@ -466,7 +584,17 @@ export class Perch {
     const food = this.claim(g),
       room = Math.max(1, width);
     const petting = reach < 42 && this.speed < 900 && !food;
-    g.fluff += ((petting ? 1 : 0) - g.fluff) * (1 - Math.exp(-dt * 5));
+    if (g.act && (food || petting || g.peck > 0)) this.stop(g);
+    if (g.act && g.hop <= 0 && g.hops === 0) {
+      this.perform(g, g.act, dt, room);
+      if (g.state !== 'sit') return;
+      if (g.act && g.hop <= 0) return;
+    } else {
+      const calm = 1 - Math.exp(-dt * 9);
+      for (const key of ['flap', 'gape', 'flick', 'turn'] as const) g[key] -= g[key] * calm;
+      if (g.flap < 0.02) g.flap = 0;
+    }
+    if (!g.act) g.fluff += ((petting ? 1 : 0) - g.fluff) * (1 - Math.exp(-dt * 5));
     if (g.peck > 0) {
       const before = g.peck;
       g.peck = Math.max(0, g.peck - dt * 2.6);
@@ -480,6 +608,7 @@ export class Perch {
       // Over to the other window.
       g.far.set(g.x, g.y);
       g.pane = food.pane;
+      g.arc = 34;
       g.at = Math.random();
       g.facing = food.x > g.x ? 1 : -1;
       g.state = 'in';
@@ -488,11 +617,12 @@ export class Perch {
     }
     let goalLook = g.lookGoal,
       goalNod = 0;
-    if (!food && g.hop <= 0) {
+    if (!food && !g.act && g.hop <= 0) {
       // Too close for comfort: one of the two hops aside, toward the side with more room.
       const close = this.guests.find(
         (o, i) =>
           o !== g &&
+          !o.act &&
           o.state === 'sit' &&
           o.pane === g.pane &&
           Math.abs(o.x - g.x) < 74 &&
@@ -553,8 +683,270 @@ export class Perch {
     }
   }
 
+  /** Somebody has an idea: something to do together if a neighbor is free, else alone. */
+  private think(panes: (DOMRect | null)[]): void {
+    this.idea = 2.2 + Math.random() * 3.6;
+    if (this.closed || this.rest < 1.2) return;
+    const free = this.guests.filter(
+      (g) => g.state === 'sit' && !g.act && !g.food && g.hop <= 0 && g.hops === 0 && g.fluff < 0.3,
+    );
+    if (!free.length) return;
+    const g = pick(free);
+    const near = free.filter((o) => o !== g && o.pane === g.pane && Math.abs(o.x - g.x) < 620);
+    if (near.length && Math.random() < 0.62) {
+      const others = this.guests.filter((o) => o !== g && o.pane === g.pane && o.state !== 'away');
+      const o = near.reduce((a, b) => (Math.abs(a.x - g.x) < Math.abs(b.x - g.x) ? a : b));
+      const width = (panes[g.pane]?.width ?? 0) - 140;
+      const name = pick<Pair>(
+        this.night > 0.5
+          ? ['huddle', 'huddle', 'bow', 'feed']
+          : others.length > 1
+            ? ['bow', 'duet', 'feed', 'huddle', 'quarrel']
+            : ['bow', 'duet', 'feed', 'huddle', 'leap', 'tag', 'quarrel'],
+      );
+      const gap = APART[name];
+      if (width < gap) return;
+      // They meet halfway, the one on the left stays on the left.
+      const [a, b] = g.x < o.x ? [g, o] : [o, g];
+      const middle = THREE.MathUtils.clamp(((a.at + b.at) / 2) * width, gap / 2, width - gap / 2);
+      // Not on top of a third one.
+      if (others.some((c) => c !== o && Math.abs(c.at * width - middle) < gap / 2 + 76)) return;
+      const base = { name, t: -1, patience: 6, done: 0 };
+      a.act = { ...base, other: b, leads: a === g, spot: middle - gap / 2, side: 1 };
+      b.act = { ...base, other: a, leads: b === g, spot: middle + gap / 2, side: -1 };
+      for (const one of [a, b]) one.left = Math.max(one.left, SPAN[name] + 9);
+      return;
+    }
+    const name = pick<Solo>(
+      this.night > 0.5
+        ? ['nap', 'nap', 'preen', 'flick']
+        : ['preen', 'preen', 'stretch', 'flutter', 'flick', 'sing', 'sing', 'wipe', 'nap'],
+    );
+    const side = Math.random() < 0.5 ? 1 : -1;
+    g.act = { name, t: 0, patience: 0, other: null, leads: true, spot: 0, side, done: 0 };
+    g.left = Math.max(g.left, SPAN[name] + 2);
+  }
+
+  /** Ends what a bird was doing, and what the other did with it. */
+  private stop(g: Guest): void {
+    const other = g.act?.other;
+    g.act = null;
+    if (other?.act?.other === g) other.act = null;
+  }
+
+  private perform(g: Guest, act: Act, dt: number, room: number): void {
+    const { other } = act;
+    if (other && (other.state !== 'sit' || other.pane !== g.pane || other.act?.other !== g)) {
+      // The leap takes one of them into the air for a moment.
+      if (!(act.name === 'leap' && other.state === 'in')) {
+        this.stop(g);
+        return;
+      }
+    }
+    const here = g.at * room;
+    const step = (to: number) => {
+      g.stride = THREE.MathUtils.clamp(to - here, -24, 24);
+      g.facing = g.stride > 0 ? 1 : -1;
+      g.hop = 1;
+    };
+    if (act.t < 0 && other) {
+      // First they hop to where they meet, and wait there for each other.
+      const away = act.spot - here;
+      if (Math.abs(away) > 5) step(act.spot);
+      else {
+        g.facing = act.side;
+        if (other.hop <= 0 && Math.abs((other.act?.spot ?? 0) - other.at * room) <= 5) {
+          act.t = 0;
+          if (other.act) other.act.t = 0;
+        }
+      }
+      if ((act.patience -= dt) < 0) this.stop(g);
+      this.hold(g, dt, { look: 0 });
+      return;
+    }
+    act.t += dt;
+    const { t, name, leads } = act,
+      span = SPAN[name];
+    if (t > span) {
+      this.stop(g);
+      return;
+    }
+    const whole = Math.sin(Math.PI * Math.min(1, t / span)) ** 0.5;
+    const quick = Math.sin(t * 24);
+    // One after the other: the leader first.
+    const turn = (each: number) => (Math.floor(t / each) % 2 === 0) === leads;
+    const song = (0.55 + 0.45 * quick) * (Math.sin(t * 5.2) > -0.45 ? 1 : 0);
+    switch (name) {
+      case 'preen': {
+        // The bill goes back into the feathers of the wing, and nibbles there.
+        const other = t > span * 0.55 ? -act.side : act.side;
+        const dip = Math.abs(Math.sin((t / span) * Math.PI * 2)) ** 0.5;
+        this.hold(g, dt, {
+          look: 2.25 * other * dip,
+          nod: (0.5 + 0.12 * quick) * dip,
+          fluff: 0.42 * whole,
+          flick: 0.15 * dip,
+        });
+        return;
+      }
+      case 'stretch':
+        g.beat = 1.25;
+        this.hold(g, dt, { look: 0.3 * act.side, nod: 0.2 * whole, flap: 0.62 * whole });
+        return;
+      case 'flutter':
+        g.beat += dt * 58;
+        this.hold(g, dt, { flap: 0.75 * whole, flick: 0.3 * whole, look: 0 });
+        return;
+      case 'flick':
+        this.hold(g, dt, {
+          look: 0.2 * act.side,
+          nod: 0.25 * whole,
+          flick: bump(t, 0.2, 0.16) + bump(t, 0.62, 0.2),
+        });
+        return;
+      case 'sing':
+        this.hold(g, dt, {
+          look: 0.25 * act.side,
+          nod: -0.42 * whole,
+          gape: whole * song,
+          fluff: 0.35 * whole,
+          flick: 0.12 * quick * whole,
+        });
+        return;
+      case 'wipe':
+        // The bill is wiped on the edge, one side and then the other.
+        this.hold(g, dt, {
+          look: 0.75 * Math.sin(t * 9),
+          nod: 0.6 * whole,
+          flick: 0.4 * whole,
+        });
+        return;
+      case 'nap':
+        this.hold(g, dt, {
+          look: 0.5 * act.side * whole,
+          nod: 0.22 * whole,
+          fluff: whole * (0.86 + 0.1 * Math.sin(t * 2.2)),
+        });
+        return;
+      case 'bow': {
+        const mine = turn(0.9),
+          deep = Math.sin((t / 0.9) * Math.PI) ** 2;
+        this.hold(g, dt, {
+          look: 0,
+          nod: mine ? 0.85 * deep : -0.05,
+          flick: mine ? 0.9 * deep : 0,
+        });
+        return;
+      }
+      case 'duet': {
+        const mine = turn(1.35);
+        this.hold(g, dt, {
+          look: mine ? 0.2 * act.side : 0,
+          nod: mine ? -0.4 : 0.05,
+          gape: mine ? song : 0,
+          fluff: mine ? 0.32 : 0,
+          flick: mine ? 0.15 * quick : 0,
+        });
+        return;
+      }
+      case 'feed': {
+        // One begs with trembling wings, the other gives, bill to bill.
+        const give = bump(t, 1.5, 0.5);
+        if (leads) this.hold(g, dt, { look: 0, nod: 0.22 * give, gape: 0.35 * give });
+        else {
+          g.beat += dt * 40;
+          this.hold(g, dt, {
+            look: 0,
+            nod: -0.28,
+            gape: t < 2 ? 0.9 : 0,
+            flap: t < 2.1 ? 0.3 * whole : 0,
+            fluff: 0.3,
+          });
+        }
+        return;
+      }
+      case 'huddle':
+        // Side by side, feathers up, eyes closed; now and then one looks at the other.
+        this.hold(g, dt, {
+          turn: 0.9 * whole,
+          look: 0.45 * whole + (leads ? 1 : 0) * 0.5 * bump(t, 6, 0.7),
+          nod: 0.12 * whole,
+          fluff: whole * (0.84 + 0.12 * Math.sin(t * 1.9 + (leads ? 0 : 1.6))),
+        });
+        return;
+      case 'leap':
+        if (leads && !act.done && t > 0.35 && other) {
+          act.done = 1;
+          const to = other.at * room + act.side * APART.leap;
+          const land = to >= 0 && to <= room ? to : other.at * room - act.side * APART.leap;
+          g.far.set(g.x, g.y);
+          g.at = land / room;
+          g.arc = 66;
+          g.state = 'in';
+          g.left = g.span = 0.85;
+          g.act = null;
+          return;
+        }
+        this.hold(g, dt, leads ? { look: 0, nod: 0.3 } : { look: 0.4, nod: -0.45 * whole });
+        return;
+      case 'tag': {
+        // One hops after the other, until the end of the window stops them.
+        const away = other ? g.x - other.x : 0;
+        const run = act.side * (leads ? 1 : -1) > 0 ? 1 : -1;
+        const beat = Math.floor(t / 0.42);
+        if (beat > act.done) {
+          act.done = beat;
+          const to = here + run * 24;
+          if (Math.abs(away) < 130 || leads) {
+            if (to >= 0 && to <= room && !(leads && Math.abs(away) < 66)) step(to);
+          }
+        }
+        this.hold(g, dt, { look: leads ? 0 : 0.7, flick: bump(t % 0.84, 0.3, 0.2) });
+        return;
+      }
+      case 'quarrel':
+        // Bills open, wings up; the other gives way.
+        g.beat = 1.0 + 0.4 * quick;
+        if (!leads && t > 1.1 && !act.done) {
+          act.done = 1;
+          const to = here - act.side * 24;
+          if (to >= 0 && to <= room) {
+            step(to);
+            g.facing = act.side;
+          }
+        }
+        this.hold(g, dt, {
+          look: 0,
+          nod: leads ? 0.3 + 0.12 * quick : -0.2,
+          gape: leads || t < 1.1 ? 0.8 : 0,
+          flap: (leads ? 0.55 : t < 1.1 ? 0.35 : 0) * whole,
+          flick: 0.5 * whole,
+        });
+    }
+  }
+
+  /** Moves a bird toward a pose; what is not named goes back to rest. */
+  private hold(
+    g: Guest,
+    dt: number,
+    to: Partial<Pick<Guest, 'look' | 'nod' | 'fluff' | 'flap' | 'gape' | 'flick' | 'turn'>>,
+  ): void {
+    const ease = 1 - Math.exp(-dt * 13);
+    for (const key of ['look', 'nod', 'fluff', 'flap', 'gape', 'flick', 'turn'] as const)
+      g[key] += ((to[key] ?? 0) - g[key]) * ease;
+    if (g.flap < 0.02) g.flap = 0;
+  }
+
   private arrive(g: Guest, panes: (DOMRect | null)[], treat: Seed | null): void {
-    const open = panes.map((_, i) => i).filter((i) => (panes[i]?.top ?? 0) > 50);
+    // A window that has no room left would have its birds hop aside forever.
+    const taken = (i: number) =>
+      this.guests.filter((o) => o !== g && o.state !== 'away' && o.pane === i).length;
+    const open = panes
+      .map((_, i) => i)
+      .filter((i) => {
+        const home = panes[i];
+        return home && home.top > 50 && taken(i) < 1 + Math.floor((home.width - 140) / 110);
+      });
     const pane = treat?.pane ?? open[Math.floor(Math.random() * open.length)];
     if (pane == null || this.closed) {
       g.left = 5;
@@ -594,6 +986,8 @@ export class Perch {
     g.state = 'out';
     g.hop = g.hops = g.peck = 0;
     g.food = null;
+    g.arc = 34;
+    this.stop(g);
     g.left = g.span = 1.5 + Math.random() * 0.5;
   }
 }

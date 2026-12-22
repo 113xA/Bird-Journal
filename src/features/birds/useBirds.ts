@@ -50,6 +50,8 @@ function useCountry() {
   return {
     fix,
     countryId: found ?? last ?? FIRST_COUNTRY,
+    /** Null when no position was ever found. */
+    hereId: found ?? last ?? null,
     /** False while the last list is still being read. */
     known: updatedAt !== undefined,
   };
@@ -60,7 +62,7 @@ export function useBirds(choice: ListChoice) {
   const ref = useReference();
   const { i18n } = useTranslation();
   const lang = i18n.language as Lang;
-  const { fix, countryId, known } = useCountry();
+  const { fix, countryId, hereId, known } = useCountry();
 
   const around = latestValue(
     useAsync(async () => {
@@ -129,6 +131,7 @@ export function useBirds(choice: ListChoice) {
     lang,
     fix,
     countryId,
+    hereId,
     /** An island touches no country. */
     hasNeighbors: (neighbors?.length ?? 0) > 0,
     birds: birds ?? null,

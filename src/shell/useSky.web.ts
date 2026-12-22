@@ -36,7 +36,7 @@ function loadScene(): Promise<CreateSky> {
   return script;
 }
 
-const SLOW_KEY = 'sky-too-slow';
+const SLOW_KEY = 'sky-too-slow-2';
 const WEEK_MS = 7 * 24 * 3600_000;
 /** Not on a device that was too slow for it this week, nor for someone who is saving data. */
 const suited = () => {

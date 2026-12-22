@@ -49,6 +49,8 @@ export function TickCard(p: {
   name: string;
   at: Spot;
   fix: Fix | null;
+  /** The country you are in, for a bird whose place you do not say. */
+  here: string | null;
   countries: [string, string][];
   onConfirm: (tick: Omit<Tick, 'speciesId'>) => Promise<void>;
   onDetails: () => void;
@@ -57,8 +59,7 @@ export function TickCard(p: {
   const { t, i18n } = useTranslation();
   const [when, setWhen] = useState<(typeof WHENS)[number]>('now');
   const [day, setDay] = useState('');
-  const [countryId, setCountryId] = useState('');
-  const [count, setCount] = useState(1);
+  const [countryId, setCountryId] = useState(p.here ?? '');
   const [heardOnly, setHeardOnly] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
   const today = localIso(new Date()).slice(0, 10);
@@ -69,7 +70,6 @@ export function TickCard(p: {
     const country = countryId || null;
     try {
       await p.onConfirm({
-        count,
         heardOnly,
         seen:
           when === 'now'
@@ -144,26 +144,6 @@ export function TickCard(p: {
             </select>
           </label>
         )}
-        <div className="field">
-          <span>{t('birds.card.count')}</span>
-          <span className="stepper">
-            <button
-              type="button"
-              aria-label={t('birds.card.less')}
-              onClick={() => setCount(Math.max(1, count - 1))}
-            >
-              −
-            </button>
-            <output>{count}</output>
-            <button
-              type="button"
-              aria-label={t('birds.card.more')}
-              onClick={() => setCount(count + 1)}
-            >
-              +
-            </button>
-          </span>
-        </div>
         <label className="field">
           <span>{t('birds.card.heard')}</span>
           <input

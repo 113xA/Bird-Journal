@@ -16,7 +16,9 @@ export interface ShellState {
   skyRef: RefObject<SkyScene | null>;
   /** The 3D sky is drawing. */
   running: boolean;
-  /** For the page in front. Returns how to stop. */
+  /** Lies over every page: a card or a feather put here stays when the page changes or hides. */
+  overlay: HTMLElement | null;
+  /** Hears what the birds do. Returns how to stop. */
   listen: (handlers: Handlers) => () => void;
   /** The page in front has something to show. */
   setReady: () => void;

@@ -43,7 +43,7 @@ jest.mock('@/features/journal/repo', () => ({
         countryId: 'BE',
         admin1Id: null,
         admin2Id: null,
-        count: null,
+        count: 12,
         certainty: 'certain',
         heardOnly: false,
         isEscape: false,
@@ -70,11 +70,12 @@ describe('SightingScreen', () => {
       'o1',
       expect.objectContaining({
         observedAt: '2026-05-01T08:12:00+02:00',
-        count: null,
         notes: null,
         siteId: 's1',
       }),
     );
+    // An imported number has no field here, and stays.
+    expect(jest.mocked(repo.updateObservation).mock.calls[0]?.[2]).not.toHaveProperty('count');
     expect(repo.siteFor).not.toHaveBeenCalled();
   });
 

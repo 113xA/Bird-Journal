@@ -149,12 +149,8 @@ export class Fog extends Effect {
   }
 }
 
-/** Rain and snow in front of the land, lit by the same strip of sky as the fog. */
-export class Falling extends Effect {
-  constructor(strip: THREE.Texture) {
-    super(
-      'Falling',
-      `uniform sampler2D strip; uniform float rain, snow, slant, clock;
+/** Rain and snow at a point of the view, 0 to 0.85. Needs rain, snow, slant, clock and texelSize. */
+export const FALLING = /* glsl */ `
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float streaks(vec2 p, float size, float tall, float speed, float seed, float wide) {
         p.x += p.y * slant;
@@ -173,12 +169,7 @@ export class Falling extends Effect {
         vec2 at = vec2(0.5) + 0.32 * vec2(sin(clock * (0.6 + a) + a * 6.3), cos(clock * 0.5 + b * 6.3));
         return smoothstep(0.17, 0.0, length(fract(p) - at)) * step(1.0 - 0.7 * snow, a);
       }
-      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-        outputColor = inputColor;
-        if (rain + snow < 0.01) return;
-        vec2 p = vec2(uv.x * aspect, uv.y);
-        vec3 light = texture2D(strip, vec2(uv.x, 0.5)).rgb;
-        light = mix(light, vec3(dot(light, vec3(0.2126, 0.7152, 0.0722))), 0.5) * 1.25 + 0.02;
+      float falling(vec2 p) {
         float a = 0.0;
         if (rain > 0.01) {
           // Drops close by are wide and out of focus, those further off fine and many.
@@ -189,9 +180,37 @@ export class Falling extends Effect {
         if (snow > 0.01) {
           a += flakes(p, 6.0, 0.55, 1.0) * 0.22 + flakes(p, 13.0, 0.75, 2.0) * 0.42;
           a += flakes(p, 24.0, 1.0, 3.0) * 0.6 + flakes(p, 42.0, 1.4, 4.0) * 0.5 + flakes(p, 70.0, 1.9, 5.0) * 0.4;
-          light *= 1.25;
         }
-        outputColor.rgb = mix(inputColor.rgb, light, min(a, 0.85));
+        return min(a, 0.85);
+      }`;
+
+/** How far a bolt of lightning strays sideways at a height. */
+export const JAG = /* glsl */ `
+      float jag(float y, float s) {
+        float x = 0.0, a = 0.035, f = 5.0;
+        for (int i = 0; i < 5; i++) {
+          float q = y * f + s * 17.0 + float(i) * 5.0, k = floor(q);
+          x += (mix(fract(sin(k * 78.233 + s) * 43758.5453), fract(sin((k + 1.0) * 78.233 + s) * 43758.5453), fract(q)) - 0.5) * a * 2.0;
+          a *= 0.52; f *= 2.3;
+        }
+        return x;
+      }`;
+
+/** Rain and snow in front of the land, lit by the same strip of sky as the fog. */
+export class Falling extends Effect {
+  constructor(strip: THREE.Texture) {
+    super(
+      'Falling',
+      `uniform sampler2D strip; uniform float rain, snow, slant, clock;
+      ${FALLING}
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+        outputColor = inputColor;
+        if (rain + snow < 0.01) return;
+        vec2 p = vec2(uv.x * aspect, uv.y);
+        vec3 light = texture2D(strip, vec2(uv.x, 0.5)).rgb;
+        light = mix(light, vec3(dot(light, vec3(0.2126, 0.7152, 0.0722))), 0.5) * 1.25 + 0.02;
+        if (snow > 0.01) light *= 1.25;
+        outputColor.rgb = mix(inputColor.rgb, light, falling(p));
       }`,
       {
         uniforms: new Map<string, THREE.Uniform>([

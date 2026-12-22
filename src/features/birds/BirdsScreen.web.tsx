@@ -2,6 +2,7 @@ import './birds.css';
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useJournal } from '@/db/DataProvider';
@@ -66,7 +67,7 @@ export function BirdsScreen() {
   const visitors = useRef<(HTMLButtonElement | null)[]>([]);
   const plume = useRef<HTMLButtonElement>(null);
 
-  const { skyRef, running, listen, setFix } = useShell();
+  const { skyRef, running, overlay, listen, setFix } = useShell();
   useWindows([left, right], { ready: birds != null, level: null });
   const { fix } = list;
   useEffect(() => {
@@ -108,11 +109,6 @@ export function BirdsScreen() {
           });
           setMet((m) => (m && !at[m.visitor] ? null : m));
         },
-        onFeather: (at) => {
-          setFalling(at != null);
-          if (at && plume.current)
-            plume.current.style.transform = `translate(${at.x - 45}px, ${at.y - 45}px)`;
-        },
       });
       return () => {
         stop();
@@ -121,6 +117,19 @@ export function BirdsScreen() {
       // `running`: the scene that is there now.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [climb, running, listen]),
+  );
+
+  // A feather that falls can be caught wherever the reader has gone since.
+  useEffect(
+    () =>
+      listen({
+        onFeather: (at) => {
+          setFalling(at != null);
+          if (at && plume.current)
+            plume.current.style.transform = `translate(${at.x - 45}px, ${at.y - 45}px)`;
+        },
+      }),
+    [listen],
   );
 
   const placeName = (l: ListChoice) =>
@@ -351,59 +360,66 @@ export function BirdsScreen() {
           }}
         />
       )}
-      <button
-        ref={plume}
-        className="plume"
-        hidden={!falling || caught != null || ticking != null}
-        aria-label={t('birds.feather.catch')}
-        onClick={catchFeather}
-      />
-      {caught && (
-        <FeatherCard
-          bird={caught}
-          name={listedName(caught, lang)}
-          level={levelName(caught)}
-          place={placeName(choice)}
-          onClose={() => setCaught(null)}
-          onSaw={() => {
-            setCaught(null);
-            setTicking({ bird: caught, at: { x: innerWidth / 2, y: innerHeight / 2 } });
-          }}
-        />
-      )}
-      {ticking && (
-        <TickCard
-          name={listedName(ticking.bird, lang)}
-          at={ticking.at}
-          fix={list.fix}
-          countries={[...countryNames].sort((a, b) => a[1].localeCompare(b[1], lang))}
-          onConfirm={(tick) => confirm(ticking, tick)}
-          onDetails={() => details(ticking.bird.id)}
-          onClose={() => setTicking(null)}
-        />
-      )}
-      {removing && (
-        <RemoveCard
-          name={listedName(removing.bird, lang)}
-          observationId={seen.get(removing.bird.id)?.[0] ?? null}
-          onConfirm={() => remove(removing)}
-          onClose={() => setRemoving(null)}
-        />
-      )}
-      {notice && (
-        <div className="toast" role="status">
-          {notice.text}
-          <button
-            onClick={() => {
-              setNotice(null);
-              setFresh(null);
-              void notice.undo();
-            }}
-          >
-            {t('birds.undo')}
-          </button>
-        </div>
-      )}
+      {overlay &&
+        createPortal(
+          <div className="sky-page over">
+            <button
+              ref={plume}
+              className="plume"
+              hidden={!falling || caught != null || ticking != null}
+              aria-label={t('birds.feather.catch')}
+              onClick={catchFeather}
+            />
+            {caught && (
+              <FeatherCard
+                bird={caught}
+                name={listedName(caught, lang)}
+                level={levelName(caught)}
+                place={placeName(choice)}
+                onClose={() => setCaught(null)}
+                onSaw={() => {
+                  setCaught(null);
+                  setTicking({ bird: caught, at: { x: innerWidth / 2, y: innerHeight / 2 } });
+                }}
+              />
+            )}
+            {ticking && (
+              <TickCard
+                name={listedName(ticking.bird, lang)}
+                at={ticking.at}
+                fix={list.fix}
+                here={list.hereId}
+                countries={[...countryNames].sort((a, b) => a[1].localeCompare(b[1], lang))}
+                onConfirm={(tick) => confirm(ticking, tick)}
+                onDetails={() => details(ticking.bird.id)}
+                onClose={() => setTicking(null)}
+              />
+            )}
+            {removing && (
+              <RemoveCard
+                name={listedName(removing.bird, lang)}
+                observationId={seen.get(removing.bird.id)?.[0] ?? null}
+                onConfirm={() => remove(removing)}
+                onClose={() => setRemoving(null)}
+              />
+            )}
+            {notice && (
+              <div className="toast" role="status">
+                {notice.text}
+                <button
+                  onClick={() => {
+                    setNotice(null);
+                    setFresh(null);
+                    void notice.undo();
+                  }}
+                >
+                  {t('birds.undo')}
+                </button>
+              </div>
+            )}
+          </div>,
+          overlay,
+        )}
     </div>
   );
 }

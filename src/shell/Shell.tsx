@@ -32,7 +32,7 @@ const WAYS = [
 
 const SIDE = 8;
 /** The strip of sky above the window. */
-const STRIP = 62;
+const STRIP = 78;
 const BAR = 60;
 const RADIUS = 32;
 

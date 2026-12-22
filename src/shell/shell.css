@@ -18,6 +18,7 @@
   --well: rgb(255 255 255 / 0.34);
   --lit: rgb(255 255 255 / 0.62);
   --sheet: rgb(238 245 251 / 0.78);
+  --solid: rgb(232 240 247 / 0.97);
   --common: #283c4e;
   --uncommon: #0b6b45;
   --rare: #0a56b0;
@@ -38,6 +39,7 @@
     --well: rgb(255 255 255 / 0.09);
     --lit: rgb(255 255 255 / 0.18);
     --sheet: rgb(20 30 44 / 0.72);
+    --solid: rgb(24 34 48 / 0.97);
     --common: #b4c3d2;
     --uncommon: #72e0a8;
     --rare: #86c5ff;
@@ -108,6 +110,9 @@
   .wheel {
     display: block;
     height: 1em;
+    /* The tight spacing would cut the last digit. */
+    padding-right: 0.06em;
+    margin-right: -0.06em;
     overflow: hidden;
   }
   .wheel > span {
@@ -269,7 +274,7 @@
     grid-template-columns: minmax(270px, 24vw) minmax(480px, 1fr);
     column-gap: 20px;
     align-items: start;
-    padding: 58px max(4.6vw, (100% - 1560px) / 2) 92px;
+    padding: 80px max(4.6vw, (100% - 1560px) / 2) 92px;
   }
   .page > .pane {
     display: flex;
@@ -381,6 +386,16 @@
     backdrop-filter: blur(14px);
   }
 
+  /* The browser would blur these anew for every frame of the sky behind them. */
+  @media (pointer: coarse) {
+    .ways,
+    .view,
+    .back.over {
+      background: var(--solid);
+      backdrop-filter: none;
+    }
+  }
+
   /* A phone: one window with everything in it, a strip of sky above and the ways below. */
   @media (max-width: 860px), (max-height: 480px) {
     --low: max(8px, env(safe-area-inset-bottom) - 12px);
@@ -394,7 +409,7 @@
     .page.photo,
     .page.story,
     .sky-page {
-      inset: calc(env(safe-area-inset-top) + 62px) 8px calc(var(--dock) + 2px);
+      inset: calc(env(safe-area-inset-top) + 78px) 8px calc(var(--dock) + 2px);
       border-radius: 32px;
     }
     .page,

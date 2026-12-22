@@ -20,10 +20,8 @@ export const createSky: CreateSky = (back, front, events, settled) => {
     setWindows: (windows) => {
       stage.setPanes(windows);
     },
-    setPlace: (lat, lon) => stage.sky.setPlace(lat, lon),
-    setWeather: (weather) => {
-      stage.sky.weather = weather;
-    },
+    setPlace: (lat, lon) => stage.setPlace(lat, lon),
+    setWeather: (weather) => stage.setWeather(weather),
     snapshot: () => stage.snapshot(),
     setFlock: (count) => {
       flock = count;

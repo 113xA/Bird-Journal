@@ -67,12 +67,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const [fix, setFixState] = useState(lastPlace);
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
-  const handlers = useRef<Handlers>({});
+  const handlers = useRef(new Set<Handlers>());
 
   const { skyRef, open, running, last } = useSky(ready, back, front, {
     onTheme: setDark,
-    onVisitors: (at) => handlers.current.onVisitors?.(at),
-    onFeather: (at) => handlers.current.onFeather?.(at),
+    onVisitors: (at) => handlers.current.forEach((h) => h.onVisitors?.(at)),
+    onFeather: (at) => handlers.current.forEach((h) => h.onFeather?.(at)),
   });
 
   // Whole degrees: enough for the sun and the stars, and the clouds do not jump with the GPS.
@@ -94,11 +94,12 @@ export function Shell({ children }: { children: ReactNode }) {
     if (running) skyRef.current?.setFeathers(path === '/');
   }, [skyRef, running, path]);
 
+  const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const setReady = useCallback(() => setReadyState(true), []);
   const listen = useCallback((mine: Handlers) => {
-    handlers.current = mine;
+    handlers.current.add(mine);
     return () => {
-      if (handlers.current === mine) handlers.current = {};
+      handlers.current.delete(mine);
     };
   }, []);
   const setFix = useCallback(({ lat: la, lon: lo }: Fix) => {
@@ -107,8 +108,8 @@ export function Shell({ children }: { children: ReactNode }) {
     localStorage.setItem(PLACE_KEY, JSON.stringify(next));
   }, []);
   const state = useMemo<ShellState>(
-    () => ({ skyRef, running, listen, setReady, setFix }),
-    [skyRef, running, listen, setReady, setFix],
+    () => ({ skyRef, running, overlay, listen, setReady, setFix }),
+    [skyRef, running, overlay, listen, setReady, setFix],
   );
 
   const go = (to: (typeof WAYS)[number]['to']) => {
@@ -192,6 +193,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </button>
           <canvas ref={front} className="air" aria-hidden />
+          <div ref={setOverlay} />
         </div>
       </ThemeContext>
     </ShellContext>

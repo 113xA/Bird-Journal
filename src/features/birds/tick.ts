@@ -18,7 +18,6 @@ export type Seen =
 export interface Tick {
   speciesId: string;
   seen: Seen;
-  count: number;
   heardOnly: boolean;
 }
 
@@ -43,7 +42,7 @@ async function levelsOf(ref: SQLiteDatabase, seen: Seen): Promise<RegionLevels> 
 export async function saveTick(
   journal: JournalDb,
   ref: SQLiteDatabase,
-  { speciesId, seen, count, heardOnly }: Tick,
+  { speciesId, seen, heardOnly }: Tick,
 ): Promise<string> {
   void requestPersistentStorage();
   const fix = seen.when === 'now' ? seen.fix : null;
@@ -55,7 +54,8 @@ export async function saveTick(
     lon: fix?.lon ?? null,
     accuracyM: fix?.accuracyM ?? null,
     ...(await levelsOf(ref, seen)),
-    count,
+    count: null,
+    countPresent: true,
     certainty: 'certain',
     heardOnly,
     isEscape: false,

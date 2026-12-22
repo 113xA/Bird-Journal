@@ -312,6 +312,11 @@ export function BirdsScreen() {
         <TickSheet
           name={listedName(ticking, lang)}
           fix={list.fix}
+          here={
+            list.hereId
+              ? { id: list.hereId, name: list.countryNames.get(list.hereId) ?? list.hereId }
+              : null
+          }
           onSave={(tick) => saveNew(ticking, tick)}
           onDetails={() => {
             const id = ticking.id;

@@ -22,7 +22,7 @@ const robin: TaxonSummary = {
 describe('ConfirmSighting', () => {
   beforeAll(() => i18n.changeLanguage('en'));
 
-  it('saves with defaults in one tap, and the count stepper never goes below 1', async () => {
+  it('saves with defaults in one tap', async () => {
     const onSave = jest.fn(async (_d: SightingDraft) => {});
     await render(
       <ConfirmSighting
@@ -35,12 +35,9 @@ describe('ConfirmSighting', () => {
       />,
     );
     expect(screen.getByText('European Robin')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Decrease count'));
-    await fireEvent.press(screen.getByLabelText('Increase count'));
     await fireEvent.press(screen.getByText('Save sighting'));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({
-      count: 2,
       certainty: 'certain',
       heardOnly: false,
     });

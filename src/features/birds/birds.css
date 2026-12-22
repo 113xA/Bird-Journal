@@ -78,8 +78,12 @@
     justify-content: space-between;
     grid-template-rows: minmax(0, 1fr);
     align-items: start;
-    padding: 58px 4.6vw 92px;
+    padding: 80px 4.6vw 92px;
     transition: color 0.7s;
+  }
+  /* What lies over every page: cards, the feather, messages. */
+  &.over {
+    display: contents;
   }
   .plume {
     position: fixed;
@@ -532,6 +536,9 @@
     font-size: 23px;
     line-height: 1.15;
   }
+  .card .choice {
+    flex-wrap: wrap;
+  }
   .card .choice button {
     flex: auto;
     padding: 7px 9px;
@@ -550,26 +557,7 @@
     align-items: center;
     min-height: 40px;
   }
-  .stepper {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .stepper button {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    text-align: center;
-    font-size: 20px;
-    background: var(--well);
-  }
-  .stepper output {
-    min-width: 34px;
-    text-align: center;
-    font-size: 19px;
-    font-family: var(--semi);
-  }
-  .field input {
+  .field input[type='checkbox'] {
     width: 22px;
     height: 22px;
     accent-color: var(--ink);
@@ -704,14 +692,32 @@
     text-underline-offset: 3px;
   }
 
+  .card .field {
+    gap: 14px;
+  }
   .card .field select,
   .card input[type='date'] {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
     margin-left: auto;
-    max-width: 210px;
-    padding: 9px 12px;
+    padding: 9px 14px;
     border: 0;
     border-radius: 19px;
     background: var(--well);
+  }
+  /* Safari gives an empty date no width, and draws its own frame around it. */
+  .card input[type='date'] {
+    appearance: none;
+    box-sizing: border-box;
+    width: 178px;
+    height: 42px;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+  }
+  .card input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
   }
   .card .problem {
     color: var(--exceptional);
@@ -833,9 +839,6 @@
     .card > div {
       padding: 22px 20px 16px;
     }
-    .card .choice {
-      flex-wrap: wrap;
-    }
     .card .choice button {
       padding: 7px 6px;
       font-size: 15px;
@@ -844,6 +847,21 @@
       bottom: calc(var(--dock) + 10px);
       width: max-content;
       max-width: calc(100vw - 28px);
+    }
+  }
+  /* Touch screens: a mask over a list, and rows that fade in, cost a frame each while it scrolls. */
+  @media (pointer: coarse) {
+    .birds {
+      mask-image: none;
+    }
+    .tile {
+      animation: none;
+    }
+    .card,
+    .toast,
+    .met {
+      background: var(--solid);
+      backdrop-filter: none;
     }
   }
   /* A phone on its side: the count scrolls out of the way of the birds. */

@@ -6,6 +6,7 @@ import { Feather } from './feather';
 import { Perch } from './perch';
 import { Flock } from './flock';
 import { GlassPass, MAX_PANES } from './glass';
+import { Plate } from './plate';
 import { Sky } from './sky';
 
 /** Heights in meters for each rarity, from the first bird of the level to the last, and the tilt of the view. */
@@ -17,6 +18,10 @@ const HEIGHT: Record<RarityLevel, [number, number, number]> = {
   exceptional: [32000, 64000, 0.0],
 };
 
+const NO_SWAY = new THREE.Vector2();
+/** Where the pointer is when there is none. */
+const AWAY = -9999;
+
 /** A window on the screen, in CSS pixels: center, half size, corner radius, and how much it is there. */
 interface Frame {
   x: number;
@@ -27,6 +32,12 @@ interface Frame {
   there: number;
 }
 const newFrame = (): Frame => ({ x: 0, y: 0, w: 0, h: 0, r: 0, there: 0 });
+
+/** Drawings of the whole scene that make one picture: the clouds come together over some thirty. */
+const DRAWINGS = 30;
+/** Milliseconds between two of them while the page is in use, and between two pictures. */
+const PACE = 130;
+const RENEW = 4 * 60_000;
 
 /** Seconds the glass takes from the windows of one page to those of the next. */
 const MORPH = 0.85;
@@ -59,8 +70,10 @@ export class Stage {
   /** Where the birds on the windows are, one entry per kind; null while it is not sitting. */
   onPerch: ((birds: ({ x: number; y: number } | null)[]) => void) | null = null;
   frameMs = 16;
-  /** A phone or a tablet: less to draw, and half the frames while nothing but the air moves. */
-  private readonly handheld = matchMedia('(pointer: coarse)').matches;
+  /** A phone or a tablet, also an iPad with a keyboard: a picture of the sky, and half the frames at rest. */
+  private readonly handheld =
+    matchMedia('(pointer: coarse)').matches ||
+    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
   /** Resolution, lowered while the device cannot keep up. */
   scale = this.handheld ? 0.78 : 1;
   private readonly renderer: THREE.WebGLRenderer;
@@ -82,6 +95,17 @@ export class Stage {
   private hadFeather = false;
   private frames = 0;
   private storm = { wait: 3, t: 9, near: true };
+  /** The sky as a picture that is renewed now and then, where the real one is too much. */
+  private plate: Plate | null = null;
+  private drawings = DRAWINGS;
+  private lastDrawing = 0;
+  private renewAt = 0;
+  /** When the reader last touched, scrolled or changed something. */
+  private busyAt = 0;
+  private measureUntil = 0;
+  private readonly watch = new ResizeObserver(() => this.measure());
+  private perched = '';
+  private told = false;
 
   constructor(
     back: HTMLCanvasElement,
@@ -110,11 +134,17 @@ export class Stage {
     });
     this.sky.still = this.still;
     // A page that already shows its last sky goes on from there; else the view comes down on the land.
-    this.sky.altitude = this.still || this.settledView ? 125 : 100;
-    this.sky.pitch = this.still || this.settledView ? HEIGHT.common[2] : 0.42;
+    const there = this.still || this.settledView || this.handheld;
+    this.sky.altitude = there ? 125 : 100;
+    this.sky.pitch = there ? HEIGHT.common[2] : 0.42;
+    if (this.handheld) this.freeze();
     this.resize();
     addEventListener('resize', this.resize);
     addEventListener('pointermove', this.point, { passive: true });
+    addEventListener('pointerdown', this.point, { passive: true });
+    addEventListener('pointerup', this.lift, { passive: true });
+    addEventListener('pointercancel', this.lift, { passive: true });
+    document.addEventListener('scroll', this.scrolled, { passive: true, capture: true });
     document.addEventListener('visibilitychange', this.wake);
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -123,6 +153,12 @@ export class Stage {
     cancelAnimationFrame(this.raf);
     removeEventListener('resize', this.resize);
     removeEventListener('pointermove', this.point);
+    removeEventListener('pointerdown', this.point);
+    removeEventListener('pointerup', this.lift);
+    removeEventListener('pointercancel', this.lift);
+    document.removeEventListener('scroll', this.scrolled, { capture: true });
+    this.watch.disconnect();
+    this.plate?.dispose();
     document.removeEventListener('visibilitychange', this.wake);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.lost);
     this.setPanes([]);
@@ -138,6 +174,38 @@ export class Stage {
     this.panes = panes;
     this.shown.forEach((f, i) => Object.assign(this.from[i] ?? {}, f));
     this.morph = this.still ? 1 : 0;
+    this.watch.disconnect();
+    for (const el of panes) if (el) this.watch.observe(el);
+    this.measure();
+  }
+
+  setPlace(lat: number, lon: number): void {
+    this.sky.setPlace(lat, lon);
+    this.renew(0);
+  }
+
+  setWeather(weather: Sky['weather']): void {
+    this.sky.weather = weather;
+    this.renew(0);
+  }
+
+  /** From here on the sky is a picture. */
+  private freeze(): void {
+    this.plate = new Plate(this.renderer, this.sky, this.glass);
+    this.drawings = DRAWINGS;
+    this.scale = Math.min(this.scale, 0.78);
+    this.settled = false;
+    this.sky.jump();
+  }
+
+  /** Asks for a new picture of the sky, that many milliseconds from now. */
+  private renew(wait: number): void {
+    this.renewAt = Math.min(this.renewAt || Infinity, performance.now() + wait);
+  }
+
+  /** The windows may be moving: look where they are for a while. */
+  private measure(): void {
+    this.measureUntil = performance.now() + 700;
   }
 
   setPeek(on: boolean): void {
@@ -157,6 +225,10 @@ export class Stage {
   climb(level: RarityLevel, part: number): void {
     const [low, high, pitch] = HEIGHT[level];
     this.goal = { altitude: low * Math.pow(high / low, part), pitch };
+    if (!this.plate) return;
+    // A picture serves for all heights that look alike, and waits until the reader stops scrolling.
+    const near = Math.abs(Math.log(this.goal.altitude / this.sky.altitude)) < 0.35;
+    if (!near || Math.abs(pitch - this.sky.pitch) > 0.02) this.renewAt = performance.now() + 450;
   }
 
   setPaused(paused: boolean): void {
@@ -186,6 +258,19 @@ export class Stage {
 
   private readonly point = (e: PointerEvent) => {
     this.mouse.set(e.clientX, e.clientY);
+    if (e.pointerType === 'touch') this.busyAt = performance.now();
+  };
+
+  /** A finger that is lifted points at nothing. */
+  private readonly lift = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    this.mouse.set(AWAY, AWAY);
+    this.busyAt = performance.now();
+  };
+
+  private readonly scrolled = () => {
+    this.busyAt = performance.now();
+    this.measure();
   };
 
   private readonly resize = () => {
@@ -201,7 +286,14 @@ export class Stage {
     this.sky.setSize(w, h);
     this.sky.lightAt = w > 1000 ? 0.315 : 0.5;
     this.glass.uniforms.uScale.value = this.renderer.getPixelRatio();
-    this.feather.setSize(w, h);
+    this.feather.setSize(w, h, this.handheld ? 1.5 : 2);
+    this.perched = '';
+    this.measure();
+    if (this.plate) {
+      this.plate.stale = true;
+      this.drawings = DRAWINGS;
+      this.renewAt = 0;
+    }
   };
 
   private readonly frame = (now: number) => {
@@ -214,6 +306,10 @@ export class Stage {
     this.last = now;
     const dt = Math.min(0.05, raw / 1000);
     this.frameMs += (raw - this.frameMs) * 0.05;
+    if (this.plate) {
+      this.picture(this.plate, dt, now, calm ? raw - 16.7 : raw);
+      return;
+    }
     this.adapt(calm ? raw - 16.7 : raw);
     if (!this.opened) {
       this.opening = this.still
@@ -228,17 +324,11 @@ export class Stage {
     sky.pitch += (this.goal.pitch - sky.pitch) * (this.still ? 1 : rise);
     sky.setTime(this.date ?? new Date());
 
-    const ease = 1 - Math.exp(-dt * 6);
-    this.shownMouse.lerp(this.mouse, ease);
-    if (!this.still)
+    this.follow(dt);
+    if (!this.still && this.mouse.x !== AWAY)
       this.sway.set(this.shownMouse.x / innerWidth - 0.5, this.shownMouse.y / innerHeight - 0.5);
 
-    if (!this.still) this.flock.update(dt, sky.altitude);
-    this.flock.uniforms.uLight.value
-      .copy(sky.light)
-      .transformDirection(sky.camera.matrixWorldInverse);
-    this.flock.uniforms.uSun.value.copy(sky.lightColor);
-
+    this.fly(dt);
     this.thunder(dt);
     this.pour(dt);
     sky.render(this.still ? 0 : dt, this.sway);
@@ -246,6 +336,65 @@ export class Stage {
     // The clouds need a few frames to come together, and a page with its last sky waits for all of it.
     if (++this.frames === (this.settledView ? 60 : 8)) this.onOpened?.();
   };
+
+  /** One frame of a sky that is a picture. */
+  private picture(plate: Plate, dt: number, now: number, raw: number): void {
+    const { sky } = this;
+    const busy = plate.ready && (now - this.busyAt < 500 || this.morph < 1 || this.gone % 1 !== 0);
+    if (this.renewAt && now > this.renewAt && !plate.fading && !busy) {
+      this.renewAt = 0;
+      this.drawings = DRAWINGS;
+      sky.jump();
+    }
+    let drew = false;
+    if (this.drawings > 0 && !plate.fading) {
+      const pace = plate.ready ? PACE : this.settledView ? PACE / 2 : 0;
+      if (!busy && now - this.lastDrawing > pace) {
+        drew = true;
+        sky.altitude = this.goal.altitude;
+        sky.pitch = this.goal.pitch;
+        sky.setTime(this.date ?? new Date());
+        // The clouds catch up with the time since the last picture, then come together.
+        const passed = Math.min(60, (now - this.lastDrawing) / 1000);
+        sky.render(this.still ? 0 : this.drawings === DRAWINGS ? passed : 1 / 20, NO_SWAY);
+        this.lastDrawing = now;
+        if (--this.drawings === 0) {
+          plate.take();
+          this.renew(RENEW);
+        }
+      }
+    }
+    if (!plate.ready && !plate.fading) return; // nothing to look at yet
+    if (this.drawings === 0 && !plate.fading && !this.opened) {
+      this.opening = this.still ? 1 : Math.min(1, this.opening + dt / 0.9);
+    }
+    if (!drew && this.drawings === 0) this.adapt(raw);
+    this.follow(dt);
+    this.fly(dt);
+    this.thunder(dt);
+    this.pour(dt);
+    plate.draw(dt);
+    this.shed(dt);
+    this.frames++;
+    // A page that stands on its last sky changes over once the glass is there too.
+    if (!this.told && (this.opened || !this.settledView)) {
+      this.told = true;
+      this.onOpened?.();
+    }
+  }
+
+  /** The light on the glass follows the pointer. */
+  private follow(dt: number): void {
+    if (this.mouse.x === AWAY || this.shownMouse.x === AWAY) this.shownMouse.copy(this.mouse);
+    else this.shownMouse.lerp(this.mouse, 1 - Math.exp(-dt * 6));
+  }
+
+  private fly(dt: number): void {
+    const { sky, flock } = this;
+    if (!this.still) flock.update(dt, sky.altitude);
+    flock.uniforms.uLight.value.copy(sky.light).transformDirection(sky.camera.matrixWorldInverse);
+    flock.uniforms.uSun.value.copy(sky.lightColor);
+  }
 
   /** Lightning every few seconds: two soft pulses at most, never a fast flicker. */
   private thunder(dt: number): void {
@@ -267,17 +416,19 @@ export class Stage {
   /** The sky alone, without glass, to show at once on the next visit. Null while it is not at rest. */
   snapshot(): string | null {
     const { sky } = this;
-    if (!this.opened || sky.altitude > 250 || sky.strike.flash > 0.01) return null;
+    if (!this.opened || sky.altitude > 250 || sky.strike.flash > 0.01 || this.plate?.fading)
+      return null;
     const shapes = this.glass.shapes.map((v) => v.y);
     this.glass.shapes.forEach((v) => v.setY(0));
-    sky.render(0, this.sway);
+    const draw = () => (this.plate ? this.plate.draw(0) : sky.render(0, this.sway));
+    draw();
     const from = this.renderer.domElement;
     const copy = document.createElement('canvas');
     copy.width = Math.min(1440, from.width);
     copy.height = Math.round((copy.width * from.height) / from.width);
     copy.getContext('2d')?.drawImage(from, 0, 0, copy.width, copy.height);
     this.glass.shapes.forEach((v, i) => v.setY(shapes[i] ?? 0));
-    sky.render(0, this.sway);
+    draw();
     return copy.toDataURL('image/jpeg', 0.74);
   }
 
@@ -293,6 +444,7 @@ export class Stage {
       : this.gone + (goal - this.gone) * (1 - Math.exp(-dt * (this.peek ? 7 : 5)));
     if (Math.abs(goal - this.gone) < 0.004) this.gone = goal;
     const lift = (1 - shown) * 50 + this.gone * 26;
+    const look = this.morph < 1 || performance.now() < this.measureUntil || this.frames % 40 === 0;
     for (let i = 0; i < MAX_PANES; i++) {
       const el = this.panes[i];
       const shape = this.glass.shapes[i],
@@ -300,11 +452,14 @@ export class Stage {
         now = this.shown[i],
         from = this.from[i];
       if (!shape || !pane || !now || !from) continue;
-      const r = el?.getBoundingClientRect();
+      // Reading the page back costs a layout, so only while a window can be on the move.
+      const r = look ? el?.getBoundingClientRect() : undefined;
       // A page on its way out is taken off the document before the next one has its windows: the
       // glass waits where it is.
-      if (el && !r?.width) continue;
-      if (el && r) {
+      if (look && el && !r?.width) continue;
+      if (!look && el) {
+        // It is where it was.
+      } else if (el && r) {
         const to: Frame = {
           x: r.left + r.width / 2,
           y: r.top + r.height / 2,
@@ -386,9 +541,14 @@ export class Stage {
         l,
         tint.clone().multiplyScalar(2.6 - night * 1.9),
         new THREE.Color(0.62, 0.74, 0.9).multiplyScalar(1 - night * 0.7),
+        night,
       );
     }
-    if (feathered || seated || this.perch.visible) f.draw();
+    // Birds hold still for much of the time, and so does their canvas.
+    const pose = this.perch.pose();
+    if (feathered || ((seated || this.perch.visible) && pose !== this.perched)) f.draw();
+    if (pose === this.perched) return;
+    this.perched = pose;
     this.onPerch?.(this.perch.guests.map((g) => (g.state === 'sit' ? { x: g.x, y: g.y } : null)));
   }
 
@@ -402,24 +562,32 @@ export class Stage {
     if (this.samples.length < 90) return;
     const typical = this.samples.sort((a, b) => a - b)[45] ?? 16;
     this.samples = [];
+    if (this.plate) {
+      // Even a picture is too much.
+      if (typical > 60) this.onFailed?.('slow');
+      return;
+    }
     if (this.before != null && typical > this.before * 0.88) {
       this.scale = this.better;
       this.settled = true;
+      if (typical > 45) this.freeze();
       this.resize();
-      if (typical > 60) this.onFailed?.('slow');
     } else if (typical > 21 && this.scale > 0.45) {
       this.before = typical;
       this.better = this.scale;
       this.scale -= 0.18;
       this.resize();
     } else {
-      if (typical > 60) this.onFailed?.('slow');
+      if (typical > 45) {
+        this.freeze();
+        this.resize();
+      }
       this.before = null;
     }
   }
 
   /** Milliseconds the GPU needs for a frame, for checks from the console. */
-  measure(n = 12): number {
+  time(n = 12): number {
     const gl = this.renderer.getContext();
     const px = new Uint8Array(4);
     const run = () => {

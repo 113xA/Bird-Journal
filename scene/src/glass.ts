@@ -22,7 +22,11 @@ export class GlassPass extends Pass {
     uTime: { value: 0 },
     uRain: { value: 0 },
   };
-  private readonly soft = new THREE.WebGLRenderTarget(1, 1, {
+  /** Keep the scene that comes in instead of drawing it: a Plate shows it. */
+  keep = false;
+  kept: THREE.Texture | null = null;
+  depth: THREE.Texture | null = null;
+  readonly soft = new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType,
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
@@ -145,11 +149,27 @@ export class GlassPass extends Pass {
 
   override render(renderer: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget | null): void {
     if (!input) return;
-    this.shrink.uniforms.uScene!.value = input.texture;
+    this.kept = input.texture;
+    if (this.keep) return;
+    this.soften(renderer, input.texture);
+    this.pour(renderer, input.texture);
+  }
+
+  override setDepthTexture(depth: THREE.Texture): void {
+    this.depth = depth;
+  }
+
+  /** Makes the blurred copies the glass looks through. */
+  soften(renderer: THREE.WebGLRenderer, scene: THREE.Texture): void {
+    this.shrink.uniforms.uScene!.value = scene;
     this.fullscreenMaterial = this.shrink;
     renderer.setRenderTarget(this.soft);
     renderer.render(this.scene, this.camera);
-    this.uniforms.uScene.value = input.texture;
+  }
+
+  /** Draws the scene with its windows on the page. */
+  pour(renderer: THREE.WebGLRenderer, scene: THREE.Texture): void {
+    this.uniforms.uScene.value = scene;
     this.uniforms.uSoft.value = this.soft.texture;
     this.fullscreenMaterial = this.draw;
     renderer.setRenderTarget(null);

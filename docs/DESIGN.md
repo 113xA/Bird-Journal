@@ -17,7 +17,7 @@ The app's main page is a photorealistic 3D sky (atmosphere, volumetric clouds, s
 - **Rarity is height.** Common birds live near the ground, rare ones fly above the clouds, and exceptional ones sit where the sky darkens into space. Every level also has its name in text, so height is never the only sign.
 - **Your flock.** Every species you tick adds one bird to the flock that flies across the screen. Above 300 birds the flock stays at 300, and the count carries on.
 - **Feathers.** None fall at random. Now and then one falls from a passing bird. Clicking it opens an unseen bird that is common or uncommon in Belgium.
-- **Perching birds.** One to three birds perch on the window edges and leave when the pointer comes close.
+- **Perching birds.** One to three birds perch on the window edges and leave when the pointer comes close. Every few seconds one has an idea: something alone (preen, stretch, sing, nap) or with a neighbor (bow, duet, feed, huddle, leap, chase, quarrel).
 - **Unseen birds** are dim and light up when ticked. Sound is off by default.
 
 | Level       | Height in the sky              |

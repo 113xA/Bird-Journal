@@ -88,8 +88,8 @@ export class Feather {
     this.scene.add(this.mesh);
   }
 
-  setSize(w: number, h: number): void {
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  setSize(w: number, h: number, sharpest: number): void {
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, sharpest));
     this.renderer.setSize(w, h, false);
     this.camera.right = w;
     this.camera.bottom = h;

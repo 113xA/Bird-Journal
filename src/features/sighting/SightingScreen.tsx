@@ -77,12 +77,8 @@ export function SightingScreen() {
   const save = (d: SightingDraft) =>
     run(async () => {
       const sameSite = d.siteName.trim() === (site?.name ?? '');
-      // An imported "present" without a number stays that way unless the count was changed.
-      const count = o.count == null && d.count === 1 ? null : d.count;
       await updateObservation(journal, id, {
         observedAt: d.observedAt ? editedAt(o.observedAt, d.observedAt) : UNDATED,
-        count,
-        ...(count != null && { countPresent: false }),
         certainty: d.certainty,
         heardOnly: d.heardOnly,
         isEscape: d.isEscape,
@@ -112,7 +108,6 @@ export function SightingScreen() {
         siteName={site?.name ?? null}
         initial={{
           observedAt: isDated(o) ? wallClock(o.observedAt) : null,
-          count: o.count ?? 1,
           certainty: o.certainty,
           heardOnly: o.heardOnly,
           isEscape: o.isEscape,

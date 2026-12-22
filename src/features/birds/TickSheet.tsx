@@ -19,19 +19,21 @@ const dateKeyboard = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'defaul
 interface Props {
   name: string;
   fix: Fix | null;
+  /** The country you are in, for a bird seen another day. */
+  here: { id: string; name: string } | null;
   /** Rejects when the sighting is not saved; the sheet then stays open. */
   onSave: (tick: Omit<Tick, 'speciesId'>) => Promise<void>;
   onDetails: () => void;
   onClose: () => void;
 }
 
-/** Bottom sheet to tick a bird: when it was seen, how many, heard only. No country on Android yet. */
-export function TickSheet({ name, fix, onSave, onDetails, onClose }: Props) {
+/** Bottom sheet to tick a bird: when it was seen, in this country or not, heard only. */
+export function TickSheet({ name, fix, here, onSave, onDetails, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [when, setWhen] = useState<When>('now');
   const [day, setDay] = useState('');
-  const [count, setCount] = useState(1);
+  const [inHere, setInHere] = useState(here != null);
   const [heardOnly, setHeardOnly] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
 
@@ -42,14 +44,15 @@ export function TickSheet({ name, fix, onSave, onDetails, onClose }: Props) {
   const save = async () => {
     if (state === 'saving' || (when === 'day' && !dayValid)) return;
     setState('saving');
+    const countryId = inHere ? (here?.id ?? null) : null;
     const seen: Seen =
       when === 'now'
         ? { when, fix }
         : when === 'day'
-          ? { when, day, countryId: null }
-          : { when, countryId: null };
+          ? { when, day, countryId }
+          : { when, countryId };
     try {
-      await onSave({ seen, count, heardOnly });
+      await onSave({ seen, heardOnly });
     } catch {
       setState('failed');
     }
@@ -97,33 +100,18 @@ export function TickSheet({ name, fix, onSave, onDetails, onClose }: Props) {
             </View>
           )}
           {when === 'unknown' && <Text variant="secondary">{t('birds.card.undated')}</Text>}
-          <View style={styles.row}>
-            <Text style={styles.flex}>{t('birds.card.count')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('birds.card.less')}
-              disabled={count <= 1}
-              onPress={() => setCount(Math.max(1, count - 1))}
-              style={styles.step}
-            >
-              <Text tone="action" weight="bold">
-                −
-              </Text>
-            </Pressable>
-            <Text weight="bold" style={styles.count}>
-              {count}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('birds.card.more')}
-              onPress={() => setCount(count + 1)}
-              style={styles.step}
-            >
-              <Text tone="action" weight="bold">
-                +
-              </Text>
-            </Pressable>
-          </View>
+          {when !== 'now' && here && (
+            <View style={styles.row}>
+              <Text style={styles.flex}>{t('birds.card.country')}</Text>
+              <Text variant="secondary">{here.name}</Text>
+              <Switch
+                accessibilityLabel={here.name}
+                value={inHere}
+                onValueChange={setInHere}
+                trackColor={{ true: theme.action }}
+              />
+            </View>
+          )}
           <View style={styles.row}>
             <Text style={styles.flex}>{t('birds.card.heard')}</Text>
             <Switch
@@ -165,11 +153,4 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: minTouchTarget },
   flex: { flex: 1 },
-  step: {
-    width: minTouchTarget,
-    height: minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  count: { minWidth: 24, textAlign: 'center' },
 });

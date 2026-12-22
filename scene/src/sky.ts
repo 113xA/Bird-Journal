@@ -38,7 +38,7 @@ import * as THREE from 'three';
 
 import { FAIR, type Weather } from '@/domain/weather/weather';
 
-import { Falling, Fog } from './fog';
+import { Falling, Fog, JAG } from './fog';
 import { Land } from './ground';
 import { Mend } from './mend';
 
@@ -47,6 +47,10 @@ const { clamp, lerp, smoothstep, radToDeg } = THREE.MathUtils;
 /** Until the page says where you are: Belgium. */
 const PLACE = { lat: 50.5, lon: 4.6 };
 const FAR = 4e5;
+
+/** A picture with nothing in it. */
+const NOTHING = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+NOTHING.needsUpdate = true;
 
 /** Sun altitude in degrees, then how much light the eye lets in. Real daylight falls a millionfold by night. */
 const EXPOSURE: [number, number][] = [
@@ -87,15 +91,7 @@ class Eye extends Effect {
       uniform vec4 at; // sun on screen: uv, radius, 1 when in front of us
       uniform vec3 sun;
       uniform sampler2D cloudMap, birdMap;
-      float jag(float y, float s) {
-        float x = 0.0, a = 0.035, f = 5.0;
-        for (int i = 0; i < 5; i++) {
-          float q = y * f + s * 17.0 + float(i) * 5.0, k = floor(q);
-          x += (mix(fract(sin(k * 78.233 + s) * 43758.5453), fract(sin((k + 1.0) * 78.233 + s) * 43758.5453), fract(q)) - 0.5) * a * 2.0;
-          a *= 0.52; f *= 2.3;
-        }
-        return x;
-      }
+      ${JAG}
       float open(vec2 p) { return smoothstep(skyline - 0.004, skyline + 0.012, p.y) * (1.0 - smoothstep(0.0, 0.97, texture2D(cloudMap, clamp(p, 0.001, 0.999)).a)); }
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         vec4 birds = texture2D(birdMap, uv);
@@ -196,7 +192,7 @@ export class Sky {
   readonly air = new THREE.Scene();
   /** Birds fly with the viewer, so they have an eye of their own that never moves. */
   readonly airEye = new THREE.PerspectiveCamera(52, 1, 0.5, 400);
-  private readonly birds = new THREE.WebGLRenderTarget(1, 1, {
+  readonly birds = new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType,
     samples: 4,
   });
@@ -221,6 +217,12 @@ export class Sky {
   lightAt = 0.34;
   sunAltitude = 0;
   ready = false;
+  /** What the last drawing found out: the horizon on screen, the sun, the eye, the mist. */
+  skyline = 0.4;
+  readonly sunAt = new THREE.Vector2();
+  openness = 1;
+  mist = 0;
+  private alone = false;
   private readonly aerial: AerialPerspectiveEffect;
   private readonly eye = new Eye();
   private readonly fog = new Fog();
@@ -305,12 +307,36 @@ export class Sky {
     void this.load();
   }
 
-  /** Stands the scene somewhere on Earth: the sun, the moon and the stars follow. */
   /** Rain that reaches the windows: none above the clouds. */
   get rainHere(): number {
     return this.now.rain * (1 - smoothstep(this.altitude, 1300, 2600));
   }
 
+  get snowHere(): number {
+    return this.now.snow * (1 - smoothstep(this.altitude, 1300, 2600));
+  }
+
+  get wind(): number {
+    return this.now.wind;
+  }
+
+  /** Birds, rain and lightning are laid over the sky by someone else. */
+  set apart(on: boolean) {
+    this.alone = on;
+    const map = on ? NOTHING : this.birds.texture;
+    this.eye.put('birdMap', map);
+    this.fog.put('birdMap', map);
+  }
+
+  /** The next drawing shows how things are now, without easing into it. */
+  jump(): void {
+    this.exposure = 0;
+    this.lid = 1;
+    this.heading = null;
+    this.settle = true;
+  }
+
+  /** Stands the scene somewhere on Earth: the sun, the moon and the stars follow. */
   setPlace(lat: number, lon: number): void {
     new Geodetic(radians(lon), radians(lat)).toECEF(this.origin);
     Ellipsoid.WGS84.getNorthUpEastFrame(this.origin, this.toECEF);
@@ -541,7 +567,8 @@ export class Sky {
       this.night,
       gloom,
     );
-    this.eye.put('exposure', clamp(this.exposure, 0.02, 400));
+    this.openness = clamp(this.exposure, 0.02, 400);
+    this.eye.put('exposure', this.openness);
     this.eye.put('night', this.night);
     const on = this.light
       .clone()
@@ -550,6 +577,7 @@ export class Sky {
       .project(this.camera);
     const dip = -Math.acos(Math.min(1, 6371000 / (6371000 + this.altitude)));
     const skyline = 0.5 + Math.tan(dip - p) / Math.tan(radians(this.camera.fov / 2)) / 2;
+    this.skyline = skyline;
     this.eye.put('skyline', skyline);
     this.fog.put('skyline', skyline);
     // Rain and fog stay under the clouds: climb, and you leave them below.
@@ -558,7 +586,8 @@ export class Sky {
       'density',
       Math.exp(-this.altitude / 1700) * (1 + 1.6 * rain + 2.2 * snow + 11 * fog * fog),
     );
-    this.fog.put('mist', under * Math.max(fog, rain * 0.42, snow * 0.6));
+    this.mist = under * Math.max(fog, rain * 0.42, snow * 0.6);
+    this.fog.put('mist', this.mist);
     const deck = under * Math.max(smoothstep(clouds, 0.72, 0.98), rain, snow, fog * 0.8);
     this.fog.put('deck', deck);
     this.fog.put('night', clamp(this.night, 0, 1));
@@ -568,27 +597,33 @@ export class Sky {
     this.bloom.intensity = 0.5 * (1 - deck * (1 - clamp(this.night, 0, 1)));
     this.fog.put('gray', 1 - under * (0.34 * rain + 0.2 * smoothstep(clouds, 0.8, 1)));
     this.fog.put('drift', this.clock * this.now.wind * 0.0009);
-    this.falling.put('rain', this.still ? 0 : rain * under);
-    this.falling.put('snow', this.still ? 0 : snow * under);
+    const falls = !this.still && !this.alone;
+    this.falling.put('rain', falls ? rain * under : 0);
+    this.falling.put('snow', falls ? snow * under : 0);
     this.falling.put('slant', clamp(this.now.wind / 110, 0.03, 0.5));
     this.falling.put('clock', (this.clock += dt));
-    this.eye.put('flash', this.strike.flash);
-    this.eye.put('bolt', this.strike.bolt * under);
+    this.eye.put('flash', this.alone ? 0 : this.strike.flash);
+    this.eye.put('bolt', this.alone ? 0 : this.strike.bolt * under);
     this.eye.put('boltAt', this.strike.at);
     this.eye.put('seed', this.strike.seed);
     // Rays need air to show in, and it thins out with height.
     this.eye.put('air', Math.exp(-this.altitude / 6500) * (1 - Math.max(gloom * under, deck)));
     const ahead = this.light.dot(this.camera.getWorldDirection(new THREE.Vector3()));
     this.eye.at.set(on.x / 2 + 0.5, on.y / 2 + 0.5, 0.0062, smoothstep(ahead, 0.05, 0.4));
+    this.sunAt.set(this.eye.at.x, this.eye.at.y);
     const c = this.direct,
       peak = Math.max(c.r, c.g, c.b, 1e-4);
     this.eye.sun.setRGB(c.r / peak, c.g / peak, c.b / peak);
+    if (!this.alone) this.drawBirds();
+    this.composer.render(dt);
+  }
+
+  drawBirds(): void {
     this.renderer.setRenderTarget(this.birds);
     this.renderer.setClearColor(0, 0);
     this.renderer.clear();
     this.renderer.render(this.air, this.airEye);
     this.renderer.setRenderTarget(null);
-    this.composer.render(dt);
   }
 
   /** Moves the shown weather toward the real one. */

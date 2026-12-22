@@ -235,3 +235,14 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Android shows the sky of the website in a web view instead of a second 3D engine: the same look, no extra megabytes in the APK, and a better sky without a new build. It needs a connection the first time; the app itself works without. The website learns nothing but the request; Open-Meteo gets the position rounded to 10 km, as on the web.
 - On Android the shell draws one window and the navigator lives inside it. Its place never changes, so the glass in the web view and the pages on top cannot drift apart. The stack headers and the tab bar are gone: every page has its own title and way back, as on the web.
 - Every tab and page is declared in its layout: this Expo version shows nothing for a route that is not.
+
+## Touch screens, birds together, a shorter form, 2026-12-22
+
+- On touch screens the sky is a picture. The full scene was far too heavy for an iPad. It is now drawn in 30 small steps, kept, and renewed every 4 minutes, on a change of weather or height. Clouds drift by bending the picture; birds, rain, snow, lightning and glass are drawn live over it. One frame costs about 0.5 ms instead of 2.5 ms on the development PC at the same size. Not measured on an iPad.
+- A desktop that stays slow switches to the same picture. Only when that is too slow as well does the painted sky come.
+- Touch screens get no `backdrop-filter`, no mask on the bird list and no fade on rows that scroll in: the browser would redo each of them for every frame.
+- The layer of the perching birds is redrawn only when a bird moves by something that can be seen.
+- Birds do things alone (preen, stretch, flutter, sing, wipe the bill, nap) and in pairs (bow, sing in turn, feed, huddle, leap over, chase, quarrel). They stop for food, for a hand and for fear, and fear spreads to the neighbors. A window takes only as many birds as it has room for.
+- The feather and the cards lie in a layer above all pages. Before, they belonged to the bird list and were dead on other pages and in the view.
+- A bird from another or a forgotten day gets the country you are in, not "not specified". Still empty when no position was ever found.
+- The number of individuals is gone from the forms. New sightings are stored as present without a number, the "X" of eBird. Numbers that were imported or entered earlier stay as they are.

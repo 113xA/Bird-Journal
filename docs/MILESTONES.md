@@ -112,4 +112,7 @@ Plan: `docs/PLAN_V2.md`. The list of all birds is the main page, on the web and 
 - [ ] Seen on a real iPhone: only a narrow desktop browser was tested.
 - [x] Android: the sky behind the app, one glass window, the same six ways, the button to see the
       view, vibration on ticks. Looked at in a browser with the native screens.
+- [x] Touch screens show the sky as a picture with live birds, weather and glass over it.
+- [ ] Smooth on a real iPad: only measured on the development PC.
+- [x] Birds on the windows do things alone and together; feathers can be caught on every page.
 - [ ] Android: seen on a real phone (smoothness, map corners, back gesture).
