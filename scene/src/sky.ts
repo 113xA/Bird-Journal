@@ -38,6 +38,7 @@ import * as THREE from 'three';
 
 import { FAIR, type Weather } from '@/domain/weather/weather';
 
+import { compiled } from './compile';
 import { Falling, Fog, JAG } from './fog';
 import { Land } from './ground';
 import { Mend } from './mend';
@@ -242,7 +243,8 @@ export class Sky {
   private readonly toECEF = new THREE.Matrix4();
   private readonly fromECEF = new THREE.Matrix4();
   private readonly origin = new THREE.Vector3();
-  private readonly land: Land;
+  /** There once the sky is ready. */
+  private land!: Land;
   private readonly moon: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private stars: THREE.Points<StarsGeometry, StarsMaterial> | null = null;
   private textures: PrecomputedTextures | null = null;
@@ -274,8 +276,7 @@ export class Sky {
     this.clouds.events.addEventListener('change', this.link);
 
     this.moon = this.makeMoon();
-    this.land = new Land(renderer);
-    this.scene.add(this.moon, this.land.group);
+    this.scene.add(this.moon);
     this.quality = 'high';
     this.composer = new EffectComposer(renderer, {
       frameBufferType: THREE.HalfFloatType,
@@ -314,6 +315,11 @@ export class Sky {
 
   get snowHere(): number {
     return this.now.snow * (1 - smoothstep(this.altitude, 1300, 2600));
+  }
+
+  /** The clouds that were drawn last; alpha is how thick they are. */
+  get cloudMap(): THREE.Texture {
+    return this.mend.target.texture;
   }
 
   get wind(): number {
@@ -402,9 +408,12 @@ export class Sky {
       t.colorSpace = THREE.NoColorSpace;
       return t;
     };
+    this.land = await Land.make(this.renderer);
+    this.scene.add(this.land.group);
     // Computed here in a moment, instead of an 8 MB download.
-    this.atmosphere = new PrecomputedTexturesGenerator(this.renderer);
-    const textures = await this.atmosphere.update();
+    const atmosphere = (this.atmosphere = new PrecomputedTexturesGenerator(this.renderer));
+    await compiled(this.renderer, () => atmosphere.update());
+    const textures = await atmosphere.update();
     // The noise comes from the library's own address: without it (offline), plain noise does.
     const stbn: THREE.Data3DTexture = new STBNLoader(manager).load(
       DEFAULT_STBN_URL,

@@ -284,3 +284,12 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - A species chosen for an imported name can be changed on the import page. The sightings imported under that name change too, except those given another species by hand since. The choice itself does not go to other devices, the corrected sightings do.
 - "Heard only" is read back from our own CSV.
 - On Android any country's list can be opened, and a bird of another day can be ticked in any country, as on the web.
+
+## Several devices, and a sky that moves on tablets, 2026-12-22
+
+- The long stop after connecting Drive was mostly the sky: signing in reloads the page, and each shader was compiled during the first drawing, which holds up the page. All of them are now compiled in the background first (`scene/src/compile.ts`).
+- While it is open, the app asks Drive every 30 seconds whether another device saved something, and again on every return to the app. The question is one small request; the copy is only downloaded when it changed.
+- A device that connects for the first time takes in the copy on Drive, and uploads only if it has something that is not there. Settings says that it is looking, and how many sightings came in.
+- On the web Google's session lasts an hour. When it ends while the app stays open, Settings says so. It is renewed when the app is opened again or returned to after a minute, never while a form is open.
+- On a touch screen the sky stays a picture. A change of rarity level now shows after about ten drawings instead of thirty, as soon as the page is at rest, and the picture gets finer later. The clouds in it drift many times faster than before, and at night too, where only thick clouds move so that the stars hold still. A thick cloud now covers the stars behind it.
+- On the web the journal is migrated without stopping the page (`migrateWithoutBlocking`), with the same table as Drizzle.

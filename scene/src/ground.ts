@@ -1,3 +1,4 @@
+import { compiled } from './compile';
 import { handheld } from './device';
 import * as THREE from 'three';
 
@@ -241,7 +242,20 @@ export class Land {
   private readonly near = new THREE.Group();
   private readonly shadows: THREE.Mesh;
 
-  constructor(renderer: THREE.WebGLRenderer) {
+  static async make(renderer: THREE.WebGLRenderer): Promise<Land> {
+    const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    const materials = [PAINT, TREES].map((shader) => baker(shader, {}));
+    await compiled(renderer, () => {
+      for (const material of materials) cover(renderer, material, target);
+    });
+    const land = new Land(renderer);
+    // Only now: a shader lasts as long as something uses it.
+    for (const material of materials) material.dispose();
+    target.dispose();
+    return land;
+  }
+
+  private constructor(renderer: THREE.WebGLRenderer) {
     const small = handheld || innerWidth < 800;
     const village = VILLAGES.map(([x, z], i) => new THREE.Vector3(x, z, i * 1.37));
     const map = bake(
@@ -727,6 +741,29 @@ function scatter(
   return g;
 }
 
+const baker = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
+  new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: quad,
+    fragmentShader,
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+function cover(
+  renderer: THREE.WebGLRenderer,
+  material: THREE.Material,
+  target: THREE.WebGLRenderTarget,
+) {
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  plane.frustumCulled = false;
+  renderer.setRenderTarget(target);
+  renderer.render(plane, new THREE.Camera());
+  renderer.setRenderTarget(null);
+  plane.geometry.dispose();
+}
+
 function bake(
   renderer: THREE.WebGLRenderer,
   w: number,
@@ -744,20 +781,8 @@ function bake(
     wrapS: repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
     wrapT: repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
   });
-  const material = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    vertexShader: quad,
-    fragmentShader,
-    uniforms,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-  plane.frustumCulled = false;
-  renderer.setRenderTarget(target);
-  renderer.render(plane, new THREE.Camera());
-  renderer.setRenderTarget(null);
-  plane.geometry.dispose();
+  const material = baker(fragmentShader, uniforms);
+  cover(renderer, material, target);
   material.dispose();
   return target;
 }

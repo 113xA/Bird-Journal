@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { RarityLevel } from '@/domain/rarity/score';
 
+import { compiled } from './compile';
 import { handheld } from './device';
 import { Feather } from './feather';
 import { Perch } from './perch';
@@ -36,6 +37,8 @@ const newFrame = (): Frame => ({ x: 0, y: 0, w: 0, h: 0, r: 0, there: 0 });
 
 /** Drawings of the whole scene that make one picture: the clouds come together over some thirty. */
 const DRAWINGS = 30;
+/** Enough to look at. The others follow when the reader is at rest. */
+const ROUGH = 10;
 /** Milliseconds between two of them while the page is in use, and between two pictures. */
 const PACE = 130;
 const RENEW = 4 * 60_000;
@@ -44,6 +47,8 @@ const RENEW = 4 * 60_000;
  * the page alone for this long.
  */
 const QUIET = 4000;
+/** Another height is what the reader asked for: it only waits until the page is at rest. */
+const SOON = 600;
 
 /** The resolution this device settled on, so that it is not worked out again on every visit. */
 const PACE_KEY = 'bj-sky-pace';
@@ -117,11 +122,20 @@ export class Stage {
   private storm = { wait: 3, t: 9, near: true };
   /** The sky as a picture that is renewed now and then, where the real one is too much. */
   private plate: Plate | null = null;
-  private drawings = DRAWINGS;
+  private drawings = ROUGH;
+  /** This picture is a rough one, and the reader is waiting for it. */
+  private rough = true;
   private lastDrawing = 0;
   private renewAt = 0;
   /** The same, because the reader climbed to another height. */
   private moveAt = 0;
+  private level: RarityLevel = 'common';
+  /** The level that is on the picture. */
+  private drawnLevel: RarityLevel = 'common';
+  /** How high the sky on the screen was drawn: a picture lags behind the view. */
+  private shownAltitude = 0;
+  /** The shaders are there. */
+  private prepared: 'no' | 'busy' | 'yes' = 'no';
   /** When the reader last touched, scrolled or changed something. */
   private busyAt = -Infinity;
   private measureUntil = 0;
@@ -222,10 +236,35 @@ export class Stage {
   /** From here on the sky is a picture. */
   private freeze(): void {
     this.plate = new Plate(this.renderer, this.sky, this.glass);
-    this.drawings = DRAWINGS;
+    this.begin(true);
     this.scale = Math.min(this.scale, 0.78);
     this.settled = false;
     this.sky.jump();
+  }
+
+  /** Starts a picture from nothing. */
+  private begin(rough: boolean): void {
+    this.rough = rough;
+    this.drawings = rough ? ROUGH : DRAWINGS;
+  }
+
+  private async prepare(): Promise<void> {
+    this.prepared = 'busy';
+    const { renderer, sky } = this;
+    const count = () => renderer.info.programs?.length ?? 0;
+    let before: number;
+    do {
+      before = count();
+      await compiled(renderer, () => {
+        sky.setTime(this.date ?? new Date());
+        sky.render(0, NO_SWAY);
+        sky.drawBirds();
+        this.plate?.warm();
+      });
+      // Some passes find out in one drawing what the next one needs.
+    } while (count() > before);
+    sky.jump();
+    this.prepared = 'yes';
   }
 
   /** Asks for a new picture of the sky, that many milliseconds from now. */
@@ -255,10 +294,11 @@ export class Stage {
   climb(level: RarityLevel, part: number): void {
     const [low, high, pitch] = HEIGHT[level];
     this.goal = { altitude: low * Math.pow(high / low, part), pitch };
+    this.level = level;
     if (!this.plate) return;
     // A picture serves for all heights that look alike, and waits until the reader stops scrolling.
     const near = Math.abs(Math.log(this.goal.altitude / this.sky.altitude)) < 0.5;
-    const far = !near || Math.abs(pitch - this.sky.pitch) > 0.02;
+    const far = !near || level !== this.drawnLevel;
     this.moveAt = far ? performance.now() + 450 : 0;
   }
 
@@ -290,6 +330,8 @@ export class Stage {
 
   private readonly point = (e: PointerEvent) => {
     this.mouse.set(e.clientX, e.clientY);
+    // What was tapped may move the windows.
+    if (e.type === 'pointerdown') this.measure();
     if (e.pointerType === 'touch' || e.type === 'pointerdown') this.busyAt = performance.now();
   };
 
@@ -328,7 +370,7 @@ export class Stage {
     this.measure();
     if (this.plate) {
       this.plate.resized();
-      this.drawings = DRAWINGS;
+      this.begin(true);
       this.renewAt = 0;
     }
   };
@@ -336,6 +378,8 @@ export class Stage {
   private readonly frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.sky.ready) return;
+    if (this.prepared === 'no') void this.prepare();
+    if (this.prepared !== 'yes') return;
     const raw = this.last ? now - this.last : 16;
     const calm =
       this.handheld && this.opened && this.morph === 1 && this.gone === (this.peek ? 1 : 0);
@@ -378,14 +422,20 @@ export class Stage {
     const { sky } = this;
     // Without a last sky on the page there is nothing to look at yet: then the first picture goes on.
     const shown = plate.ready || this.settledView;
+    const due = (at: number) => at > 0 && now > at;
+    const move = due(this.moveAt);
+    const rest = move || (this.rough && this.drawings > 0) ? SOON : QUIET;
     const busy =
       shown &&
-      (now - this.busyAt < QUIET || (plate.ready && (this.morph < 1 || this.gone % 1 !== 0)));
-    const due = (at: number) => at > 0 && now > at;
-    if ((due(this.renewAt) || due(this.moveAt)) && !plate.fading && !busy) {
+      (now - this.busyAt < rest || (plate.ready && (this.morph < 1 || this.gone % 1 !== 0)));
+    if ((due(this.renewAt) || move) && !plate.fading && !busy) {
       this.renewAt = this.moveAt = 0;
-      this.drawings = DRAWINGS;
+      this.begin(move);
       sky.jump();
+    } else if (this.rough && this.drawings === 0 && !plate.fading && !busy) {
+      // The clouds of the rough picture go on coming together.
+      this.rough = false;
+      this.drawings = DRAWINGS - ROUGH;
     }
     let drew = false;
     if (this.drawings > 0 && !plate.fading) {
@@ -397,10 +447,13 @@ export class Stage {
         sky.setTime(this.date ?? new Date());
         // The clouds catch up with the time since the last picture, then come together.
         const passed = Math.min(60, (now - this.lastDrawing) / 1000);
-        sky.render(this.still ? 0 : this.drawings === DRAWINGS ? passed : 1 / 20, NO_SWAY);
+        const first = this.drawings === (this.rough ? ROUGH : DRAWINGS);
+        if (first) this.drawnLevel = this.level;
+        sky.render(this.still ? 0 : first ? passed : 1 / 20, NO_SWAY);
         this.lastDrawing = now;
         if (--this.drawings === 0) {
           plate.take();
+          this.shownAltitude = sky.altitude;
           this.renew(RENEW);
         }
       }
@@ -530,7 +583,9 @@ export class Stage {
       shape.set(now.r * k, now.there * shown * (1 - this.gone), 0, 0);
     }
     const sky = this.sky;
-    const dark = sky.sunAltitude < -3.5 || sky.altitude > 24000;
+    // Text turns light with the sky behind it, not before.
+    const altitude = this.plate ? this.shownAltitude : sky.altitude;
+    const dark = sky.sunAltitude < -3.5 || altitude > 24000;
     if (dark !== this.dark) {
       if (this.dark == null) u.uDark.value = dark ? 1 : 0;
       this.dark = dark;
