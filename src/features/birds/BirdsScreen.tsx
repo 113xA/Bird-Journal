@@ -116,6 +116,7 @@ export function BirdsScreen() {
           : t('birds.remove.bodyUndated');
       Alert.alert(t('birds.remove.title', { name: listedName(bird, lang) }), body, [
         { text: t('common.cancel'), style: 'cancel' },
+        { text: t('birds.edit'), onPress: () => router.push(`/sighting/${id}`) },
         {
           text: t('birds.remove.confirm'),
           style: 'destructive',
@@ -368,6 +369,20 @@ export function BirdsScreen() {
           <Text tone="onAction" style={styles.flex}>
             {notice.text}
           </Text>
+          {notice.id && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setNotice(null);
+                router.push(`/sighting/${notice.id}`);
+              }}
+              style={styles.link}
+            >
+              <Text tone="onAction" weight="bold">
+                {t('birds.edit')}
+              </Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             onPress={() => {

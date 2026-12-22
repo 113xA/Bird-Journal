@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { Speaker } from '@/shell/speaker';
+
 import { type Effect, EFFECTS, type Kit, SONGS } from './effects';
 
 const { clamp, smoothstep } = THREE.MathUtils;
@@ -27,57 +29,44 @@ export interface Air {
 export class Sound {
   private on = false;
   private paused = false;
-  private parts: ReturnType<typeof build> | null = null;
+  private made: Parts | null = null;
+  private readonly speaker = new Speaker();
   private wait = 0;
   private nextSong = 2;
   private under = 1;
   private lastEffect = { name: '' as Effect | '', at: 0 };
 
-  constructor() {
-    document.addEventListener('visibilitychange', this.refresh);
-    // Browsers keep a page silent until it is touched.
-    addEventListener('pointerup', this.refresh, { passive: true });
-    addEventListener('keydown', this.refresh, { passive: true });
-  }
-
   dispose(): void {
-    document.removeEventListener('visibilitychange', this.refresh);
-    removeEventListener('pointerup', this.refresh);
-    removeEventListener('keydown', this.refresh);
-    void this.parts?.ctx.close();
-    this.parts = null;
+    this.speaker.dispose();
+    this.made = null;
   }
 
   set(on: boolean): void {
     this.on = on;
-    this.refresh();
+    this.speaker.set(on && !this.paused);
   }
 
   setPaused(paused: boolean): void {
     this.paused = paused;
-    this.refresh();
+    this.speaker.set(this.on && !paused);
   }
 
-  private get playing(): boolean {
-    return this.on && !this.paused && !document.hidden;
+  /** Everything that sounds, while it can be heard. */
+  private get parts(): Parts | null {
+    const ctx = this.speaker.live;
+    if (!ctx) return null;
+    if (this.made?.ctx !== ctx) this.made = build(ctx);
+    return this.made;
   }
-
-  private readonly refresh = () => {
-    if (!this.playing) {
-      if (this.parts?.ctx.state === 'running') void this.parts.ctx.suspend();
-      return;
-    }
-    this.parts ??= build();
-    if (this.parts.ctx.state !== 'running') void this.parts.ctx.resume().catch(() => undefined);
-  };
 
   update(dt: number, air: Air): void {
     this.under = air.under;
-    if (!this.parts || !this.playing) return;
-    this.sing(dt, air);
+    const p = this.parts;
+    if (!p) return;
+    this.sing(p, dt, air);
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.25;
-    const { ctx, loops, tone } = this.parts;
+    const { ctx, loops, tone } = p;
     const at = ctx.currentTime;
     const set = (loop: keyof typeof loops, loud: number) =>
       loops[loop].setTargetAtTime(loud, at, 1);
@@ -97,7 +86,7 @@ export class Sound {
   }
 
   /** Small birds far off, by day: most of all while the sun is low. */
-  private sing(dt: number, air: Air): void {
+  private sing(p: Parts, dt: number, air: Air): void {
     if ((this.nextSong -= dt) > 0) return;
     const low = 1 - smoothstep(Math.abs(air.sun - 4), 4, 14);
     this.nextSong = (0.6 + Math.random() * 5) * (1.6 - low);
@@ -108,26 +97,26 @@ export class Sound {
       (1 - 0.6 * air.snow);
     const song = SONGS[Math.floor(Math.random() * SONGS.length)];
     if (loud < 0.03 || !song) return;
-    song(this.kit(loud * (0.03 + Math.random() * 0.07), Math.random() * 1.6 - 0.8));
+    song(this.kit(p, loud * (0.03 + Math.random() * 0.07), Math.random() * 1.6 - 0.8));
   }
 
   effect(name: Effect): void {
     const p = this.parts;
-    if (!p || p.ctx.state !== 'running') return;
+    if (!p) return;
     const now = p.ctx.currentTime;
     // Not twice at once, and a held key does not rattle.
     if (this.lastEffect.name === name && now - this.lastEffect.at < 0.06) return;
     this.lastEffect = { name, at: now };
-    EFFECTS[name](this.kit(0.8, 0));
+    EFFECTS[name](this.kit(p, 0.8, 0));
   }
 
   /** The sound comes after the light, the farther the later and the softer. */
   thunder(near: boolean): void {
     const p = this.parts;
-    if (!p || p.ctx.state !== 'running') return;
+    if (!p) return;
     const at = p.ctx.currentTime + (near ? 0.9 + Math.random() : 2.5 + Math.random() * 2.5);
     const loud = (near ? 4 : 5) * (0.35 + 0.65 * this.under);
-    const { gain, filter } = this.burst(at, near ? 5 : 6.5, 'lowpass', near ? 420 : 150, p.out);
+    const { gain, filter } = this.burst(p, at, near ? 5 : 6.5, 'lowpass', near ? 420 : 150, p.out);
     filter.frequency.exponentialRampToValueAtTime(60, at + 4);
     gain.setValueAtTime(0, at);
     gain.linearRampToValueAtTime(loud, at + (near ? 0.06 : 0.7));
@@ -140,13 +129,13 @@ export class Sound {
   /** So many birds take off. */
   wings(birds: number): void {
     const p = this.parts;
-    if (!p || p.ctx.state !== 'running') return;
+    if (!p) return;
     for (let b = 0; b < birds; b++) {
       const from = p.ctx.currentTime + 0.02 + b * (0.05 + Math.random() * 0.09);
       const beat = 0.07 + Math.random() * 0.03,
         beats = 7 + Math.floor(Math.random() * 5),
         long = beat * (beats + 1);
-      const { gain } = this.burst(from, long, 'bandpass', 700 + Math.random() * 700, p.out);
+      const { gain } = this.burst(p, from, long, 'bandpass', 700 + Math.random() * 700, p.out);
       gain.setValueAtTime(0, from);
       for (let i = 0; i < beats; i++) {
         const at = from + i * beat;
@@ -158,8 +147,8 @@ export class Sound {
   }
 
   /** The tools for one sound: all of it so loud, and from one side (-1 left, 1 right). */
-  private kit(volume: number, side: number): Kit {
-    const { ctx, out } = this.parts ?? build();
+  private kit(p: Parts, volume: number, side: number): Kit {
+    const { ctx, out } = p;
     const now = ctx.currentTime + 0.005;
     const place = new StereoPannerNode(ctx, { pan: side });
     place.connect(out);
@@ -197,7 +186,7 @@ export class Sound {
       },
       brush: (at, long, from, to, loud, narrow = 0.9) => {
         const start = now + at;
-        const { gain, filter } = this.burst(start, long, 'bandpass', from * tune, place, narrow);
+        const { gain, filter } = this.burst(p, start, long, 'bandpass', from * tune, place, narrow);
         filter.frequency.exponentialRampToValueAtTime(to * tune, start + long);
         gain.setValueAtTime(0, start);
         // A narrow band of noise is much softer than a tone.
@@ -217,6 +206,7 @@ export class Sound {
 
   /** A stretch of noise through a filter; it cleans up after itself. */
   private burst(
+    { ctx, noise }: Parts,
     at: number,
     seconds: number,
     type: BiquadFilterType,
@@ -224,7 +214,6 @@ export class Sound {
     to: AudioNode,
     narrow = 0.8,
   ) {
-    const { ctx, noise } = this.parts ?? build();
     const source = new AudioBufferSourceNode(ctx, { buffer: noise, loop: true });
     const filter = new BiquadFilterNode(ctx, { type, frequency, Q: narrow });
     const volume = new GainNode(ctx, { gain: 0 });
@@ -238,8 +227,9 @@ export class Sound {
 
 const NOISE_S = 5;
 
-function build() {
-  const ctx = new AudioContext();
+type Parts = ReturnType<typeof build>;
+
+function build(ctx: AudioContext) {
   const noise = ctx.createBuffer(1, ctx.sampleRate * NOISE_S, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;

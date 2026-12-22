@@ -1,5 +1,6 @@
 import { playEffect } from '@/features/sound/effects';
 import { router } from 'expo-router';
+import { zipSync } from 'fflate';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -52,10 +53,13 @@ export function ExchangeSection() {
   const exportEbird = () =>
     run(async () => {
       const out = ebirdCsv(await exportRows(journal, reference, i18n.language as Lang));
-      for (const [i, file] of out.files.entries()) {
-        const part = out.files.length > 1 ? `-${i + 1}` : '';
-        await saveFile(encode(file), `bird-journal-ebird-${day()}${part}.csv`, 'text/csv');
-      }
+      const name = `bird-journal-ebird-${day()}`;
+      const [first] = out.files;
+      if (out.files.length > 1) {
+        // One file to save: a phone keeps only one of several downloads.
+        const parts = out.files.map((file, i) => [`${name}-${i + 1}.csv`, encode(file)] as const);
+        await saveFile(zipSync(Object.fromEntries(parts)), `${name}.zip`, 'application/zip');
+      } else if (first) await saveFile(encode(first), `${name}.csv`, 'text/csv');
       if (out.rows > 0) playEffect('done');
       return [
         out.rows > 0

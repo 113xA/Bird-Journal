@@ -2,7 +2,7 @@ import type { Media } from '@/db/reference/types';
 
 import { awake, pickCall } from './birdCall';
 
-jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn() }));
+jest.mock('./speak', () => ({ speak: jest.fn() }));
 
 const media = (id: string, kind: Media['kind'], role: string) => ({ id, kind, role }) as Media;
 

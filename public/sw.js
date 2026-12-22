@@ -161,6 +161,7 @@ self.addEventListener('fetch', (e) => {
     if (REQUIRE_CORP && req.mode === 'no-cors') e.respondWith(corsify(req));
     return;
   }
+  if (url.pathname.startsWith('/xc/')) return; // recordings are streamed, never kept
   const versioned = url.pathname.startsWith('/data/') && url.searchParams.has('v');
   const maps = /^\/maps\/\d+\//.test(url.pathname);
   e.respondWith(

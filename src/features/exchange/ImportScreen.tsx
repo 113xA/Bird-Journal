@@ -32,7 +32,9 @@ import {
   suggestFor,
 } from './importFile';
 import { ImportHistory } from './ImportHistory';
-import { MatchedNames, MatchPicker } from './MatchedNames';
+import { BirdPicker } from '@/features/observe/BirdPicker';
+
+import { MatchedNames } from './MatchedNames';
 import { Pressable, Switch } from '@/ui/touch';
 
 interface Opened {
@@ -300,12 +302,12 @@ function ReviewStep({ opened, review, onMap, onChanged, onConfirm, onPickOther }
       <Button label={t('exchange.pickOther')} onPress={onPickOther} />
 
       {searching && (
-        <MatchPicker
-          name={searching.key}
+        <BirdPicker
+          title={t('exchange.mapTitle', { name: searching.key })}
           initialQuery={searching.name ?? searching.sci?.split(' ')[0]}
-          onPick={(taxonId) => {
+          onPick={(taxon) => {
             setSearching(null);
-            onMap(searching, taxonId);
+            onMap(searching, taxon.id);
           }}
           onClose={() => setSearching(null)}
         />

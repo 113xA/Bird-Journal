@@ -322,3 +322,14 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - Every action has a short sound of wood, water, paper or air (`scene/src/effects.ts`). On the web one listener hears all clicks, switches and typing; on a phone the controls of `src/ui/touch.tsx` do. New controls come from there, not from react-native. The sounds are made in the scene, so a device without the 3D sky has only the recordings.
 - A falling feather can be caught on every page of the web app, not only once the bird list has been open. It always leads to a bird of the reader's own country.
 - Vercel does not build on a push (`vercel.json`): its build fails there, and the site is published from this PC with `npm run deploy:web`.
+
+## Editing a sighting, and iOS, 2026-12-22
+
+- A sighting can be edited in full: the bird and the place too. "Edit" is in the message after a bird is added and on the card of a ticked bird. A place is where you are, a known site, or a country; a country has no position, so the old one is dropped.
+- iOS sound: the app's own sounds are declared `ambient` (`navigator.audioSession`), so they always heed silent mode and leave music playing. A recording someone starts on a bird page is `playback`, and is heard. Left to itself iOS changed between the two.
+- `src/shell/speaker.ts` looks after every AudioContext: it is resumed at each touch and when its state changes, and replaced when it says "running" while its clock stands still. The sky and the bird calls each have one.
+- In WebKit bird calls go through Web Audio, by way of `/xc/`: an audio element needs a touch of its own there, and iOS ignores its volume. Only the first 400 kB are read. A call that cannot be heard shows no credit.
+- When the browser takes the graphics away, the sky is built again on new canvases, up to five times. Before, sky and sounds were gone until a reload.
+- The web app has a manifest and icons, so on the iOS home screen it is an app of its own. Its storage is then separate from Safari's: a journal kept in Safari has to be brought over with a backup.
+- `browserslist` is there for the CSS only: without it the build drops `-webkit-backdrop-filter`, which Safari needs before version 18.
+- None of the iOS changes has been tried on a real iPhone or iPad yet.

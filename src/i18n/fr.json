@@ -91,6 +91,7 @@
     "added": "{{name}} est dans votre liste",
     "removed": "{{name}} n’est plus dans votre liste",
     "undo": "Annuler",
+    "edit": "Modifier",
     "visitor": {
       "seen": "Déjà dans votre liste",
       "missing": "Pas encore vu. {{level}}",
@@ -264,7 +265,7 @@
   "settings": {
     "title": "Réglages",
     "sound": "Sons",
-    "soundIntro": "Le vent, la pluie, le tonnerre, les ailes, et le cri de chaque oiseau que vous cochez. Sur cet appareil seulement."
+    "soundIntro": "Le vent, la pluie, les oiseaux le jour et les grillons la nuit, un son pour chacun de vos gestes, et les cris des oiseaux que vous avez vus. Sur cet appareil seulement. Le mode silencieux d’un iPhone les coupe."
   },
   "backup": {
     "title": "Sauvegarde",
@@ -733,7 +734,14 @@
     "failed": "L’enregistrement a échoué. Réessayez.",
     "delete": "Supprimer l’observation",
     "deleteAsk": "Supprimer cette observation et ses photos ?",
-    "keep": "Garder"
+    "keep": "Garder",
+    "change": "Changer",
+    "changeBird": "Changer l’oiseau",
+    "changePlace": "Changer le lieu",
+    "here": "Là où je suis",
+    "nowhere": "Non précisé",
+    "searchPlace": "Chercher un site ou un pays",
+    "noFix": "Votre position est introuvable. Choisissez un site ou un pays."
   },
   "photos": {
     "take": "Prendre une photo",

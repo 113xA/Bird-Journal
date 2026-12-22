@@ -1,8 +1,23 @@
 import type { PickedFile } from './files';
 
-/** Downloads a file through the browser. */
+/** Opened from the home screen of an iPhone or iPad. */
+const onHomeScreen = () => (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+/**
+ * Downloads a file through the browser. An app on the iOS home screen has no downloads: there the
+ * share sheet saves it, and closing that sheet is an error, so nothing is taken for saved.
+ */
 export async function saveFile(bytes: Uint8Array, name: string, mimeType: string): Promise<void> {
   const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mimeType });
+  const file = new File([blob], name, { type: mimeType });
+  if (onHomeScreen() && navigator.canShare?.({ files: [file] })) {
+    try {
+      return await navigator.share({ files: [file] });
+    } catch (e) {
+      // Too long after the tap for the sheet: the download is what is left.
+      if (!(e instanceof DOMException && e.name === 'NotAllowedError')) throw e;
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

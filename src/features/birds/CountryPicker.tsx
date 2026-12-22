@@ -13,6 +13,8 @@ import { Pressable, TextInput } from '@/ui/touch';
 interface Props {
   /** Id and name, in the order to show them. */
   countries: [string, string][];
+  /** What the search field says; else that it searches a country. */
+  hint?: string;
   /** Label of the answer "no country", when that is an answer. */
   none?: string;
   onPick: (id: string | null) => void;
@@ -20,7 +22,7 @@ interface Props {
 }
 
 /** Full-screen list to choose a country from. The web has the browser's own. */
-export function CountryPicker({ countries, none, onPick, onClose }: Props) {
+export function CountryPicker({ countries, hint, none, onPick, onClose }: Props) {
   useOpenSound();
   const { t } = useTranslation();
   const theme = useTheme();
@@ -37,9 +39,9 @@ export function CountryPicker({ countries, none, onPick, onClose }: Props) {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={t('birds.searchCountry')}
+            placeholder={hint ?? t('birds.searchCountry')}
             placeholderTextColor={theme.secondary}
-            accessibilityLabel={t('birds.searchCountry')}
+            accessibilityLabel={hint ?? t('birds.searchCountry')}
             autoCorrect={false}
             style={[
               styles.flex,

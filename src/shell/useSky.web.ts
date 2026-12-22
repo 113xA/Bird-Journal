@@ -49,6 +49,8 @@ const suited = () => {
 /** On a slow connection the page opens without its sky after this long. */
 const PATIENCE_MS = 10_000;
 const SNAPSHOT_MS = 5 * 60_000;
+/** iOS takes the graphics away from a page left in the background: so often they are asked back. */
+const REVIVALS = 5;
 
 /**
  * Runs the 3D sky on the two canvases once `ready` (the list is there to read). Until it is `open`,
@@ -64,6 +66,8 @@ export function useSky(
   const skyRef = useRef<SkyScene | null>(null);
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
+  /** Which sky this is. A canvas that lost its graphics is of no more use: each sky has new ones. */
+  const [nth, setNth] = useState(0);
   const [last] = useState<LastSky | null>(() => (suited() ? readLastSky() : null));
   /** The 3D sky cannot come, or takes too long to wait for. */
   const [without, setWithout] = useState(false);
@@ -73,7 +77,7 @@ export function useSky(
     latest.current = events;
   });
 
-  const covered = !ready || (suited() && !last && !open && !without);
+  const covered = !ready || (suited() && !last && !open && !without && nth === 0);
   useLayoutEffect(() => {
     if (covered) raiseCurtain();
     else liftCurtain();
@@ -127,7 +131,8 @@ export function useSky(
                 skyRef.current = null;
                 setRunning(false);
                 setOpen(false);
-                setWithout(true);
+                if (why === 'lost' && nth < REVIVALS) setNth(nth + 1);
+                else setWithout(true);
               });
             },
             onTheme: (dark) => {
@@ -137,7 +142,7 @@ export function useSky(
             onVisitors: (at) => latest.current.onVisitors(at),
             onFeather: (at) => latest.current.onFeather(at),
           },
-          last != null,
+          last != null || nth > 0,
         );
         skyRef.current = sky;
         if (__DEV__) window.sky = sky;
@@ -152,7 +157,7 @@ export function useSky(
       setRunning(false);
       setOpen(false);
     };
-  }, [ready, back, front, last]);
+  }, [ready, back, front, last, nth]);
 
-  return { skyRef, open, running, last };
+  return { skyRef, open, running, last, nth };
 }

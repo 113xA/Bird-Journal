@@ -408,11 +408,14 @@
   .photos .away {
     display: none;
   }
-  .photos .tile:hover .away {
-    display: block;
-  }
-  .photos .tile:hover .sci {
-    display: none;
+  /* On a touch screen the first tap would only show this, and the second open the bird. */
+  @media (hover: hover) {
+    .photos .tile:hover .away {
+      display: block;
+    }
+    .photos .tile:hover .sci {
+      display: none;
+    }
   }
   .credit {
     position: absolute;
@@ -509,6 +512,7 @@
   .met {
     color: var(--ink);
     background: var(--sheet);
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
     backdrop-filter: blur(26px) saturate(1.5);
     box-shadow:
       0 14px 44px rgb(4 12 24 / 0.28),
@@ -641,6 +645,8 @@
     left: 50%;
     bottom: 84px;
     transform: translateX(-50%);
+    width: max-content;
+    max-width: min(460px, calc(100vw - 24px));
     display: flex;
     gap: 20px;
     padding: 13px 22px;
@@ -889,6 +895,7 @@
     .toast,
     .met {
       background: var(--solid);
+      -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
   }

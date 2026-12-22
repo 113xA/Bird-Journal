@@ -16,6 +16,7 @@ const ASSETS = {
 export default defineConfig({
   root,
   publicDir: false,
+  resolve: { alias: { '@': join(root, '..', 'src') } },
   build: {
     outDir: out,
     emptyOutDir: true,

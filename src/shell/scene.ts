@@ -101,7 +101,7 @@ export interface SkyEvents {
   /** There is something to see from now on. */
   onOpened(): void;
   /** This device cannot draw the sky, or only as a slide show: the page goes on without it. */
-  onFailed(why: 'broken' | 'slow'): void;
+  onFailed(why: 'broken' | 'slow' | 'lost'): void;
   /** The sky turned dark or light: the text on the glass follows. */
   onTheme(dark: boolean): void;
   /** Where each visitor sits; null while it is not there. */

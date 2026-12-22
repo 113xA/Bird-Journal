@@ -98,6 +98,16 @@ function Lead(p: { list: ReturnType<typeof useBirds>; birds: BirdRow[]; onDone: 
       notice && (
         <div className="toast" role="status">
           {notice.text}
+          {notice.id && (
+            <button
+              onClick={() => {
+                router.push(`/sighting/${notice.id}`);
+                onDone();
+              }}
+            >
+              {t('birds.edit')}
+            </button>
+          )}
           <button
             onClick={() => {
               void notice.undo();

@@ -19,6 +19,29 @@ const toFix = (p: Location.LocationObject): Fix => ({
 const LAST_KNOWN = { maxAge: 5 * 60_000, requiredAccuracy: 1000 };
 /** Give up on a fresh fix after this long (indoors, no sky view). */
 const FIX_TIMEOUT_MS = 20_000;
+/** On the web expo-location takes a position of any age unless it is told not to. */
+const FRESH: Location.LocationOptions & PositionOptions = {
+  accuracy: Location.Accuracy.Balanced,
+  maximumAge: 60_000,
+};
+
+/** Where the device is now; null when that is not allowed or not to be found. */
+export async function currentFix(): Promise<Fix | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') return null;
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), FIX_TIMEOUT_MS);
+    });
+    const at = await Promise.race([Location.getCurrentPositionAsync(FRESH), late]);
+    return at && toFix(at);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Last known position at once, then a fresh fix. Works offline (GPS only). Asked again when the app
@@ -40,28 +63,19 @@ export function useCurrentLocation(): LocationState {
   }, []);
   useEffect(() => {
     let live = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (!live) return;
       if (status !== 'granted') return setState({ status: 'denied' });
       const last = await Location.getLastKnownPositionAsync(LAST_KNOWN).catch(() => null);
       if (live && last) setState({ status: 'locating', fix: toFix(last) });
-      const timeout = new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), FIX_TIMEOUT_MS);
-      });
-      const fresh = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-        timeout,
-      ]).catch(() => null);
-      clearTimeout(timer);
+      const fresh = await currentFix();
       if (!live) return;
-      if (fresh) setState({ status: 'ready', fix: toFix(fresh) });
+      if (fresh) setState({ status: 'ready', fix: fresh });
       else setState(last ? { status: 'ready', fix: toFix(last) } : { status: 'unavailable' });
     })().catch(() => live && setState({ status: 'unavailable' }));
     return () => {
       live = false;
-      clearTimeout(timer);
     };
   }, [visit]);
   return state;

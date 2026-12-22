@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useOpenSound } from '@/features/sound/useOpenSound';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -199,6 +200,17 @@ export function RemoveCard(p: {
         <button className="confirm" onClick={() => p.onConfirm().catch(() => setFailed(true))}>
           {t('birds.remove.confirm')}
         </button>
+        {p.observationId && (
+          <button
+            className="more"
+            onClick={() => {
+              p.onClose();
+              router.push(`/sighting/${p.observationId}`);
+            }}
+          >
+            {t('birds.edit')}
+          </button>
+        )}
         <button className="more" autoFocus onClick={p.onClose}>
           {t('birds.card.cancel')}
         </button>

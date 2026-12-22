@@ -1,26 +1,22 @@
-import { useOpenSound } from '@/features/sound/useOpenSound';
 import { playEffect } from '@/features/sound/effects';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useJournal, useReference } from '@/db/DataProvider';
 import { nameMapping } from '@/db/journal/schema';
 import { getTaxa } from '@/db/reference/queries';
 import { useLiveQuery } from '@/db/useLiveQuery';
-import { SpeciesPicker } from '@/features/observe/SpeciesPicker';
+import { BirdPicker } from '@/features/observe/BirdPicker';
 import { displayNames } from '@/features/species/names';
 import type { Lang } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Hairline } from '@/ui/Hairline';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
-import { minTouchTarget, space } from '@/ui/tokens';
+import { space } from '@/ui/tokens';
 import { latestValue, useAsync } from '@/ui/useAsync';
 
 import { changeMapping } from './importFile';
-import { Pressable } from '@/ui/touch';
 
 type Mapping = typeof nameMapping.$inferSelect;
 
@@ -79,10 +75,9 @@ export function MatchedNames({ file, onChanged }: Props) {
         );
       })}
       {changing && (
-        <MatchPicker
-          name={changing.rawName}
-          initialQuery=""
-          onPick={change}
+        <BirdPicker
+          title={t('exchange.mapTitle', { name: changing.rawName })}
+          onPick={(taxon) => change(taxon.id)}
           onClose={() => setChanging(null)}
         />
       )}
@@ -90,44 +85,6 @@ export function MatchedNames({ file, onChanged }: Props) {
   );
 }
 
-interface PickerProps {
-  name: string;
-  initialQuery?: string;
-  onPick: (taxonId: string) => void;
-  onClose: () => void;
-}
-
-/** Full-screen search for the species a name stands for. */
-export function MatchPicker({ name, initialQuery, onPick, onClose }: PickerProps) {
-  useOpenSound();
-  const { t } = useTranslation();
-  const theme = useTheme();
-  return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.fill, { backgroundColor: theme.surface }]}>
-        <View style={styles.head}>
-          <Text weight="bold" style={styles.fill} accessibilityRole="header">
-            {t('exchange.mapTitle', { name })}
-          </Text>
-          <Pressable onPress={onClose} accessibilityRole="button" style={styles.close}>
-            <Text tone="action" weight="bold">
-              {t('common.cancel')}
-            </Text>
-          </Pressable>
-        </View>
-        <SpeciesPicker
-          regionId={null}
-          initialQuery={initialQuery}
-          onPick={(taxon) => onPick(taxon.id)}
-        />
-      </SafeAreaView>
-    </Modal>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { gap: space.s },
-  fill: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', padding: space.m, gap: space.m },
-  close: { minHeight: minTouchTarget, justifyContent: 'center', paddingHorizontal: space.s },
 });

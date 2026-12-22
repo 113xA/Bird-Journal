@@ -98,7 +98,7 @@ export class Stage {
   onTheme: ((dark: boolean) => void) | null = null;
   onOpened: (() => void) | null = null;
   /** The device cannot draw this sky, or only as a slide show. */
-  onFailed: ((why: 'broken' | 'slow') => void) | null = null;
+  onFailed: ((why: 'broken' | 'slow' | 'lost') => void) | null = null;
   onFeather: ((at: { x: number; y: number } | null) => void) | null = null;
   /** Where the birds on the windows are, one entry per kind; null while it is not sitting. */
   onPerch: ((birds: ({ x: number; y: number } | null)[]) => void) | null = null;
@@ -353,7 +353,7 @@ export class Stage {
   }
 
   private readonly lost = () => {
-    if (this.raf) this.onFailed?.('broken');
+    if (this.raf) this.onFailed?.('lost');
   };
 
   private readonly wake = () => {

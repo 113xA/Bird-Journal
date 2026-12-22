@@ -10,6 +10,7 @@ import { FeatherFinder } from '@/features/birds/FeatherFinder.web';
 import { hearActions } from '@/features/sound/actionSounds';
 import { playEffect, setEffectSink } from '@/features/sound/effects';
 import { usePageSound } from '@/features/sound/usePageSound';
+import { onSoundSwitch } from '@/features/sound/soundSwitch';
 import { useSound } from '@/features/sound/useSound';
 import { ThemeContext } from '@/ui/theme';
 import { readLastSky } from '@/web/curtain.web';
@@ -77,7 +78,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const front = useRef<HTMLCanvasElement>(null);
   const handlers = useRef(new Set<Handlers>());
 
-  const { skyRef, open, running, last } = useSky(ready, back, front, {
+  const { skyRef, open, running, last, nth } = useSky(ready, back, front, {
     onTheme: setDark,
     onVisitors: (at) => handlers.current.forEach((h) => h.onVisitors?.(at)),
     onFeather: (at) => handlers.current.forEach((h) => h.onFeather?.(at)),
@@ -99,6 +100,7 @@ export function Shell({ children }: { children: ReactNode }) {
     if (running) skyRef.current?.setWeather(weather);
   }, [skyRef, running, weather]);
   const [sound] = useSound();
+  useEffect(() => onSoundSwitch((on) => skyRef.current?.setSound(on)), [skyRef]);
   useEffect(() => {
     if (running) skyRef.current?.setSound(sound);
   }, [skyRef, running, sound]);
@@ -176,7 +178,7 @@ export function Shell({ children }: { children: ReactNode }) {
           }}
         >
           {last && <img className="last" src={last.image} alt="" />}
-          <canvas ref={back} className="sky" aria-hidden />
+          <canvas key={`sky ${nth}`} ref={back} className="sky" aria-hidden />
           <div className="pages">
             <ThemeProvider value={CLEAR}>{children}</ThemeProvider>
           </div>
@@ -220,7 +222,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </svg>
             )}
           </button>
-          <canvas ref={front} className="air" aria-hidden />
+          <canvas key={`air ${nth}`} ref={front} className="air" aria-hidden />
           <div ref={setOverlay} />
           <FeatherFinder />
         </div>

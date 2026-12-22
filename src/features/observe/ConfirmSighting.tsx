@@ -39,6 +39,9 @@ interface Props {
   siteName: string | null;
   /** An existing sighting to edit; its details start open. */
   initial?: SightingDraft;
+  /** To put the sighting right when the bird or the place was another one. */
+  onChangeBird?: () => void;
+  onChangePlace?: () => void;
   /** Shown under the details. */
   footer?: ReactNode;
   saving: boolean;
@@ -55,6 +58,8 @@ export function ConfirmSighting({
   placeName,
   siteName,
   initial,
+  onChangeBird,
+  onChangePlace,
   footer,
   saving,
   onSave,
@@ -70,8 +75,8 @@ export function ConfirmSighting({
   const [heardOnly, setHeardOnly] = useState(initial?.heardOnly ?? false);
   const [isEscape, setIsEscape] = useState(initial?.isEscape ?? false);
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  // Null until the user types: the known site can arrive after the position does.
-  const [typedSite, setTypedSite] = useState<string | null>(initial?.siteName ?? null);
+  // Null until the user types: the known site can arrive after the position does, or change with it.
+  const [typedSite, setTypedSite] = useState<string | null>(null);
   const [photos, setPhotos] = useState<PhotoDraft[]>(initial?.photos ?? []);
   const [details, setDetails] = useState(initial != null);
   // A day without an hour is taken at noon when the sighting had no date at all.
@@ -84,7 +89,7 @@ export function ConfirmSighting({
     location.status === 'denied'
       ? t('add.locationDenied')
       : location.status === 'unavailable'
-        ? t('add.noLocation')
+        ? (placeName ?? t('add.noLocation'))
         : !fix
           ? t('add.locating')
           : [
@@ -103,17 +108,36 @@ export function ConfirmSighting({
     },
   ];
 
+  const change = (label: string, onPress: () => void) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={styles.detailsBtn}
+    >
+      <Text tone="action">{t('sighting.change')}</Text>
+    </Pressable>
+  );
+
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View>
-          <Text variant="title">{names.primary}</Text>
-          <Text variant="latin" tone="secondary">
-            {names.latin}
-          </Text>
+        <View style={styles.row}>
+          <View style={styles.grow}>
+            <Text variant="title">{names.primary}</Text>
+            <Text variant="latin" tone="secondary">
+              {names.latin}
+            </Text>
+          </View>
+          {onChangeBird && change(t('sighting.changeBird'), onChangeBird)}
         </View>
         {(initial || date === dateField(new Date())) && (
-          <Text variant="secondary">{locationLine}</Text>
+          <View style={styles.line}>
+            <Text variant="secondary" style={styles.grow}>
+              {locationLine}
+            </Text>
+            {onChangePlace && change(t('sighting.changePlace'), onChangePlace)}
+          </View>
         )}
         <Text variant="secondary">
           {undated
@@ -243,6 +267,7 @@ const styles = StyleSheet.create({
   detailsBtn: { minHeight: minTouchTarget, justifyContent: 'center' },
   details: { gap: space.m },
   row: { flexDirection: 'row', gap: space.s, flexWrap: 'wrap' },
+  line: { flexDirection: 'row', gap: space.s, alignItems: 'center' },
   grow: { flex: 1 },
   time: { width: 90 },
   input: {

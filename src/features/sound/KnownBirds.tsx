@@ -14,6 +14,7 @@ import { useTheme } from '@/ui/theme';
 import { space, themes } from '@/ui/tokens';
 
 import { awake, playCall, stopCall } from './birdCall';
+import { switchSound } from './soundSwitch';
 import { useSound } from './useSound';
 
 const FIRST_MS = 15_000;
@@ -25,6 +26,7 @@ const LOUD = 0.35;
 /** With sounds on, now and then a bird the reader has met calls in the distance. */
 export function KnownBirds() {
   const [sound] = useSound();
+  useEffect(() => switchSound(sound), [sound]);
   return sound ? <Calls /> : null;
 }
 

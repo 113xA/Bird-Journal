@@ -358,6 +358,16 @@ export function BirdsScreen() {
             {notice && (
               <div className="toast" role="status">
                 {notice.text}
+                {notice.id && (
+                  <button
+                    onClick={() => {
+                      setNotice(null);
+                      router.push(`/sighting/${notice.id}`);
+                    }}
+                  >
+                    {t('birds.edit')}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setNotice(null);

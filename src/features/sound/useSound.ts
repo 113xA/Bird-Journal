@@ -6,6 +6,8 @@ import { setting } from '@/db/journal/schema';
 import { useLiveQuery } from '@/db/useLiveQuery';
 import { DEVICE_KEYS } from '@/features/backup/repo';
 
+import { switchSound } from './soundSwitch';
+
 /** Whether this device makes sounds: off until someone asks for them. */
 export function useSound(): [on: boolean, set: (on: boolean) => void] {
   const db = useJournal();
@@ -14,12 +16,13 @@ export function useSound(): [on: boolean, set: (on: boolean) => void] {
   );
   const set = useCallback(
     (on: boolean) => {
+      switchSound(on);
       const value = on ? '1' : '0';
       db.insert(setting)
         .values({ key: DEVICE_KEYS.sound, value })
         .onConflictDoUpdate({ target: setting.key, set: { value } })
         // Not saved: the switch stays where it was.
-        .then(undefined, () => undefined);
+        .then(undefined, () => switchSound(!on));
     },
     [db],
   );

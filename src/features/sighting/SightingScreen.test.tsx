@@ -26,10 +26,33 @@ jest.mock('@/db/reference/queries', () => ({
       rank: 'species',
       parentId: null,
     }),
-  getRegion: () => Promise.resolve({ nameFr: 'Li\u00e8ge', nameEn: 'Li\u00e8ge' }),
+  getRegion: (_db: unknown, id: string) =>
+    Promise.resolve(
+      id === 'FR'
+        ? { nameFr: 'France', nameEn: 'France', parentId: 'EU' }
+        : { nameFr: 'Li\u00e8ge', nameEn: 'Li\u00e8ge', parentId: 'EU' },
+    ),
+}));
+jest.mock('@/db/reference/birdList', () => ({
+  listCountries: () => Promise.resolve([{ id: 'FR', nameFr: 'France', nameEn: 'France' }]),
+}));
+jest.mock('@/db/reference/locate', () => ({
+  locate: () =>
+    Promise.resolve({ continentId: 'EU', countryId: 'NL', admin1Id: null, admin2Id: null }),
+}));
+jest.mock('@/features/observe/BirdPicker', () => ({
+  BirdPicker: ({ onPick }: { onPick: (bird: object) => void }) => {
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    const wren = { id: 'wren', sci: 'Troglodytes', nameEn: 'Wren', rank: 'species' };
+    return <Text onPress={() => onPick(wren)}>pick the wren</Text>;
+  },
 }));
 jest.mock('@/features/journal/repo', () => ({
-  activeSites: () => Promise.resolve([{ id: 's1', name: 'My garden', lat: 50.6, lon: 5.5 }]),
+  activeSites: () =>
+    Promise.resolve([
+      { id: 's1', name: 'My garden', lat: 50.6, lon: 5.5 },
+      { id: 's9', name: 'The marsh', lat: 52.4, lon: 5.4 },
+    ]),
   observationById: () =>
     Promise.resolve([
       {
@@ -77,6 +100,49 @@ describe('SightingScreen', () => {
     // An imported number has no field here, and stays.
     expect(jest.mocked(repo.updateObservation).mock.calls[0]?.[2]).not.toHaveProperty('count');
     expect(repo.siteFor).not.toHaveBeenCalled();
+  });
+
+  const saved = async () => {
+    await fireEvent.press(await screen.findByText('Save changes'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    return jest.mocked(repo.updateObservation).mock.calls[0]?.[2];
+  };
+
+  it('puts another bird right and leaves the place alone', async () => {
+    await render(<SightingScreen />);
+    await fireEvent.press(await screen.findByLabelText('Change the bird'));
+    await fireEvent.press(screen.getByText('pick the wren'));
+    await screen.findByText('Wren');
+    const patch = await saved();
+    expect(patch).toMatchObject({ taxonId: 'wren', siteId: 's1' });
+    expect(patch).not.toHaveProperty('lat');
+  });
+
+  it('moves a sighting to a known site, with its position', async () => {
+    await render(<SightingScreen />);
+    await fireEvent.press(await screen.findByLabelText('Change the place'));
+    await fireEvent.press(await screen.findByText('The marsh'));
+    await screen.findByDisplayValue('The marsh');
+    const patch = await saved();
+    expect(patch).toMatchObject({ siteId: 's9', lat: 52.4, lon: 5.4, countryId: 'NL' });
+    expect(patch).not.toHaveProperty('taxonId');
+    expect(repo.siteFor).not.toHaveBeenCalled();
+  });
+
+  it('moves a sighting to a country, without a position', async () => {
+    await render(<SightingScreen />);
+    await fireEvent.press(await screen.findByLabelText('Change the place'));
+    await fireEvent.press(await screen.findByText('France'));
+    await waitFor(() => expect(screen.queryByDisplayValue('My garden')).toBeNull());
+    expect(await saved()).toMatchObject({
+      siteId: null,
+      lat: null,
+      lon: null,
+      accuracyM: null,
+      countryId: 'FR',
+      continentId: 'EU',
+      admin1Id: null,
+    });
   });
 
   it('leaves the photos alone when saving the sighting fails', async () => {

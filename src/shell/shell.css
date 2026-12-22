@@ -144,6 +144,7 @@
   }
   &.plain .pane {
     background: var(--sheet);
+    -webkit-backdrop-filter: blur(26px) saturate(1.4);
     backdrop-filter: blur(26px) saturate(1.4);
   }
   &.plain .sky,
@@ -170,6 +171,7 @@
     padding: 5px;
     border-radius: 28px;
     background: var(--sheet);
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
     backdrop-filter: blur(26px) saturate(1.5);
     box-shadow:
       0 14px 44px rgb(4 12 24 / 0.28),
@@ -259,6 +261,7 @@
     font: 400 16px/1 var(--semi);
     cursor: pointer;
     background: var(--sheet);
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
     backdrop-filter: blur(26px) saturate(1.5);
     box-shadow:
       0 14px 44px rgb(4 12 24 / 0.28),
@@ -383,6 +386,7 @@
     left: 24px;
     top: 24px;
     background: var(--sheet);
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
 
@@ -392,6 +396,7 @@
     .view,
     .back.over {
       background: var(--solid);
+      -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
     main > .inside {
@@ -460,11 +465,13 @@
     }
     &.plain .pane {
       background: none;
+      -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
     &.plain .page,
     &.plain .sky-page {
       background: var(--sheet);
+      -webkit-backdrop-filter: blur(26px) saturate(1.4);
       backdrop-filter: blur(26px) saturate(1.4);
     }
     .inside.flow {

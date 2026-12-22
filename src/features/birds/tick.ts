@@ -2,12 +2,10 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { JournalDb } from '@/db/journal/client';
 import { requestPersistentStorage } from '@/features/backup/files';
-import { locate } from '@/db/reference/locate';
-import { getRegion } from '@/db/reference/queries';
-import type { RegionLevels } from '@/domain/geo/levels';
 import { UNDATED } from '@/domain/lifelist/lifelist';
 import { addObservation, localIso } from '@/features/journal/repo';
 import type { Fix } from '@/features/observe/useLocation';
+import { levelsOf } from '@/features/sighting/place';
 
 /** When and where a ticked bird was seen. Only a bird seen now gets the current position. */
 export type Seen =
@@ -19,23 +17,6 @@ export interface Tick {
   speciesId: string;
   seen: Seen;
   heardOnly: boolean;
-}
-
-const NOWHERE: RegionLevels = {
-  continentId: null,
-  countryId: null,
-  admin1Id: null,
-  admin2Id: null,
-};
-
-async function levelsOf(ref: SQLiteDatabase, seen: Seen): Promise<RegionLevels> {
-  if (seen.when === 'now') {
-    // A place that cannot be worked out never keeps a bird from being ticked.
-    return seen.fix ? await locate(ref, seen.fix.lat, seen.fix.lon).catch(() => NOWHERE) : NOWHERE;
-  }
-  if (!seen.countryId) return NOWHERE;
-  const country = await getRegion(ref, seen.countryId);
-  return { ...NOWHERE, countryId: seen.countryId, continentId: country?.parentId ?? null };
 }
 
 /** Saves a ticked bird as a sighting and returns its id. */
@@ -53,7 +34,7 @@ export async function saveTick(
     lat: fix?.lat ?? null,
     lon: fix?.lon ?? null,
     accuracyM: fix?.accuracyM ?? null,
-    ...(await levelsOf(ref, seen)),
+    ...(await levelsOf(ref, fix, seen.when === 'now' ? null : seen.countryId)),
     count: null,
     countPresent: true,
     certainty: 'certain',

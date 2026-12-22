@@ -104,5 +104,10 @@
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ]
-  }
+  },
+  "browserslist": [
+    "defaults",
+    "safari >= 16.4",
+    "ios_saf >= 16.4"
+  ]
 }

@@ -13,6 +13,8 @@ import { saveTick, type Tick } from './tick';
 export interface Notice {
   text: string;
   undo: () => Promise<void>;
+  /** The sighting to edit, when one was added. */
+  id?: string;
 }
 
 /**
@@ -38,6 +40,7 @@ export function useAddBird(
       const added: Notice = {
         text: t('birds.added', { name: bird.name }),
         undo: () => softDelete(journal, id),
+        id,
       };
       setNotice(added);
       if (!sound) return;

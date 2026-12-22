@@ -91,6 +91,7 @@
     "added": "{{name}} is on your list",
     "removed": "{{name}} is no longer on your list",
     "undo": "Undo",
+    "edit": "Edit",
     "visitor": {
       "seen": "Already on your list",
       "missing": "Not seen yet. {{level}}",
@@ -264,7 +265,7 @@
   "settings": {
     "title": "Settings",
     "sound": "Sounds",
-    "soundIntro": "Wind, rain, thunder and wings, and the call of each bird you tick. On this device only."
+    "soundIntro": "Wind, rain, birds by day and crickets by night, a sound for what you do, and the calls of the birds you have seen. On this device only. Silent mode on an iPhone turns them off."
   },
   "backup": {
     "title": "Backup",
@@ -733,7 +734,14 @@
     "failed": "Saving failed. Try again.",
     "delete": "Delete sighting",
     "deleteAsk": "Delete this sighting and its photos?",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "change": "Change",
+    "changeBird": "Change the bird",
+    "changePlace": "Change the place",
+    "here": "Where I am now",
+    "nowhere": "Not given",
+    "searchPlace": "Search a site or a country",
+    "noFix": "Your position could not be found. Choose a site or a country."
   },
   "photos": {
     "take": "Take a photo",
