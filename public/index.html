@@ -43,15 +43,16 @@
           800 34px/1 system-ui,
           sans-serif;
         letter-spacing: -0.02em;
-        transition:
-          opacity 0.9s,
-          visibility 0.9s;
       }
       #curtain[hidden] {
         display: grid;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+        /* It lifts slowly but comes at once. */
+        transition:
+          opacity 0.9s,
+          visibility 0.9s;
       }
       #curtain.last {
         background: center / cover;
