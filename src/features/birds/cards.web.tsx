@@ -86,6 +86,7 @@ export function TickCard(p: {
   return (
     <Card
       label={p.name}
+      className="tick"
       style={{
         left: Math.max(16, Math.min(innerWidth - WIDTH - 16, p.at.x - WIDTH / 2)),
         top: Math.max(16, Math.min(innerHeight - HEIGHT - 16, p.at.y - 80)),
