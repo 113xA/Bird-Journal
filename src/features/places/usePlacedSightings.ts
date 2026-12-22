@@ -5,7 +5,7 @@ import { toSighting, useLifeList } from '@/features/journal/useLifeList';
 
 /** Active observations with their stored region ids, plus a taxon lookup for roll-up. */
 export function usePlacedSightings() {
-  const { observations, taxa } = useLifeList();
+  const { observations, taxa, list } = useLifeList();
   const sightings = useMemo<PlacedSighting[]>(
     () =>
       observations.map((o) => ({
@@ -18,5 +18,5 @@ export function usePlacedSightings() {
     [observations],
   );
   const lookup = useMemo(() => (id: string) => taxa.get(id), [taxa]);
-  return { sightings, lookup, observations };
+  return { sightings, lookup, observations, list };
 }

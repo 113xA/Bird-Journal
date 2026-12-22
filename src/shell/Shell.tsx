@@ -129,7 +129,12 @@ export function Shell({ children }: { children: ReactNode }) {
     <ShellContext value={state}>
       <ThemeContext value={theme}>
         <StatusBar style={dark ? 'light' : 'dark'} />
-        <View style={styles.root} onTouchStart={touched} onTouchEnd={touched}>
+        <View
+          style={styles.root}
+          onTouchStart={touched}
+          onTouchEnd={touched}
+          onTouchCancel={touched}
+        >
           {sky !== 'none' && (
             <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
               <WebView<object>

@@ -96,4 +96,22 @@ describe('syncWithDrive', () => {
     ).rejects.toBeInstanceOf(UnreadableBackup);
     expect(d.remote.upload).not.toHaveBeenCalled();
   });
+
+  it('starts over when another device saved meanwhile', async () => {
+    const d = drive(zip(tables(obs('a'))));
+    const ipad = journal(tables(obs('a'), obs('ipad')));
+    const desktop = journal(tables(obs('a'), obs('desktop')));
+    const slow: typeof desktop = {
+      ...desktop,
+      read: async () => {
+        const mine = await desktop.read();
+        // The iPad saves while the desktop is packing.
+        if (!d.ids()?.includes('ipad'))
+          await syncWithDrive(ipad, d.remote, { seen: 'r1', dirty: true, now: T });
+        return mine;
+      },
+    };
+    await syncWithDrive(slow, d.remote, { seen: 'r1', dirty: true, now: T });
+    expect(d.ids()).toEqual(['a', 'desktop', 'ipad']);
+  });
 });

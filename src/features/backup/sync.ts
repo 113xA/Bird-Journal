@@ -54,5 +54,9 @@ export async function syncWithDrive(
   }
   if (file && !upload) return { file, uploaded: false };
   const bytes = packArchive(makeSnapshot(await store.read(), now));
+  // Another device may have saved while this one was busy: then its birds come first.
+  // shortcut: a save within the same second still wins, use one file per device if that ever matters
+  if ((await remote.find())?.modifiedTime !== file?.modifiedTime)
+    return syncWithDrive(store, remote, { seen: file?.modifiedTime ?? null, dirty: true, now });
   return { file: await remote.upload(bytes, file?.id ?? null), uploaded: true };
 }

@@ -104,6 +104,9 @@ export function AddScreen() {
       const related = [speciesId, ...subspecies.map((s) => s.id)];
       const previous = (await observationsOf(journal, related)).map(toSighting);
       const observedAt = localIso(d.observedAt ?? new Date());
+      const today = observedAt.slice(0, 10) === localIso(new Date()).slice(0, 10);
+      // A bird from another day was not seen where you are now, unless you name the site.
+      const here = today || d.siteName !== (knownSite?.name ?? '') ? fix : null;
       // Region ids must come from the fix being saved: `regions` is only reused when it
       // settled for this fix's rounded key (useAsync reads as loading otherwise).
       const savedLevels = !fix
@@ -115,11 +118,12 @@ export function AddScreen() {
       const id = await addObservation(journal, {
         taxonId: taxon.id,
         observedAt,
-        lat: fix?.lat ?? null,
-        lon: fix?.lon ?? null,
-        accuracyM: fix?.accuracyM ?? null,
+        lat: here?.lat ?? null,
+        lon: here?.lon ?? null,
+        accuracyM: here?.accuracyM ?? null,
         ...savedLevels,
-        siteId: await siteFor(journal, d.siteName, fix),
+        ...(!here && { admin1Id: null, admin2Id: null }),
+        siteId: await siteFor(journal, d.siteName, here),
         count: null,
         countPresent: true,
         certainty: d.certainty,

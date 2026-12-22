@@ -129,6 +129,12 @@ export class Plate {
     return this.source != null;
   }
 
+  /** The buffers were made anew: a picture that was fading in is gone. */
+  resized(): void {
+    this.stale = true;
+    this.source = null;
+  }
+
   /** The scene that was drawn last becomes the picture. Nothing else may be drawn until it is in. */
   take(): void {
     this.source = this.glass.kept;

@@ -88,17 +88,19 @@ export function useSky(
   // Keeps a picture of the sky for the start of the next visit.
   useEffect(() => {
     if (!open) return;
+    let timer: ReturnType<typeof setTimeout>;
     const keep = () => {
+      // Again soon when the reader is busy or up high.
+      timer = setTimeout(keep, 10_000);
       if (document.hidden) return;
       const image = skyRef.current?.snapshot();
-      if (image) saveLastSky({ image, dark: darkNow.current });
+      if (!image) return;
+      saveLastSky({ image, dark: darkNow.current });
+      clearTimeout(timer);
+      timer = setTimeout(keep, SNAPSHOT_MS);
     };
-    const soon = setTimeout(keep, 6000);
-    const timer = setInterval(keep, SNAPSHOT_MS);
-    return () => {
-      clearTimeout(soon);
-      clearInterval(timer);
-    };
+    timer = setTimeout(keep, 6000);
+    return () => clearTimeout(timer);
   }, [open]);
 
   useEffect(() => {

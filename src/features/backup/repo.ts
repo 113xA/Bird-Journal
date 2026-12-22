@@ -1,4 +1,4 @@
-import { eq, getTableColumns, getTableName } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import type { JournalDb } from '@/db/journal/client';
 import {
@@ -27,25 +27,10 @@ const CHUNK = 200;
 /** Settings about this device's own copy on Drive: they stay out of every backup. */
 export const DEVICE_KEYS = { seen: 'drive.seen', dirty: 'drive.dirty' } as const;
 
-/**
- * Every journal table. Read without Drizzle, whose reads are synchronous: on the web those stop the
- * page and cannot return more than 1 MB, which a few photos exceed.
- */
+/** Every journal table. */
 export async function readTables(db: JournalDb): Promise<Tables> {
   const out = emptyTables();
-  for (const name of TABLES) {
-    const table = SCHEMA[name];
-    const columns = Object.entries(getTableColumns(table));
-    const rows = await db.$client.getAllAsync<Row>(`SELECT * FROM "${getTableName(table)}"`);
-    out[name] = rows.map((r) =>
-      Object.fromEntries(
-        columns.map(([key, c]) => [
-          key,
-          r[c.name] == null ? null : c.mapFromDriverValue(r[c.name]),
-        ]),
-      ),
-    );
-  }
+  for (const name of TABLES) out[name] = await db.select().from(SCHEMA[name]);
   const own: string[] = Object.values(DEVICE_KEYS);
   out.setting = out.setting.filter((r) => !own.includes(String(r.key)));
   return out;
@@ -64,17 +49,13 @@ export function applyMerge(db: JournalDb, plan: MergePlan): void {
           .run();
       }
     }
-    for (const r of plan.update.site) {
-      tx.update(site)
-        .set(withoutId(r))
-        .where(eq(site.id, String(r.id)))
-        .run();
-    }
-    for (const r of plan.update.observation) {
-      tx.update(observation)
-        .set(withoutId(r))
-        .where(eq(observation.id, String(r.id)))
-        .run();
+    for (const name of ['site', 'observation', 'goal', 'photo'] as const) {
+      const table = SCHEMA[name];
+      for (const r of plan.update[name])
+        tx.update(table)
+          .set(withoutId(r))
+          .where(eq(table.id, String(r.id)))
+          .run();
     }
   });
 }

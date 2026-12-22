@@ -128,13 +128,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => removeEventListener('keydown', back);
   }, [peek]);
 
-  const classes = [
-    peek && 'peek',
-    'shell',
-    ready && 'open',
-    dark && 'dark',
-    !open && !last && 'plain',
-  ];
+  const classes = [peek && 'peek', 'shell', ready && 'open', dark && 'dark', !open && 'plain'];
   return (
     <ShellContext value={state}>
       <ThemeContext value={GLASS[dark ? 'dark' : 'light']}>

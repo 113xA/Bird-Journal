@@ -13,7 +13,7 @@ export function packArchive(s: Snapshot): Uint8Array {
     if (!base64) return p;
     const name = `photos/${String(p.id)}.jpg`;
     // A JPEG does not get smaller: trying would only hold up the page.
-    files[name] = [Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), { level: 0 }];
+    files[name] = [strToU8(atob(base64), true), { level: 0 }];
     return { ...p, uri: name };
   });
   files[ENTRY] = strToU8(JSON.stringify({ ...s, tables: { ...s.tables, photo } }));

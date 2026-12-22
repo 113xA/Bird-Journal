@@ -76,7 +76,7 @@ export function ConfirmSighting({
   // A day without an hour is taken at noon when the sighting had no date at all.
   const when = parseLocal(date, time || (start ? '' : '12:00'));
   const undated = start == null && date.trim() === '' && time.trim() === '';
-  const valid = when != null || undated;
+  const valid = (when != null && when <= new Date()) || undated;
   const fix = fixOf(location);
 
   const locationLine =
@@ -111,7 +111,9 @@ export function ConfirmSighting({
             {names.latin}
           </Text>
         </View>
-        <Text variant="secondary">{locationLine}</Text>
+        {(initial || date === dateField(new Date())) && (
+          <Text variant="secondary">{locationLine}</Text>
+        )}
         <Text variant="secondary">
           {undated
             ? formatDay('', i18n.language)

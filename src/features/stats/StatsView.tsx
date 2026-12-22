@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useReference } from '@/db/DataProvider';
 import { getRegion } from '@/db/reference/queries';
 import { byMonth, byYear, liferCurve, topCountries, totals } from '@/domain/stats/stats';
-import { useLifeList } from '@/features/journal/useLifeList';
 import { usePlacedSightings } from '@/features/places/usePlacedSightings';
 import { SiteRows } from '@/features/sites/SiteRows';
 import { useSites } from '@/features/sites/useSites';
@@ -25,8 +24,7 @@ export function StatsView({ header }: { header: ReactNode }) {
   const lang = i18n.language.startsWith('en') ? 'en' : 'fr';
   const db = useReference();
   const theme = useTheme();
-  const { list } = useLifeList();
-  const { sightings, lookup } = usePlacedSightings();
+  const { sightings, lookup, list } = usePlacedSightings();
   const sites = useSites();
 
   const sum = useMemo(() => totals(sightings, lookup), [sightings, lookup]);

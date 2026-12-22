@@ -1,3 +1,4 @@
+import { handheld } from './device';
 import * as THREE from 'three';
 
 import { castle, windmill } from './landmarks';
@@ -241,7 +242,7 @@ export class Land {
   private readonly shadows: THREE.Mesh;
 
   constructor(renderer: THREE.WebGLRenderer) {
-    const small = innerWidth < 800;
+    const small = handheld || innerWidth < 800;
     const village = VILLAGES.map(([x, z], i) => new THREE.Vector3(x, z, i * 1.37));
     const map = bake(
       renderer,

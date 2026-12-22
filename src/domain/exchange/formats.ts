@@ -98,7 +98,7 @@ const HEADERS: Record<Field, string[]> = {
   privateNotes: ['Remarque privée', 'PRIVATE_COMMENT'],
   place: ['Location', 'Lieu-dit', 'PLACE', 'Lieu', 'Site', 'locatie', 'gebied', 'location name'],
   secondHand: ['Donnée de seconde main', 'SECOND_HAND'],
-  uncertain: ['uncertain', 'unsure', 'is uncertain', 'Incertain', 'onzeker'],
+  uncertain: ['uncertain', 'unsure', 'is uncertain', 'Incertain', 'onzeker', 'Certainty'],
   escape: ['escape', 'is escape', 'Échappé', 'ontsnapt'],
   observer: ['Nom', 'ID universel observateur', 'observer', 'waarnemer'],
 };

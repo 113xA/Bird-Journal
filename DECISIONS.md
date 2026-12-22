@@ -259,3 +259,18 @@ Log of product and technical decisions. Newest at the bottom of each section.
 - The token and the account's email are kept in `localStorage`, so that one sign-in covers later visits. The token only reaches the app's own folder on Drive.
 - Android still has no Drive: it needs an Android OAuth client made by the owner.
 - On phones the levels, the choices and the sorting are behind a "Filters" button. A dot shows that a filter is on.
+
+## Review of the whole app, 2026-12-22
+
+- On the web, everything awaited from the journal goes through SQLite's asynchronous calls (`src/db/journal/client.ts`). Drizzle's synchronous driver failed on results over 1 MB, so a journal of about 4,500 sightings looked empty, and a sighting with a few photos could not be opened. Transactions stay synchronous.
+- With 5,000 sightings, opening each tab no longer blocks the page, so the lists do not share one provider: it would add code for nothing that can be measured.
+- One goal made every backup unreadable, because its number was checked as a text. Copies made before this can be read again.
+- Deleted goals and removed photos now reach the other devices. A photo removed on either side stays removed.
+- Before an upload the copy on Drive is checked once more, and merged again if another device saved meanwhile. Two saves within the same second can still collide; the next save repairs it.
+- The position is asked again when the app comes back after 5 minutes. Before, a bird ticked the next day got the place where the app was first opened.
+- In the full form, a bird from another day gets the country and no position, as when ticking, unless a site is named. Dates in the future are refused.
+- Our own CSV keeps "probable" and "possible" when it is imported again. "Heard only" is still not read back.
+- A picture of the sky serves for heights up to 1.6 times apart, so the bird list and the other pages share one. Touch screens get the smaller landscape (2,048 instead of 4,096 pixels).
+- Until the 3D sky is there, pages always have their frosted windows, also over the last sky.
+- A computer that was slow once is tried again after a week, and one that is slow today gets the picture for this visit.
+- Left as they are: a wrong species chosen for an imported name cannot be changed later; in the journal, the numbers of a single year count that year only.

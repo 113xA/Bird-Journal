@@ -148,7 +148,7 @@ export function SettingsScreen() {
               <Text variant="secondary">{t('backup.drive.intro')}</Text>
               {linked && (
                 <Text variant="caption" accessibilityLiveRegion="polite">
-                  {saving === 'saving' || saving === 'failed' || saving === 'signedOut'
+                  {saving !== 'idle' && saving !== 'saved'
                     ? t(`backup.drive.${saving}`)
                     : savedAt
                       ? t('backup.drive.savedAt', {

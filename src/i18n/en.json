@@ -3,7 +3,6 @@
     "view": "See the view",
     "viewEnd": "Back to the birds",
     "journal": "Journal",
-    "places": "Places",
     "add": "Add",
     "map": "Map",
     "stats": "Summary",
@@ -19,10 +18,8 @@
     "movedToOtherTab": "Bird Journal continues in another tab.",
     "continueHere": "Continue here",
     "cancel": "Cancel",
-    "save": "Save",
     "source": "Source: {{name}}",
     "sources": "Sources and licenses",
-    "comingSoon": "Arrives in milestone {{n}}.",
     "derivedFromGbif": "Lists derived from GBIF records."
   },
   "birds": {
@@ -105,7 +102,8 @@
       "title": "This feather leads to",
       "list": "To find in the list: {{place}}"
     },
-    "close": "Close"
+    "close": "Close",
+    "loading": "Loading…"
   },
   "journal": {
     "title": "Journal",
@@ -182,7 +180,6 @@
       "years": "years",
       "broods": ""
     },
-    "englishOnly": "Text available in English only.",
     "presence": "Presence through the year ({{region}})",
     "iucn": "IUCN status",
     "aiBadge": "AI illustration",
@@ -231,7 +228,6 @@
     "allSightings": "All your sightings"
   },
   "places": {
-    "title": "Places",
     "world": "World",
     "regular": "{{seen}} / {{total}} regular species",
     "withVagrants": "Include vagrants",
@@ -239,7 +235,6 @@
     "notSeen": "Not seen yet",
     "subregions": "Regions",
     "allSubregions": "Show all {{n}} regions",
-    "year": "Year",
     "allTime": "All time",
     "subregionSeen": "{{seen}} / {{total}}",
     "worldSource": "World list: AviList v2026, without extinct species.",
@@ -260,23 +255,13 @@
     "December"
   ],
   "monthsShort": ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"],
-  "status": {
-    "resident": "Resident",
-    "breeder": "Breeder",
-    "winterer": "Winter visitor",
-    "migrant": "Passage migrant",
-    "vagrant": "Vagrant",
-    "seasonal": "Present part of the year",
-    "present": "Recorded, status not available"
-  },
   "sources": {
     "intro": "The app’s data comes from open sources. Every text, image and recording shows its author and license.",
     "weather": "Weather: Open-Meteo.com (CC BY 4.0). Your position, rounded to about ten kilometers, is sent to it to show the weather outside.",
     "app": "Fonts: Atkinson Hyperlegible Next and Newsreader (SIL Open Font License)."
   },
   "settings": {
-    "title": "Settings",
-    "open": "Settings and backup"
+    "title": "Settings"
   },
   "backup": {
     "title": "Backup",
@@ -309,7 +294,8 @@
       "signedOut": "Your Google session has expired. Connect again to go on saving.",
       "savedAt": "Saved to Drive on {{date}}.",
       "waiting": "Not saved to Drive yet.",
-      "signInFailed": "Google sign-in failed."
+      "signInFailed": "Google sign-in failed.",
+      "unreadable": "The copy on Drive cannot be read. It was left as it is, and nothing is saved there. Close the app and open it again to get the latest version."
     }
   },
   "stats": {
@@ -425,7 +411,6 @@
     }
   },
   "badges": {
-    "heading": "Badges",
     "count": "{{earned}} of {{total}} earned",
     "of": "of {{total}} badges",
     "new": "New",

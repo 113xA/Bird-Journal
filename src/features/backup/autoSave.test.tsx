@@ -87,4 +87,10 @@ describe('useAutoSave', () => {
     expect(mockSelect).not.toHaveBeenCalled();
     expect(syncWithDrive).not.toHaveBeenCalled();
   });
+
+  it('marks the journal once for a whole import', async () => {
+    for (let i = 0; i < 500; i++) mockChange({ tableName: 'observation' });
+    await wait(100);
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+  });
 });

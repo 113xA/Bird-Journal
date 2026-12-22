@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { RarityLevel } from '@/domain/rarity/score';
 
+import { handheld } from './device';
 import { Feather } from './feather';
 import { Perch } from './perch';
 import { Flock } from './flock';
@@ -91,11 +92,8 @@ export class Stage {
   onFeather: ((at: { x: number; y: number } | null) => void) | null = null;
   /** Where the birds on the windows are, one entry per kind; null while it is not sitting. */
   onPerch: ((birds: ({ x: number; y: number } | null)[]) => void) | null = null;
-  frameMs = 16;
-  /** A phone or a tablet, also an iPad with a keyboard: a picture of the sky, and half the frames at rest. */
-  private readonly handheld =
-    matchMedia('(pointer: coarse)').matches ||
-    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+  /** A picture of the sky, and half the frames at rest. */
+  private readonly handheld = handheld;
   /** Resolution, lowered while the device cannot keep up. */
   scale = this.handheld ? 0.78 : 1;
   private readonly renderer: THREE.WebGLRenderer;
@@ -122,6 +120,8 @@ export class Stage {
   private drawings = DRAWINGS;
   private lastDrawing = 0;
   private renewAt = 0;
+  /** The same, because the reader climbed to another height. */
+  private moveAt = 0;
   /** When the reader last touched, scrolled or changed something. */
   private busyAt = -Infinity;
   private measureUntil = 0;
@@ -214,6 +214,7 @@ export class Stage {
   }
 
   setWeather(weather: Sky['weather']): void {
+    if (JSON.stringify(weather) === JSON.stringify(this.sky.weather)) return;
     this.sky.weather = weather;
     this.renew(0);
   }
@@ -224,7 +225,6 @@ export class Stage {
     this.drawings = DRAWINGS;
     this.scale = Math.min(this.scale, 0.78);
     this.settled = false;
-    this.remember(true);
     this.sky.jump();
   }
 
@@ -257,8 +257,9 @@ export class Stage {
     this.goal = { altitude: low * Math.pow(high / low, part), pitch };
     if (!this.plate) return;
     // A picture serves for all heights that look alike, and waits until the reader stops scrolling.
-    const near = Math.abs(Math.log(this.goal.altitude / this.sky.altitude)) < 0.35;
-    if (!near || Math.abs(pitch - this.sky.pitch) > 0.02) this.renewAt = performance.now() + 450;
+    const near = Math.abs(Math.log(this.goal.altitude / this.sky.altitude)) < 0.5;
+    const far = !near || Math.abs(pitch - this.sky.pitch) > 0.02;
+    this.moveAt = far ? performance.now() + 450 : 0;
   }
 
   setPaused(paused: boolean): void {
@@ -284,11 +285,12 @@ export class Stage {
 
   private readonly wake = () => {
     this.last = 0;
+    this.touch();
   };
 
   private readonly point = (e: PointerEvent) => {
     this.mouse.set(e.clientX, e.clientY);
-    if (e.pointerType === 'touch') this.busyAt = performance.now();
+    if (e.pointerType === 'touch' || e.type === 'pointerdown') this.busyAt = performance.now();
   };
 
   /** A finger that is lifted points at nothing. */
@@ -325,7 +327,7 @@ export class Stage {
     this.perched = '';
     this.measure();
     if (this.plate) {
-      this.plate.stale = true;
+      this.plate.resized();
       this.drawings = DRAWINGS;
       this.renewAt = 0;
     }
@@ -340,7 +342,6 @@ export class Stage {
     if (calm && raw < 28) return;
     this.last = now;
     const dt = Math.min(0.05, raw / 1000);
-    this.frameMs += (raw - this.frameMs) * 0.05;
     if (this.plate) {
       this.picture(this.plate, dt, now, calm ? raw - 16.7 : raw);
       return;
@@ -380,8 +381,9 @@ export class Stage {
     const busy =
       shown &&
       (now - this.busyAt < QUIET || (plate.ready && (this.morph < 1 || this.gone % 1 !== 0)));
-    if (this.renewAt && now > this.renewAt && !plate.fading && !busy) {
-      this.renewAt = 0;
+    const due = (at: number) => at > 0 && now > at;
+    if ((due(this.renewAt) || due(this.moveAt)) && !plate.fading && !busy) {
+      this.renewAt = this.moveAt = 0;
       this.drawings = DRAWINGS;
       sky.jump();
     }
@@ -404,7 +406,7 @@ export class Stage {
       }
     }
     if (!plate.ready && !plate.fading) return; // nothing to look at yet
-    if (this.drawings === 0 && !plate.fading && !this.opened) {
+    if (!this.opened) {
       this.opening = this.still ? 1 : Math.min(1, this.opening + dt / 0.9);
     }
     if (!drew && this.drawings === 0) this.adapt(raw);
@@ -455,6 +457,7 @@ export class Stage {
   /** The sky alone, without glass, to show at once on the next visit. Null while it is not at rest. */
   snapshot(): string | null {
     const { sky } = this;
+    if (performance.now() - this.busyAt < QUIET) return null;
     if (!this.opened || sky.altitude > 250 || sky.strike.flash > 0.01 || this.plate?.fading)
       return null;
     const shapes = this.glass.shapes.map((v) => v.y);
@@ -596,22 +599,33 @@ export class Stage {
    * frame rate back and not the scene, so the full resolution comes back for good.
    */
   private adapt(raw: number): void {
-    if (this.settled || !this.opened || raw > 200 || document.hidden) return;
+    if (!this.opened || raw > 2000 || document.hidden) return;
     this.samples.push(raw);
-    if (this.samples.length < 90) return;
-    const typical = this.samples.sort((a, b) => a - b)[45] ?? 16;
+    // At a few frames a second ninety of them would take too long.
+    if (this.samples.length < (raw > 200 ? 20 : 90)) return;
+    const typical = this.samples.sort((a, b) => a - b)[this.samples.length >> 1] ?? 16;
     this.samples = [];
     if (this.plate) {
       // Even a picture is too much.
       if (typical > 60) this.onFailed?.('slow');
       return;
     }
+    if (this.settled) {
+      // Fast enough before, but not today: on battery, for example. Only for this visit.
+      if (typical > 45) {
+        this.freeze();
+        this.resize();
+      }
+      return;
+    }
     if (this.before != null && typical > this.before * 0.88) {
       this.scale = this.better;
-      if (typical > 45) this.freeze();
-      else this.settle();
+      if (typical > 45) {
+        this.freeze();
+        this.remember(true);
+      } else this.settle();
       this.resize();
-    } else if (typical > 21 && this.scale > 0.45) {
+    } else if (typical > 21 && this.scale > 0.5) {
       this.before = typical;
       this.better = this.scale;
       this.scale -= 0.18;
@@ -619,6 +633,7 @@ export class Stage {
     } else {
       if (typical > 45) {
         this.freeze();
+        this.remember(true);
         this.resize();
       } else this.settle();
       this.before = null;

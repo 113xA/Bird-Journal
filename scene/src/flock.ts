@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const MAX_BIRDS = 300;
+const MAX_BIRDS = 300;
 
 const vertex = /* glsl */ `
 in vec3 aPos;

@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { useJournal } from '@/db/DataProvider';
 import type { JournalDb } from '@/db/journal/client';
 import { importBatch, observation } from '@/db/journal/schema';
+import { localIso } from '@/features/journal/repo';
 import { formatDay } from '@/features/places/formatDay';
 import { Button } from '@/ui/Button';
 import { Hairline } from '@/ui/Hairline';
@@ -49,7 +50,7 @@ export function ImportHistory() {
           <Text variant="caption">
             {[
               t(`exchange.origin.${b.origin}`),
-              formatDay(b.importedAt, i18n.language),
+              formatDay(localIso(new Date(b.importedAt)), i18n.language),
               t('exchange.nameRows', { count: b.left }),
             ].join(', ')}
           </Text>

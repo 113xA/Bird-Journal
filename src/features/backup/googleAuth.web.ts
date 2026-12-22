@@ -102,16 +102,21 @@ async function reachable(): Promise<boolean> {
  */
 export async function renewDrive(): Promise<void> {
   const link = readLink();
-  if (!link || link.lost || !RENEW_FROM.has(location.pathname)) return;
+  if (!link || link.lost || inUse()) return;
   if (await driveToken()) return;
   if (Date.now() - Number(sessionStorage.getItem(TRIED_KEY) ?? 0) < RETRY_MS) return;
-  if (!(await reachable())) return;
+  if (!(await reachable()) || inUse()) return;
   sessionStorage.setItem(TRIED_KEY, String(Date.now()));
-  sessionStorage.setItem(BACK_KEY, location.pathname);
+  sessionStorage.setItem(BACK_KEY, location.pathname + location.search);
   leave({ prompt: 'none', ...(link.email ? { login_hint: link.email } : {}) });
   await new Promise<never>(() => {});
 }
 const RENEW_FROM: ReadonlySet<string> = new Set(['/', '/journal', '/map', '/stats', '/settings']);
+
+/** Something is being filled in, and leaving the page would lose it. */
+const inUse = (): boolean =>
+  !RENEW_FROM.has(location.pathname) ||
+  document.querySelector('.sky-page.over, input:focus, textarea:focus') != null;
 
 /** The page a silent renewal started from; null after a sign-in by the user. */
 export function renewedFrom(): string | null {
@@ -130,7 +135,8 @@ export async function rememberAccount(token: string): Promise<void> {
     });
     if (!res.ok) return;
     const { user } = (await res.json()) as { user?: { emailAddress?: string } };
-    if (user?.emailAddress) writeLink({ ...link, email: user.emailAddress });
+    // The user may have stopped it meanwhile.
+    if (user?.emailAddress && readLink()) writeLink({ ...link, email: user.emailAddress });
   } catch {
     // Only a hint.
   }

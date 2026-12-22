@@ -29,7 +29,7 @@ export interface ParsedRow {
   breedingCode: string | null;
   notes: string | null;
   place: string | null;
-  certainty: 'certain' | 'possible';
+  certainty: 'certain' | 'probable' | 'possible';
   isEscape: boolean;
   externalId: string | null;
 }
@@ -134,6 +134,12 @@ export function cleanSci(raw: string): CleanName | null {
 const YES = /^(1|true|yes|y|oui|o|ja|j|vrai|x)$/i;
 const isYes = (s: string) => YES.test(s.trim());
 
+/** Other sites say whether it is uncertain; our own export says how certain it is. */
+function certaintyOf(s: string): ParsedRow['certainty'] {
+  if (s === 'probable' || s === 'possible') return s;
+  return isYes(s) ? 'possible' : 'certain';
+}
+
 /** Turns a table into sightings; every row left out is reported with its reason. */
 export function parseTable(table: Table, columns: Columns = table.columns): ParsedFile {
   const cell = (row: string[], f: Field) => {
@@ -208,7 +214,7 @@ export function parseTable(table: Table, columns: Columns = table.columns): Pars
       breedingCode: cell(r, 'breedingCode') || null,
       notes: notes.join('\n') || null,
       place: cell(r, 'place') || null,
-      certainty: isYes(cell(r, 'uncertain')) ? 'possible' : 'certain',
+      certainty: certaintyOf(cell(r, 'uncertain')),
       isEscape: (clean?.escape ?? false) || isYes(cell(r, 'escape')),
       // An eBird submission is a whole checklist, so its id needs the species to be unique.
       externalId: !id ? null : table.origin === 'ebird' ? `${id}:${rawSci || name}` : id,

@@ -25,6 +25,7 @@ import { matchNames, termsOf } from '@/domain/exchange/match';
 import { type ParsedFile, parseTable } from '@/domain/exchange/parse';
 import { type ImportPlan, planImport, type UnmatchedName } from '@/domain/exchange/plan';
 import { distanceM } from '@/domain/geo/geo';
+import { normalizeName } from '@/domain/search/normalize';
 import { activeObservations, localIso } from '@/features/journal/repo';
 
 export class ImportError extends Error {
@@ -142,7 +143,8 @@ export async function runImport(
   const siteFor = (name: string, lat: number, lon: number) => {
     const known = [...sites, ...newSites].find(
       (s) =>
-        s.name === name && distanceM({ lat: s.lat, lon: s.lon }, { lat, lon }) <= SITE_RADIUS_M,
+        normalizeName(s.name) === normalizeName(name) &&
+        distanceM({ lat: s.lat, lon: s.lon }, { lat, lon }) <= SITE_RADIUS_M,
     );
     if (known) return known.id;
     const id = randomUUID();

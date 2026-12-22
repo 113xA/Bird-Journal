@@ -70,7 +70,7 @@ const KEY_FIELDS: Record<TableName, string[]> = {
   importBatch: ['id'],
   nameMapping: ['origin', 'rawName', 'taxonId'],
   badgeAward: ['badgeId'],
-  goal: ['id', 'target'],
+  goal: ['id'],
   setting: ['key'],
 };
 
@@ -111,13 +111,13 @@ export interface MergePlan {
   sightings: { added: number; updated: number };
 }
 
-const VERSIONED: ReadonlySet<TableName> = new Set(['site', 'observation']);
+const VERSIONED: ReadonlySet<TableName> = new Set(['site', 'observation', 'goal']);
 
 /**
  * Merges a backup into the local journal without losing anything local:
- * rows missing locally are added; for sites and sightings the newer
- * `updatedAt` wins (soft deletes travel the same way); other tables keep
- * the local row on conflict.
+ * rows missing locally are added; for sites, sightings and goals the newer
+ * `updatedAt` wins (soft deletes travel the same way); a photo removed on
+ * either side stays removed; other tables keep the local row on conflict.
  */
 export function planMerge(local: Tables, incoming: Tables): MergePlan {
   const insert = emptyTables();
@@ -130,10 +130,11 @@ export function planMerge(local: Tables, incoming: Tables): MergePlan {
         insert[name].push(r);
         mine.set(rowKey(name, r), r);
       } else if (
-        VERSIONED.has(name) &&
-        typeof r.updatedAt === 'string' &&
-        typeof existing.updatedAt === 'string' &&
-        r.updatedAt > existing.updatedAt
+        (name === 'photo' && r.uri === '' && existing.uri !== '') ||
+        (VERSIONED.has(name) &&
+          typeof r.updatedAt === 'string' &&
+          typeof existing.updatedAt === 'string' &&
+          r.updatedAt > existing.updatedAt)
       ) {
         update[name].push(r);
       }

@@ -394,6 +394,9 @@
       background: var(--solid);
       backdrop-filter: none;
     }
+    main > .inside {
+      mask-image: none;
+    }
   }
 
   /* A phone: one window with everything in it, a strip of sky above and the ways below. */

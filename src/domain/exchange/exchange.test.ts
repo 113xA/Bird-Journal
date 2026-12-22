@@ -236,6 +236,11 @@ describe('exports', () => {
       notes: 'chante, "fort"\nau parc',
     });
   });
+  it('reads back how certain a sighting is', () => {
+    const levels = ['certain', 'probable', 'possible'];
+    const file = read(journalCsv(levels.map((certainty) => ({ ...row, certainty }))).slice(1));
+    expect(file.rows.map((r) => r.certainty)).toEqual(levels);
+  });
   it('writes 19 plain columns for eBird and leaves out what it should', () => {
     const out = ebirdCsv([row, { ...row, certainty: 'possible' }, { ...row, origin: 'ebird' }]);
     expect(out).toMatchObject({ rows: 1, leftOut: 2 });

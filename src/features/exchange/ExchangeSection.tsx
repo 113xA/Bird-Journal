@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { localIso } from '@/features/journal/repo';
 import { useJournal, useReference } from '@/db/DataProvider';
 import { ebirdCsv, journalCsv } from '@/domain/exchange/export';
 import { saveFile } from '@/features/backup/files';
@@ -35,7 +36,7 @@ export function ExchangeSection() {
         setBusy(false);
       });
   };
-  const day = () => new Date().toISOString().slice(0, 10);
+  const day = () => localIso(new Date()).slice(0, 10);
 
   const exportAll = () =>
     run(async () => {

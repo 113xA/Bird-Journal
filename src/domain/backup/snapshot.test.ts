@@ -144,3 +144,44 @@ describe('archive', () => {
     expect(backupFileName('2026-12-16T10:00:00.000Z')).toBe('bird-journal-2026-12-16.zip');
   });
 });
+
+describe('every table', () => {
+  const T = '2026-12-22T10:00:00.000Z';
+  const times = { createdAt: T, updatedAt: T, deletedAt: null };
+  const full = {
+    site: [{ id: 's', name: 'Lac', lat: 50.1, lon: 4.2, radiusM: 200, ...times }],
+    observation: [obs('o', T, { siteId: 's' })],
+    photo: [{ id: 'p', observationId: 'o', uri: '', width: 2, height: 1, createdAt: T }],
+    importBatch: [
+      {
+        id: 'b',
+        origin: 'ebird',
+        fileName: 'a.csv',
+        importedAt: T,
+        rows: 1,
+        matched: 1,
+        duplicates: 0,
+        unmatched: 0,
+      },
+    ],
+    nameMapping: [{ origin: 'ebird', rawName: 'Merle', taxonId: 't1' }],
+    badgeAward: [{ badgeId: 'first', awardedAt: T, observationId: null }],
+    goal: [{ id: 'g', target: 100, year: 2026, regionId: null, ...times }],
+    setting: [{ key: 'birds.country', value: 'BE' }],
+  };
+
+  it('can be read back from a backup', () => {
+    const r = unpackArchive(packArchive(makeSnapshot(full, T)));
+    expect(r.ok && r.snapshot.tables).toEqual(full);
+  });
+
+  it('passes on a deleted goal and a removed photo, and never brings them back', () => {
+    const later = '2026-12-23T10:00:00.000Z';
+    const before = { ...full, photo: [{ ...full.photo[0], uri: 'data:image/jpeg;base64,AA==' }] };
+    const after = { ...full, goal: [{ ...full.goal[0], updatedAt: later, deletedAt: later }] };
+    const plan = planMerge(before, after);
+    expect(plan.update.goal).toEqual(after.goal);
+    expect(plan.update.photo).toEqual(after.photo);
+    expect(isEmptyPlan(planMerge(after, before))).toBe(true);
+  });
+});

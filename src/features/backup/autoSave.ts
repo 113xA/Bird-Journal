@@ -20,7 +20,7 @@ import {
   signOutOfDrive,
 } from './googleAuth';
 import { applyMerge, DEVICE_KEYS, readTables } from './repo';
-import { syncWithDrive } from './sync';
+import { syncWithDrive, UnreadableBackup } from './sync';
 
 /** Birds are often ticked one after the other: they go up together once it is quiet. */
 const QUIET_MS = 8000;
@@ -28,7 +28,7 @@ const RETRY_MS = 60_000;
 /** Back after this long, the page may leave for a moment to renew the Google session. */
 const AWAY_MS = 5 * 60_000;
 
-export type DriveStatus = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut';
+export type DriveStatus = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut' | 'unreadable';
 
 let status: DriveStatus = 'idle';
 const watchers = new Set<() => void>();
@@ -62,6 +62,10 @@ const write = async (db: JournalDb, key: string, value: string) => {
 
 /** Changes seen since the app opened. */
 let changes = 0;
+/** They are marked in the journal as not saved yet. */
+let marked = false;
+/** Something changed while the last save was running. */
+let left = false;
 let running: Promise<void> | null = null;
 
 /** Saves the journal to Drive now, and adds what other devices saved. One at a time. */
@@ -76,7 +80,7 @@ function saveToDrive(db: JournalDb): Promise<void> {
 export async function saveNow(db: JournalDb): Promise<void> {
   await renewDrive();
   if (await driveToken()) await saveToDrive(db);
-  else setStatus('signedOut');
+  else setStatus(driveLost() ? 'signedOut' : 'failed');
 }
 
 async function save(db: JournalDb): Promise<void> {
@@ -86,10 +90,18 @@ async function save(db: JournalDb): Promise<void> {
   setStatus('saving');
   try {
     void rememberAccount(token);
-    const before = changes;
+    let before = changes;
     const now = new Date().toISOString();
-    const { file, uploaded } = await syncWithDrive(
-      { read: () => readTables(open(db)), merge: (plan) => applyMerge(open(db), plan) },
+    const { file } = await syncWithDrive(
+      {
+        read: async () => {
+          // After a query: the changes a merge just made are counted by then. They need no new save.
+          await read(db, DEVICE_KEYS.seen);
+          before = changes;
+          return readTables(open(db));
+        },
+        merge: (plan) => applyMerge(open(db), plan),
+      },
       {
         find: () => findBackup(token),
         download: (id) => downloadBackup(token, id),
@@ -103,8 +115,12 @@ async function save(db: JournalDb): Promise<void> {
       },
     );
     await write(db, DEVICE_KEYS.seen, file.modifiedTime);
-    if (uploaded) await write(db, LAST_EXPORT_KEY, now);
-    if (changes === before) await write(db, DEVICE_KEYS.dirty, '0');
+    await write(db, LAST_EXPORT_KEY, now);
+    left = changes !== before;
+    if (!left) {
+      marked = false;
+      await write(db, DEVICE_KEYS.dirty, '0');
+    }
     setStatus('saved');
   } catch (e) {
     if (e instanceof DriveError && e.status === 401) {
@@ -112,7 +128,7 @@ async function save(db: JournalDb): Promise<void> {
       setStatus('signedOut');
     } else {
       console.warn('Saving to Drive failed', e);
-      setStatus('failed');
+      setStatus(e instanceof UnreadableBackup ? 'unreadable' : 'failed');
     }
   }
 }
@@ -127,10 +143,9 @@ export function useAutoSave(): void {
     const go = async () => {
       timer = undefined;
       if (!driveLinked() || journalReleased()) return;
-      const before = changes;
       await saveToDrive(db);
       if (status === 'failed') later(RETRY_MS);
-      else if (status === 'saved' && changes !== before) later(QUIET_MS);
+      else if (status === 'saved' && left) later(QUIET_MS);
     };
     const later = (ms: number) => {
       clearTimeout(timer);
@@ -141,10 +156,14 @@ export function useAutoSave(): void {
     const listener = addDatabaseChangeListener(({ tableName }) => {
       if (tableName === 'setting') return; // where this very file keeps its notes
       changes++;
-      write(db, DEVICE_KEYS.dirty, '1').then(
-        () => later(QUIET_MS),
-        (e: unknown) => console.warn('Noting a change for Drive failed', e),
-      );
+      later(QUIET_MS);
+      // Once: an import changes thousands of rows.
+      if (marked) return;
+      marked = true;
+      write(db, DEVICE_KEYS.dirty, '1').catch((e: unknown) => {
+        marked = false;
+        console.warn('Noting a change for Drive failed', e);
+      });
     });
     const app = AppState.addEventListener('change', (state) => {
       if (state === 'active') {

@@ -3,7 +3,6 @@
     "view": "Voir le paysage",
     "viewEnd": "Revenir",
     "journal": "Journal",
-    "places": "Lieux",
     "add": "Ajouter",
     "map": "Carte",
     "stats": "Bilan",
@@ -19,10 +18,8 @@
     "movedToOtherTab": "Bird Journal continue dans un autre onglet.",
     "continueHere": "Continuer ici",
     "cancel": "Annuler",
-    "save": "Enregistrer",
     "source": "Source : {{name}}",
     "sources": "Sources et licences",
-    "comingSoon": "Arrive au jalon {{n}}.",
     "derivedFromGbif": "Listes déduites des données GBIF."
   },
   "birds": {
@@ -105,7 +102,8 @@
       "title": "Cette plume vous mène à",
       "list": "À trouver dans la liste : {{place}}"
     },
-    "close": "Fermer"
+    "close": "Fermer",
+    "loading": "Chargement…"
   },
   "journal": {
     "title": "Journal",
@@ -182,7 +180,6 @@
       "years": "ans",
       "broods": ""
     },
-    "englishOnly": "Texte disponible en anglais seulement.",
     "presence": "Présence au fil de l’année ({{region}})",
     "iucn": "Statut UICN",
     "aiBadge": "Illustration IA",
@@ -231,7 +228,6 @@
     "allSightings": "Toutes vos observations"
   },
   "places": {
-    "title": "Lieux",
     "world": "Monde",
     "regular": "{{seen}} / {{total}} espèces régulières",
     "withVagrants": "Inclure les occasionnelles",
@@ -239,7 +235,6 @@
     "notSeen": "Pas encore vues",
     "subregions": "Régions",
     "allSubregions": "Voir les {{n}} régions",
-    "year": "Année",
     "allTime": "Depuis toujours",
     "subregionSeen": "{{seen}} / {{total}}",
     "worldSource": "Liste mondiale : AviList v2026, sans les espèces éteintes.",
@@ -260,23 +255,13 @@
     "décembre"
   ],
   "monthsShort": ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"],
-  "status": {
-    "resident": "Sédentaire",
-    "breeder": "Nicheur",
-    "winterer": "Hivernant",
-    "migrant": "De passage",
-    "vagrant": "Occasionnel",
-    "seasonal": "Présent une partie de l’année",
-    "present": "Signalé, statut non disponible"
-  },
   "sources": {
     "intro": "Les données de l’application viennent de sources ouvertes. Chaque texte, image et enregistrement indique son auteur et sa licence.",
     "weather": "Météo : Open-Meteo.com (CC BY 4.0). Votre position arrondie à une dizaine de kilomètres lui est envoyée pour afficher le temps qu’il fait.",
     "app": "Polices : Atkinson Hyperlegible Next et Newsreader (SIL Open Font License)."
   },
   "settings": {
-    "title": "Réglages",
-    "open": "Réglages et sauvegarde"
+    "title": "Réglages"
   },
   "backup": {
     "title": "Sauvegarde",
@@ -309,7 +294,8 @@
       "signedOut": "Votre session Google a expiré. Reconnectez-vous pour continuer à sauvegarder.",
       "savedAt": "Sauvegardé sur Drive le {{date}}.",
       "waiting": "Pas encore sauvegardé sur Drive.",
-      "signInFailed": "La connexion à Google a échoué."
+      "signInFailed": "La connexion à Google a échoué.",
+      "unreadable": "La copie sur Drive est illisible. Elle est restée telle quelle et rien n’y est sauvegardé. Fermez l’app et rouvrez-la pour avoir la dernière version."
     }
   },
   "stats": {
@@ -425,7 +411,6 @@
     }
   },
   "badges": {
-    "heading": "Badges",
     "count": "{{earned}} sur {{total}} obtenus",
     "of": "sur {{total}} badges",
     "new": "Nouveau",
